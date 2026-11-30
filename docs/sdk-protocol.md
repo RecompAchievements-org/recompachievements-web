@@ -45,11 +45,12 @@ agree on every detail. Values in the examples (codes, intervals, hashes) are ill
 Every request sends:
 
 ```
-User-Agent: librecompachievements/1.0.0-alpha.1 (linux; x86_64) bbport-pc/1.09.3
+User-Agent: librecompachievements/1.0.0-alpha.1 (linux; x86_64) 0193f19c-4a2b-7e10-8c3d-5f6a7b8c9d0e/1.09.3
 ```
 
-The parts are the SDK version, the platform and architecture, and the game's slug and version. The
-slug only makes logs readable; the game is identified by `gameId`.
+The parts are the SDK version, the platform and architecture, and the game's `gameId` and version
+(`unknown` when the game doesn't give one). It is for diagnostics only; requests identify the game
+by the `gameId` in their body, never by this header.
 
 ## Device link
 

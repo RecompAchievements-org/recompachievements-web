@@ -30,7 +30,7 @@ routine runs) instead of watching memory addresses.
 ## Goals
 
 1. **A standard for recomp achievements.** One lightweight, open SDK any recomp can drop in:
-   `RA_UnlockAchievement("BOSS_GASCOIGNE")`.
+   `rca_unlock(client, "BOSS_GASCOIGNE")`.
 2. **A home for players.** Profiles, completion percentages, rarity stats, recent unlocks, and
    (later) leaderboards and live "currently playing" presence.
 3. **Tools for recomp developers.** A portal to register a recomp, define achievement sets, and
@@ -66,7 +66,7 @@ What that means for design decisions:
 | Repository | Visibility | Purpose | License |
 |---|---|---|---|
 | **recompachievements-web** (this repo) | Public | Website, REST API, database migrations | AGPL-3.0 |
-| `librecompachievements` | Public (planned) | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps such as bbport) |
+| [`librecompachievements`](https://github.com/RecompAchievements-org/librecompachievements) | Public | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps such as bbport) |
 | `api-docs` | Public (planned) | OpenAPI specs for bots, overlays, Steam Deck plugins | — |
 | `infra` | Private | Deployment configuration | — |
 
@@ -100,11 +100,17 @@ What that means for design decisions:
   signed-in visitors are identified by an opaque session token that the website keeps in an
   HttpOnly cookie (the browser never calls the API). API keys for community tools come later.
   e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`.
-- **Game client / SDK API — `/api/sdk/v1/...`**:
-  - `POST /session/start` — authenticates the player's client token, records the executable's
-    build hash, toggles, and active mods, returns achievement definitions and unlock state.
-  - `POST /unlock` — accepts only requests signed with the game's secret key, then applies
-    server-side integrity checks before recording the unlock.
+- **Game client / SDK API — `/api/sdk/v1/...`** (designed, not built yet): called only by the
+  SDK. Every request is signed with the game's key; players link a game once with a short code
+  approved on the website (`/link`), which gives the game a player token for that game only.
+  - `POST /link/start`, `POST /link/poll` — the device link; `DELETE /token` signs the game out.
+  - `POST /sessions` — records the executable's build hash, toggles, and active mods, and returns
+    whether the session can be hardcore, the achievements, and the player's unlocks.
+  - `POST /sessions/{id}/unlocks` — records an unlock after server-side integrity checks;
+    `PATCH /sessions/{id}`, `…/heartbeat`, and `…/end` report changes, presence, and the end.
+  - `POST /offline-sessions` — syncs a session played without a connection (softcore).
+
+  The full contract is in [`docs/sdk-protocol.md`](docs/sdk-protocol.md).
 
 Both APIs are versioned in the path. Once a version is in use by released recomps or community
 tools, breaking changes go to a new version and the old one stays supported until it is retired with
@@ -128,7 +134,8 @@ not active until a recomp integrates the SDK) come from a curated catalog in
 marks which games are **featured** on the homepage and their latest version and release date.
 
 The full design, including the data model and the SDK operations, is in
-[`docs/achievement-system.md`](docs/achievement-system.md).
+[`docs/achievement-system.md`](docs/achievement-system.md); the SDK's protocol is in
+[`docs/sdk-protocol.md`](docs/sdk-protocol.md).
 
 ### Accounts
 
@@ -213,7 +220,7 @@ recompachievements-web/
 ├── frontend/            # Next.js 16 website (see frontend/README.md)
 ├── backend/             # .NET 10 REST API (see backend/README.md)
 ├── docker-compose.yml   # Local PostgreSQL 17 for development
-├── docs/                # Design docs (achievement-system.md)
+├── docs/                # Design docs (achievement-system.md, sdk-protocol.md)
 ├── AGENTS.md            # Rules for AI coding agents
 ├── SECURITY.md          # How to report vulnerabilities
 └── LICENSE              # AGPL-3.0

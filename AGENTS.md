@@ -53,7 +53,10 @@ Read `README.md` for the full architecture and data model.
   thresholds, time windows, quotas, header names, bot-detection or anti-cheat methods, or anomaly
   heuristics. Say only that a feature is protected (e.g. "rate limited", "signed"); the details
   live in code and private notes. Don't weaken existing protections when changing code, and give
-  new endpoints that write data or send email protection comparable to the existing ones.
+  new endpoints that write data or send email protection comparable to the existing ones. The SDK
+  protocol's request signing (`docs/sdk-protocol.md`: algorithm, signed string, and its headers) is
+  protocol, not a defense detail, and is documented in full; how stale or repeated requests are
+  judged, and every limit, stays undocumented. Security never relies on the format being secret.
 - **One unlock per user per achievement.** Enforced by a unique constraint on
   `(user_id, achievement_id)`; code must tolerate duplicate submissions idempotently.
 - **License is AGPL-3.0.** Don't add dependencies with incompatible licenses (e.g. proprietary or
@@ -210,6 +213,8 @@ document the change affects is updated on the same branch, so the docs land with
 - `SECURITY.md`: scope, API surfaces, signing and timestamp rules
 - `docs/achievement-system.md`: sets, hardcore rules, scoring and Elo, medals, titles, integrity,
   data model, and SDK operations
+- `docs/sdk-protocol.md`: SDK endpoints, request and response fields, signing, error codes, and
+  versioning (also report contract changes to the SDK repository)
 - `.env.example` files: every new, renamed, or removed environment variable (except abuse-protection
   tuning settings, which have safe defaults in code and stay undocumented per the "No defense
   details in docs" guardrail)
@@ -450,6 +455,15 @@ fixing a desktop-only layout for phones usually means rebuilding it.
   earn achievements. It ends on its own; the indefinite block is disabling the account.
 - **Profile** — a player's public page at `/account/<username>`; shows only public fields (and a
   moderator or admin role for staff, never a player's role), never an email or sign-in details. **Wall** — the plain-text comments on a profile.
+- **Device link** — how a player connects a game to their account: the game shows a short code,
+  and the player approves it on the website at `/link`. The game then holds a **player token**
+  for that game only (`sdk_tokens`), listed in Settings as a connected game and revocable there.
+- **Game key** — a game's secret signing key (`rca_gk_…`), compiled only into its release builds;
+  every SDK request is signed with it. Keys can be replaced: the old and new keys both work until
+  the old one is retired (`game_keys`). The SDK identifies a game by its permanent `id`, never by
+  its slug.
+- **Party** — the co-op sessions of one run, grouped by a `party_id` the host game generates; each
+  player's unlocks are still judged from their own session.
 - **Unlock** — a user earning an achievement, in softcore and/or hardcore (a softcore unlock can be
   upgraded); records `build_hash` (SHA-256 of the executable).
 - **Session** — one player playing one game, started by the SDK; records the build, toggles, and

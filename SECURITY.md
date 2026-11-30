@@ -33,6 +33,8 @@ In scope:
 
 - The website and its APIs (`recompachievements.org`)
 - Forging, replaying, or tampering with achievement unlocks (e.g. bypassing request signing)
+- Linking a game to someone else's account, or getting or using a player token without that
+  player's approval
 - Authentication, session, or API-key weaknesses, including email + password, Discord and GitHub
   sign-in, account linking, and password reset
 - Bypassing who may post or delete comments (profile walls and game pages), or private account data appearing on a public

@@ -226,8 +226,7 @@ Beaten becomes Mastered once the remaining unlocks are upgraded.
 - **Removed achievements can be earned again** through legitimate play, under the normal rules.
   For repeat or serious cheating, a moderator **disables the account**, which blocks all further
   use while keeping its records.
-- **Set changes don't take a medal away.** A player keeps it if achievements are added or removed
-  later. When achievements are added after a medal was earned, the profile can show that new ones
+- **Set changes don't take a medal away.** A player keeps it if achievements are added later. When achievements are added after a medal was earned, the profile can show that new ones
   are available.
 - **Profile counters** show Platinum, Gold, and Silver for core sets. Each set counts once, at its
   current tier. A player chooses the games each card features: **up to three** for Platinum and
@@ -387,10 +386,10 @@ online co-op. The full protocol, with every request, response, and error, is in
 
 ## Open questions
 
+To decide when scoring is built:
+
 - **Editing a published set:** if a developer changes an achievement's points or tier (after
   review), are existing unlocks revalued immediately or at the next nightly recalculation?
 - **Collections:** a recomp that bundles several games (e.g. the Uncharted collection port) is one
   game with one core set for now, whose win condition is finishing every game. Should each game in
   a collection get its own set, with its own completion medal?
-- **Removed achievements:** if an achievement is removed from a set, do players keep its points?
-  (Medals already earned are kept.)

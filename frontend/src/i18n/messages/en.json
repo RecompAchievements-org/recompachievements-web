@@ -1064,7 +1064,21 @@
       "discard": "Discard Draft",
       "discardTitle": "Discard the draft?",
       "discardBody": "Every change in the draft is lost. The live set stays as it is.",
-      "saveFirst": "Save your changes before sending the draft for review."
+      "saveFirst": "Save your changes before sending the draft for review.",
+      "exportCsv": "Export CSV",
+      "importCsv": "Import CSV",
+      "csvHint": "Write the set in a spreadsheet: export it as a starting point, then import the file. Importing replaces the list below until you save the draft.",
+      "csvImported": {
+        "one": "Imported {count} achievement. Review it, then save the draft.",
+        "other": "Imported {count} achievements. Review them, then save the draft."
+      },
+      "csvErrors": {
+        "empty": "The file has no achievements.",
+        "unreadable": "The file can’t be read. Check that every quoted field is closed.",
+        "tooLarge": "The file is too large for an achievement set.",
+        "missingColumns": "The file needs these columns: {columns}.",
+        "invalidValue": "Achievement {row}: the {column} value isn’t valid."
+      }
     },
     "builds": {
       "heading": "Verified Builds",

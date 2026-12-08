@@ -94,7 +94,15 @@ shares, Elo bonus, or medals.
 Admins create games with an empty preview set; a game stays off the public site until its set
 has achievements. A game's developers edit its set in the **developer portal** as a **draft**
 beside the live set, checked against the rules above (including the rarity caps), and send it for
-review; players keep seeing the live set until a moderator approves the draft. Once a set is
+review; players keep seeing the live set until a moderator approves the draft.
+
+A draft can also be written in a spreadsheet and imported as a **CSV file** (UTF-8, comma- or
+semicolon-separated, one achievement per row in display order), and exported the same way. The
+header names the columns: `apiKeyName`, `kind`, `progressionStep`, `points`, `rarityTier`,
+`title_en`, `description_en`, `title_es`, `description_es`, `title_pt`, `description_pt`. `kind`
+and `rarityTier` take the values above (`progression`, `win_condition`, `standard`; `common` to
+`legendary`); `progressionStep` and the Spanish and Portuguese columns may be empty. An import
+replaces the list in the editor; it's checked like any other edit when the draft is saved. Once a set is
 published, its achievements can be edited but never removed or renamed, since players may have
 earned them.
 

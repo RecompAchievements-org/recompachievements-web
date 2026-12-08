@@ -1,12 +1,11 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { achievementKinds, rarityTiers } from "@/lib/achievementVocabulary";
 import {
-  achievementKinds,
   buildArchs,
   buildPlatforms,
   gamePlatforms,
-  rarityTiers,
   runDevOperation,
   toggleClassifications,
   type AchievementInput,

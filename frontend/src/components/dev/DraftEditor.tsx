@@ -1,15 +1,18 @@
 "use client";
 
-import { useId, useState } from "react";
-import { inputClasses } from "@/components/auth/FormParts";
+import { useId, useState, type ChangeEvent } from "react";
+import { FormMessage, inputClasses } from "@/components/auth/FormParts";
 import { Badge } from "@/components/ui/Badge";
-import { interpolate } from "@/i18n/format";
-import type { AchievementInput, AchievementKind, DevGame, RarityTier } from "@/lib/api/dev";
+import type { Locale } from "@/i18n/config";
+import { interpolate, plural } from "@/i18n/format";
+import { achievementCsvColumns, achievementsFromCsv, achievementsToCsv } from "@/lib/achievementCsv";
+import { achievementKinds, rarityTiers, type AchievementKind, type RarityTier } from "@/lib/achievementVocabulary";
+import type { AchievementInput, DevGame } from "@/lib/api/dev";
 import { cx } from "@/lib/cx";
 import { ConfirmButton, DevMessage, hasFieldError, PendingButton, secondaryButton, useDevForm, type DevCopy } from "./DevParts";
 
-const tiers: RarityTier[] = ["common", "uncommon", "rare", "epic", "legendary"];
-const kinds: AchievementKind[] = ["progression", "win_condition", "standard"];
+// A CSV file larger than this isn't an achievement set.
+const maxCsvBytes = 256 * 1024;
 type Language = "en" | "es" | "pt";
 
 /** One editable achievement. `key` keeps React's identity stable while rows move; `locked` marks a
@@ -58,12 +61,14 @@ export function DraftEditor({
   copy,
   rarityNames,
   dateText,
+  locale,
 }: {
   slug: string;
   set: DevGame["set"];
   copy: DevCopy;
   rarityNames: Record<RarityTier, string>;
   dateText: string | null;
+  locale: Locale;
 }) {
   const text = copy.set;
   const { state, pending, pendingOp, send, onSubmit } = useDevForm();
@@ -71,11 +76,13 @@ export function DraftEditor({
   const savedJson = JSON.stringify(normalize(saved));
   const published = () => new Set(set.status === "published" ? set.live.map((achievement) => achievement.apiKeyName) : []);
   const [rows, setRows] = useState(() => toRows(saved, published()));
+  const [csvMessage, setCsvMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   // A save, submit, or discard changes what the server holds: start again from it.
   const [base, setBase] = useState(savedJson);
   if (base !== savedJson) {
     setBase(savedJson);
     setRows(toRows(saved, published()));
+    setCsvMessage(null);
   }
 
   const json = JSON.stringify(normalize(rows));
@@ -92,6 +99,36 @@ export function DraftEditor({
       [next[index], next[index + by]] = [next[index + by], next[index]];
       return next;
     });
+
+  const exportCsv = () => {
+    const url = URL.createObjectURL(new Blob([achievementsToCsv(normalize(rows))], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${slug}-achievements.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // The file replaces the list in the editor; nothing is saved until the developer saves the draft.
+  const importCsv = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const result = file.size > maxCsvBytes ? ({ ok: false, error: "tooLarge" } as const) : achievementsFromCsv(await file.text());
+    if (!result.ok) {
+      const errors = text.csvErrors;
+      setCsvMessage({
+        tone: "danger",
+        text:
+          result.error === "invalidValue"
+            ? interpolate(errors.invalidValue, { row: result.row ?? 0, column: result.column ?? "" })
+            : interpolate(errors[result.error], { columns: achievementCsvColumns.join(", ") }),
+      });
+      return;
+    }
+    setRows(toRows(result.achievements, published()));
+    setCsvMessage({ tone: "success", text: plural(locale, result.achievements.length, text.csvImported) });
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -115,6 +152,22 @@ export function DraftEditor({
         <p className="text-sm text-danger">{text.setError}</p>
       )}
       <p className="font-mono text-sm text-muted">{interpolate(text.summary, { count: rows.length, points })}</p>
+
+      {!inReview && (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm text-muted">{text.csvHint}</p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button type="button" onClick={exportCsv} disabled={rows.length === 0} className={cx(secondaryButton, "w-full sm:w-auto")}>
+              {text.exportCsv}
+            </button>
+            <label className={cx(secondaryButton, "w-full cursor-pointer focus-within:outline-2 focus-within:outline-accent sm:w-auto")}>
+              {text.importCsv}
+              <input type="file" accept=".csv,text/csv" onChange={importCsv} className="sr-only" />
+            </label>
+          </div>
+          <FormMessage tone={csvMessage?.tone} message={csvMessage?.text ?? null} />
+        </div>
+      )}
 
       <ol className="flex flex-col gap-4">
         {rows.map((row, index) => (
@@ -265,7 +318,7 @@ function AchievementRow({
         <div className="flex flex-col gap-2">
           {label("kind", text.kind)}
           <select id={`${id}-kind`} value={row.kind} onChange={(event) => onChange({ kind: event.target.value as AchievementKind })} aria-invalid={flag("kind")} className={inputClasses}>
-            {kinds.map((kind) => (
+            {achievementKinds.map((kind) => (
               <option key={kind} value={kind}>
                 {text.kinds[kind]}
               </option>
@@ -281,7 +334,7 @@ function AchievementRow({
             aria-invalid={flag("rarityTier")}
             className={inputClasses}
           >
-            {tiers.map((tier) => (
+            {rarityTiers.map((tier) => (
               <option key={tier} value={tier}>
                 {rarityNames[tier]}
               </option>

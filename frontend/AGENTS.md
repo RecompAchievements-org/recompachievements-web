@@ -183,7 +183,9 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   (`CategoryCard` is shared with the home page's Latest News). The header's `ReleaseBadge` opens
   `siteConfig.releasePost`; point it at the new announcement with each release
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
-  `/moderation/log` review a report, an account, and the audit log
+  `/moderation/log` review a report, an account, and the audit log; `/moderation/sets` lists set
+  drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
+  it or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
 - `/progress/[username]` — public completion progress; only real, active players (`notFound()`
   otherwise). Sample data, labeled on screen and `noindex`, until real unlocks exist

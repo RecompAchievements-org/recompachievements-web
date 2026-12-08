@@ -745,6 +745,67 @@
           "submit": "Aplicar retención legal"
         }
       }
+    },
+    "sets": {
+      "tab": "Revisión de conjuntos",
+      "title": "Revisión de conjuntos",
+      "intro": "Los conjuntos de logros nuevos, y cada cambio en un conjunto, solo se publican cuando un moderador los aprueba. No puedes revisar un juego que desarrollas ni un borrador que editaste.",
+      "pending": "Pendientes de revisión",
+      "none": "No hay conjuntos pendientes de revisión.",
+      "recent": "Decisiones recientes",
+      "noRecent": "Aún no hay decisiones.",
+      "review": "Revisar",
+      "notYours": "Lo revisa otra persona",
+      "counts": "Publicados: {live} · Borrador: {draft}",
+      "submitted": "Enviado por {username} el {date}",
+      "submittedUnknown": "Enviado el {date}",
+      "revision": "Revisión {revision}",
+      "setStatus": {
+        "preview": "Vista previa",
+        "published": "Publicado"
+      },
+      "decisions": {
+        "approved": "Aprobado",
+        "returned": "Devuelto"
+      },
+      "allSets": "Todas las revisiones",
+      "originalGame": "Juego original: {game}",
+      "developers": "Desarrolladores",
+      "platformTeam": "Sin desarrolladores: el equipo de RecompAchievements gestiona este juego.",
+      "draftHeading": "Borrador",
+      "draftIntro": "Cada logro se compara con el conjunto publicado por su nombre de API. Comprueba que el texto sea original: nunca nombres ni descripciones oficiales de trofeos o logros.",
+      "noDraft": "Este conjunto no tiene un borrador pendiente de revisión.",
+      "returnedDraft": "Este borrador se devolvió a sus desarrolladores.",
+      "changes": {
+        "added": "Nuevo",
+        "changed": "Cambiado",
+        "unchanged": "Sin cambios",
+        "removed": "Eliminado"
+      },
+      "before": "Antes",
+      "step": "Paso {step}",
+      "history": "Decisiones sobre este conjunto",
+      "approve": "Aprobar",
+      "approveTitle": "¿Aprobar este borrador?",
+      "approveBody": "El borrador pasa a ser el conjunto publicado y se envía un correo a sus desarrolladores.",
+      "approveNote": "Nota (opcional, queda en el registro)",
+      "return": "Devolver",
+      "returnTitle": "¿Devolver este borrador?",
+      "returnBody": "Los desarrolladores reciben tu nota por correo y pueden cambiar el borrador y volver a enviarlo. El conjunto publicado no cambia.",
+      "returnNote": "Nota para los desarrolladores",
+      "cancel": "Cancelar",
+      "decided": "Listo. La decisión queda registrada.",
+      "cannotReview": "No puedes revisar este conjunto porque desarrollas este juego o editaste el borrador. Lo revisará otro moderador.",
+      "errors": {
+        "invalid": "Revisa la nota e inténtalo de nuevo.",
+        "review_forbidden": "No puedes revisar un conjunto que desarrollas o editaste.",
+        "not_in_review": "Este borrador ya no está pendiente de revisión.",
+        "draft_invalid": "El borrador incumple las reglas del conjunto. Devuélvelo con una nota.",
+        "published_achievement_removed": "El borrador elimina logros publicados. Devuélvelo con una nota.",
+        "not_found": "Este juego ya no existe.",
+        "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
+        "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
+      }
     }
   },
   "rules": {

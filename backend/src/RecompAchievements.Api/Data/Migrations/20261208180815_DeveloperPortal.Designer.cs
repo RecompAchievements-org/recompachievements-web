@@ -13,7 +13,7 @@ using RecompAchievements.Api.Data;
 namespace RecompAchievements.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261208174848_DeveloperPortal")]
+    [Migration("20261208180815_DeveloperPortal")]
     partial class DeveloperPortal
     {
         /// <inheritdoc />
@@ -1002,6 +1002,65 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasFilter("status = 'open'");
 
                     b.ToTable("moderation_reports", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.SetReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AchievementCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("achievement_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("decision");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid>("SetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_id");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("SubmittedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_set_reviews");
+
+                    b.HasIndex("SetId")
+                        .HasDatabaseName("ix_set_reviews_set_id");
+
+                    b.ToTable("set_reviews", (string)null);
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>

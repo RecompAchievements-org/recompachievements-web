@@ -69,8 +69,9 @@ Testcontainers.
   fills in existing rows. `ApiFactory` applies the full migration chain, so CI tests it.
 - A migration that isn't on `main` yet hasn't reached production, so it isn't followed by another:
   a change before the next release regenerates it (delete it, restore the snapshot from `main`,
-  `migrations add` again) and keeps one migration per release. Local databases that applied the
-  old one are reset, or their `__EFMigrationsHistory` row is repointed when the schema is the same.
+  `migrations add` again) and keeps one migration per release. Before deleting it, roll local
+  databases back past it (`dotnet ef database update <previous migration>`), then apply the new
+  one; when the schema is unchanged, repointing the `__EFMigrationsHistory` row is enough.
 - No lazy loading. Select only the columns an endpoint needs (`Select` into a response record).
 - Text shown in several languages is a `LocalizedText` (`en` required, `es`/`pt` optional) mapped
   as a JSON complex property (`ComplexProperty(...).ToJson()`, a `jsonb` column); endpoints take a
@@ -89,8 +90,11 @@ Testcontainers.
   version, release date, SteamGridDB id); the title, slug, original game, featured flag, display
   order, and hand-picked art stay with admins.
 - A set changes only through its draft (`achievement_set_drafts`, one per set, beside the live
-  set): developers save and submit it, a moderator approves or returns it, and approval copies it
-  onto the live set. A published `apiKeyName` can never be removed or renamed: players' unlocks
+  set): developers save and submit it, a moderator approves or returns it
+  (`Features/Moderation/SetReviewEndpoints.cs`), and approval copies it onto the live set, matching
+  achievements by `apiKeyName` so their IDs (and unlocks) stay. A decision locks the draft row
+  (`FOR UPDATE`) inside its transaction and commits with its `set_reviews` entry; the game's
+  developers and the draft's last editor can't review it. A published `apiKeyName` can never be removed or renamed: players' unlocks
   point at it. Unlocks are accepted only on published sets.
 - `GameRules` holds every rule from `docs/achievement-system.md` (points 1–10, a
   `win_condition`, rarity caps, text lengths, art hosts); request records call it from

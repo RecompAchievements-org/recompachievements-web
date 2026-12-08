@@ -71,7 +71,7 @@ backend/
 │   └── Features/<Feature>/           # One folder per feature: endpoints, contracts, entity config
 │       ├── Accounts/                 # Users, sessions, email links, Discord/GitHub sign-in, profile photos, account emails, cleanup
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
-│       ├── Moderation/               # Reports, staff actions, and the audit log
+│       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
@@ -245,6 +245,15 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `POST /users/{username}/disable`, `/enable` | Disables an account (ends its sessions and removes its photo) or enables it |
 | `PUT /users/{username}/role` | Admin only: changes a role |
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
+| `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
+| `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
+| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; an optional `note` is kept. `409 draft_invalid` when the draft breaks the set rules |
+| `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
+
+Set reviews answer `403 review_forbidden` to the game's developers and to the draft's last editor,
+and `409 not_in_review` when no draft is waiting (also when another reviewer decided first). Each
+decision is saved with its `set_reviews` entry, and the game's developers are emailed in their
+language.
 
 Pending alpha sign-ups whose link expired are deleted automatically (confirmed ones are migrated
 to accounts when `AlphaMigration__Enabled` is on), and so are expired sessions

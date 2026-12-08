@@ -745,6 +745,67 @@
           "submit": "Aplicar retenção legal"
         }
       }
+    },
+    "sets": {
+      "tab": "Revisão de conjuntos",
+      "title": "Revisão de conjuntos",
+      "intro": "Conjuntos de conquistas novos, e cada alteração em um conjunto, só são publicados depois que a moderação os aprova. Você não pode revisar um jogo que desenvolve nem um rascunho que editou.",
+      "pending": "Aguardando revisão",
+      "none": "Nenhum conjunto aguarda revisão.",
+      "recent": "Decisões recentes",
+      "noRecent": "Ainda não há decisões.",
+      "review": "Revisar",
+      "notYours": "Outra pessoa revisa este",
+      "counts": "Publicadas: {live} · Rascunho: {draft}",
+      "submitted": "Enviado por {username} em {date}",
+      "submittedUnknown": "Enviado em {date}",
+      "revision": "Revisão {revision}",
+      "setStatus": {
+        "preview": "Prévia",
+        "published": "Publicado"
+      },
+      "decisions": {
+        "approved": "Aprovado",
+        "returned": "Devolvido"
+      },
+      "allSets": "Todas as revisões",
+      "originalGame": "Jogo original: {game}",
+      "developers": "Desenvolvedores",
+      "platformTeam": "Sem desenvolvedores: a equipe do RecompAchievements gerencia este jogo.",
+      "draftHeading": "Rascunho",
+      "draftIntro": "Cada conquista é comparada com o conjunto publicado pelo nome de API. Verifique se o texto é original: nunca nomes ou descrições oficiais de troféus ou conquistas.",
+      "noDraft": "Este conjunto não tem rascunho aguardando revisão.",
+      "returnedDraft": "Este rascunho foi devolvido aos desenvolvedores.",
+      "changes": {
+        "added": "Nova",
+        "changed": "Alterada",
+        "unchanged": "Sem alterações",
+        "removed": "Removida"
+      },
+      "before": "Antes",
+      "step": "Etapa {step}",
+      "history": "Decisões sobre este conjunto",
+      "approve": "Aprovar",
+      "approveTitle": "Aprovar este rascunho?",
+      "approveBody": "O rascunho se torna o conjunto publicado, e os desenvolvedores recebem um e-mail.",
+      "approveNote": "Nota (opcional, fica no registro)",
+      "return": "Devolver",
+      "returnTitle": "Devolver este rascunho?",
+      "returnBody": "Os desenvolvedores recebem sua nota por e-mail e podem alterar o rascunho e enviá-lo de novo. O conjunto publicado não muda.",
+      "returnNote": "Nota para os desenvolvedores",
+      "cancel": "Cancelar",
+      "decided": "Pronto. A decisão foi registrada.",
+      "cannotReview": "Você não pode revisar este conjunto porque desenvolve este jogo ou editou o rascunho. Outra pessoa da moderação vai revisá-lo.",
+      "errors": {
+        "invalid": "Verifique a nota e tente novamente.",
+        "review_forbidden": "Você não pode revisar um conjunto que desenvolve ou editou.",
+        "not_in_review": "Este rascunho não aguarda mais revisão.",
+        "draft_invalid": "O rascunho viola as regras do conjunto. Devolva-o com uma nota.",
+        "published_achievement_removed": "O rascunho remove conquistas publicadas. Devolva-o com uma nota.",
+        "not_found": "Este jogo não existe mais.",
+        "rateLimited": "Muitas alterações em pouco tempo. Aguarde um momento.",
+        "unavailable": "Algo deu errado. Tente novamente em alguns minutos."
+      }
     }
   },
   "rules": {

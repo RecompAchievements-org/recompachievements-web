@@ -100,7 +100,8 @@ const dangerOutlineButton = cx(baseButton, "border border-danger/50 bg-surface-r
 const dangerButton = cx(baseButton, "bg-danger text-on-accent transition-opacity hover:opacity-85");
 
 /** A button that asks for confirmation in a dialog (focus starts on Cancel), then sends `fields`
- *  through `action`. With `reasonLabel`, the dialog also asks for a reason, sent as "reason". The
+ *  through `action`. With `reasonLabel`, the dialog also asks for a reason, sent as "reason"
+ *  (required unless `reasonOptional`). The
  *  dialog closes before the request, so the result line is never hidden.
 **/
 export function ConfirmButton({
@@ -114,6 +115,8 @@ export function ConfirmButton({
   pending,
   danger = true,
   reasonLabel,
+  reasonOptional = false,
+  maxReason = 500,
   className,
 }: {
   label: string;
@@ -126,6 +129,8 @@ export function ConfirmButton({
   pending: boolean;
   danger?: boolean;
   reasonLabel?: string;
+  reasonOptional?: boolean;
+  maxReason?: number;
   className?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -161,7 +166,7 @@ export function ConfirmButton({
               <label htmlFor={reasonId} className="text-sm font-semibold">
                 {reasonLabel}
               </label>
-              <textarea id={reasonId} name="reason" required maxLength={500} rows={3} className={cx(inputClasses, "resize-none")} />
+              <textarea id={reasonId} name="reason" required={!reasonOptional} maxLength={maxReason} rows={3} className={cx(inputClasses, "resize-none")} />
             </div>
           )}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">

@@ -58,6 +58,7 @@ internal static partial class ModerationEndpoints
         writes.MapPost("/users/{username}/disable", DisableAsync).WithSummary("Disable an account");
         writes.MapPost("/users/{username}/enable", EnableAsync).WithSummary("Enable an account again");
         writes.MapPut("/users/{username}/role", ChangeRoleAsync).WithSummary("Admin: change an account's role");
+        MapSetReviewEndpoints(staff, writes);
 
         return api;
     }

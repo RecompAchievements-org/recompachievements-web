@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
 import { completeOAuth, connectPlatform, isPlatform } from "@/lib/api/accounts";
 import { errorFrom } from "@/lib/auth/forms";
-import { getSessionToken, setEmailOffer, setPendingSignup, setSession, takeOAuthFlow, visitor } from "@/lib/auth/session";
+import { afterSignIn, getSessionToken, setEmailOffer, setPendingSignup, setSession, takeOAuthFlow, visitor } from "@/lib/auth/session";
 
 /** Where Discord and GitHub send the visitor back (the redirect URL registered with each platform,
  *  always the unprefixed English path). The state must match the one saved when the flow started,
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/[lang]/auth/
 
       if (result.data.status === "signed-in") {
         await setSession(result.data.session.token);
-        target = page("/account");
+        target = await afterSignIn(locale);
       } else {
         await setPendingSignup({
           pendingToken: result.data.pendingToken,

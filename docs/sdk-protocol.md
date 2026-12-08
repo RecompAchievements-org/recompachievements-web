@@ -5,8 +5,9 @@ SDK and the platform: how a game links a player's account, starts sessions, send
 offline play, and reports presence. The SDK and the backend are both built from this document; the
 rules it applies (sets, hardcore, scoring) are in [`achievement-system.md`](achievement-system.md).
 
-> **Status:** agreed design, not yet implemented. During the alpha, `v1` may still change and alpha
-> unlocks may be reset. Once an SDK version ships inside a released recomp, `v1` only changes
+> **Status:** agreed design, being implemented: request signing, the device link, and player
+> tokens are built; sessions, unlocks, and offline sessions are not yet. During the alpha, `v1` may
+> still change and alpha unlocks may be reset. Once an SDK version ships inside a released recomp, `v1` only changes
 > compatibly (see [Versioning](#versioning-and-compatibility)).
 
 Recomp developers don't call this API directly: they call the SDK's C functions, and the SDK speaks
@@ -118,7 +119,8 @@ Until then the answer is a problem, and the SDK acts on its `code`:
 
 ### Player tokens
 
-- A token belongs to **one player and one game**. Players see their linked games in Settings
+- A token belongs to **one player and one game**, on one device: linking the same game again on
+  the same device (same `deviceName`) replaces that device's token. Players see their linked games in Settings
   ("Connected games") with the device name and last use, and can revoke any of them.
 - Requests after linking send it as `Authorization: Bearer <playerToken>`. The SDK stores it in the
   operating system's per-user data folder and never logs it.

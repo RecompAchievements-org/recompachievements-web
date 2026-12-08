@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Sdk;
 
 namespace RecompAchievements.Api.Data;
 
@@ -25,6 +26,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GameToggle> GameToggles => Set<GameToggle>();
     public DbSet<AllowedMod> AllowedMods => Set<AllowedMod>();
     public DbSet<GameKey> GameKeys => Set<GameKey>();
+    public DbSet<SdkLinkRequest> SdkLinkRequests => Set<SdkLinkRequest>();
+    public DbSet<SdkToken> SdkTokens => Set<SdkToken>();
+    public DbSet<SdkRequestNonce> SdkRequestNonces => Set<SdkRequestNonce>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserToken> UserTokens => Set<UserToken>();

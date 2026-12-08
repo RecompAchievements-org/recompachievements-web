@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Sdk;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Infrastructure;
@@ -79,6 +80,12 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(UpdateGameRequest))]
 [JsonSerializable(typeof(AddDeveloperRequest))]
 [JsonSerializable(typeof(AdminReasonRequest))]
+[JsonSerializable(typeof(LinkStartRequest))]
+[JsonSerializable(typeof(LinkStartResponse))]
+[JsonSerializable(typeof(LinkPollRequest))]
+[JsonSerializable(typeof(LinkPollResponse))]
+[JsonSerializable(typeof(DeviceLinkResponse))]
+[JsonSerializable(typeof(ConnectedGameResponse[]))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
 internal static class Json

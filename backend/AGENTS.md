@@ -23,8 +23,12 @@ Testcontainers.
   EF entity configuration (`IEntityTypeConfiguration<T>`). No controllers, no MVC.
 - Public endpoints are mapped on the `/api/v1` route group in `Program.cs`. The website's internal
   key is enforced for that whole path by middleware (`app.UseInternalKey("/api/v1")`), so callers
-  without it are rejected before any body is read or validated. SDK endpoints will use
-  `/api/sdk/v1` (create that group with its first endpoint, not before — RULE-005).
+  without it are rejected before any body is read or validated.
+- SDK endpoints are mapped on the `/api/sdk/v1` group (`Features/Sdk/`), outside the internal key.
+  `app.UseSdkSigning()` runs the SDK version gate and checks each request's signature, timestamp,
+  and nonce before the endpoint runs or its body is parsed; endpoints read the signing key's game
+  with `SdkSigning.Caller(context)` and the player with `SdkPlayers.ResolveAsync`. Every SDK
+  endpoint that writes gets a rate-limit policy, and game keys are never logged.
 - Resolve the client's address only with `ClientAddress.Resolve(context)`; never read request
   headers for it directly.
 - Endpoints return `TypedResults` (`Results<Ok<T>, NotFound, …>`) so OpenAPI knows every response.
@@ -141,7 +145,7 @@ are security rules; keep every one when changing the code:
   revokes every session. Every sign-in failure returns the same `invalid_credentials` problem and
   must stay indistinguishable from the others (keep `DummyPassword` in place).
 - **Disabled accounts** (`IsEnabled` false) are kept, never deleted automatically, so their email
-  and platform IDs stay reserved. Every new way in (sign-in, session, emailed link, future SDK
+  and platform IDs stay reserved. Every new way in (sign-in, session, emailed link, SDK player
   token) must refuse them. Email sign-in answers with the usual `invalid_credentials`.
 - **`EditedAt`** is set only by the `UserEditStamp` interceptor on saved changes; don't set it by
   hand. `ExecuteUpdate` bypasses it, so account data is changed through tracked entities.

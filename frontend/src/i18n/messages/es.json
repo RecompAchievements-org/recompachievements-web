@@ -202,6 +202,10 @@
         "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
       },
       {
+        "title": "Juegos vinculados",
+        "body": "Si vinculas un juego a tu cuenta, guardamos qué juego es, el nombre del dispositivo que indica el juego (como «Steam Deck»), cuándo lo vinculaste y lo usaste por última vez, y solo un hash seguro del token de acceso del juego. Puedes ver tus juegos vinculados en Ajustes y desconectar cualquiera de ellos. Mientras una vinculación espera tu aprobación, guardamos el juego, el nombre del dispositivo y el código que mostró."
+      },
+      {
         "title": "Para qué",
         "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y, más adelante, registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
       },
@@ -215,11 +219,11 @@
       },
       {
         "title": "Durante cuánto tiempo",
-        "body": "Los registros sin confirmar de la lista anterior de la alfa se eliminan automáticamente 7 días después de enviar el enlace. Los confirmados se migran a cuentas de jugador: creamos una cuenta con el correo de tu registro y te enviamos por correo tu nombre de usuario y un enlace para crear tu contraseña. Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso."
+        "body": "Los registros sin confirmar de la lista anterior de la alfa se eliminan automáticamente 7 días después de enviar el enlace. Los confirmados se migran a cuentas de jugador: creamos una cuenta con el correo de tu registro y te enviamos por correo tu nombre de usuario y un enlace para crear tu contraseña. Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso. Las vinculaciones no aprobadas se eliminan cuando caduca su código, y un juego vinculado se elimina cuando lo desconectas o tras un año sin uso."
       },
       {
         "title": "Cookies",
-        "body": "Sin cookies de seguimiento ni de publicidad. Solo cookies funcionales: NEXT_LOCALE recuerda el idioma que elegiste; al iniciar sesión, una cookie mantiene tu sesión; y otras de corta duración (15 minutos) guardan un inicio de sesión con Discord o GitHub mientras está en curso."
+        "body": "Sin cookies de seguimiento ni de publicidad. Solo cookies funcionales: NEXT_LOCALE recuerda el idioma que elegiste; al iniciar sesión, una cookie mantiene tu sesión; y otras de corta duración (15 minutos) guardan un inicio de sesión con Discord o GitHub mientras está en curso, o el código de un juego que estás vinculando mientras inicias sesión."
       },
       {
         "title": "Tus derechos",
@@ -434,6 +438,15 @@
       "disconnectBody": "No podrás iniciar sesión con {platform} hasta que vuelvas a conectarlo.",
       "disconnectConfirm": "Desconectar {platform}",
       "disconnectCancel": "Cancelar",
+      "gamesHeading": "Juegos conectados",
+      "gamesIntro": "Juegos que registran logros en tu cuenta, uno por dispositivo. Al desconectar un juego, se cierra su sesión en ese dispositivo.",
+      "gamesEmpty": "Aún no tienes juegos vinculados. Cuando un juego te muestre un código, introdúcelo en la {link}.",
+      "gamesLinkPage": "página para vincular un juego",
+      "gamesUnavailable": "No pudimos cargar tus juegos conectados. Inténtalo de nuevo en un momento.",
+      "gamesLastUsed": "Último uso: {date}",
+      "disconnectGameTitle": "¿Desconectar {game}?",
+      "disconnectGameBody": "{game} en {device} dejará de registrar logros hasta que lo vuelvas a vincular.",
+      "disconnectGameConfirm": "Desconectar juego",
       "signOut": "Cerrar sesión",
       "signingOut": "Cerrando sesión…"
     },
@@ -486,6 +499,41 @@
       "currentAlt": "Tu foto de perfil",
       "muted": "Tu cuenta está silenciada, así que ahora no puedes cambiar tu foto.",
       "needsEmail": "Añade y confirma un correo para subir una foto."
+    }
+  },
+  "link": {
+    "metaTitle": "Vincular un juego",
+    "title": "Vincular un juego",
+    "intro": "Conecta un juego de tu ordenador o Steam Deck a tu cuenta para que registre tus logros.",
+    "signInBody": "Inicia sesión para vincular un juego a tu cuenta. Después volverás aquí.",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear una cuenta",
+    "codeLabel": "Código que muestra el juego",
+    "codeHint": "8 letras, como BDFH-KLMN. En mayúsculas o minúsculas, con o sin guion.",
+    "codeSubmit": "Continuar",
+    "confirmHeading": "¿Vincular este juego?",
+    "gameLabel": "Juego",
+    "deviceLabel": "Dispositivo",
+    "expiresLabel": "El código caduca",
+    "expiresIn": {
+      "one": "En {count} minuto",
+      "other": "En {count} minutos"
+    },
+    "confirmBody": "Aprueba solo un código que hayas iniciado desde tu propio juego. El juego registrará logros en la cuenta {username}.",
+    "approve": "Vincular juego",
+    "deny": "Rechazar",
+    "working": "Enviando…",
+    "approvedTitle": "Juego vinculado",
+    "approvedBody": "Vuelve al juego: terminará de vincularse en unos segundos. Puedes desconectarlo cuando quieras en {settings}.",
+    "settingsLink": "Ajustes",
+    "deniedTitle": "Vinculación rechazada",
+    "deniedBody": "El juego no se vinculará. Si no lo iniciaste tú, no tienes que hacer nada más.",
+    "errors": {
+      "link_invalid": "Ningún juego espera este código. Revísalo o vuelve a iniciar la vinculación en el juego.",
+      "link_expired": "Este código caducó. Vuelve a iniciar la vinculación en el juego para obtener uno nuevo.",
+      "not_signed_in": "Tu sesión terminó. Vuelve a iniciar sesión para continuar.",
+      "rateLimited": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "unavailable": "No pudimos conectar con la plataforma. Inténtalo de nuevo en un momento."
     }
   },
   "progress": {

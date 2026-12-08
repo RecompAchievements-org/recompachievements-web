@@ -1,8 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { Locale } from "@/i18n/config";
+import { localizePath, type Locale } from "@/i18n/config";
 import { getMe, type Account, type Platform } from "@/lib/api/accounts";
+import { normalizeUserCode } from "@/lib/api/deviceLinks";
 import { getClientIp } from "@/lib/clientIp";
 
 /** The only code that reads or writes the account cookies. Every cookie is HttpOnly (scripts can't
@@ -16,6 +17,7 @@ const sessionCookie = secure ? "__Host-session" : "session";
 const oauthCookie = "oauth_flow";
 const pendingCookie = "pending_signup";
 const emailOfferCookie = "email_offer";
+const linkCodeCookie = "link_code";
 
 // Matches the API's longest session; the API ends idle sessions sooner and is the authority.
 const sessionMaxAge = 60 * 60 * 24 * 180;
@@ -115,6 +117,25 @@ export async function getEmailOffer(): Promise<EmailOffer | null> {
 
 export async function clearEmailOffer(): Promise<void> {
   await remove(emailOfferCookie);
+}
+
+/** A device link code a signed-out visitor opened (/link?code=…), so signing in can bring them back
+ *  to approve it. Only the code is kept, for a short time.
+**/
+export async function setPendingLinkCode(code: string): Promise<void> {
+  (await cookies()).set(linkCodeCookie, code, { ...baseOptions, maxAge: shortMaxAge });
+}
+
+export async function takePendingLinkCode(): Promise<string | null> {
+  const code = (await cookies()).get(linkCodeCookie)?.value ?? null;
+  if (code) await remove(linkCodeCookie);
+  return code;
+}
+
+// Where a sign-in lands: the device link the visitor opened before signing in, else the account page.
+export async function afterSignIn(locale: Locale): Promise<string> {
+  const code = normalizeUserCode((await takePendingLinkCode()) ?? "");
+  return code ? `${localizePath(locale, "/link")}?code=${code}` : localizePath(locale, "/account");
 }
 
 // Expires a cookie with the same attributes it was set with ("__Host-" cookies need Secure to be removed).

@@ -202,7 +202,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);
   `/dev/games/[slug]` manages one: details, the set draft (sent for review), verified builds,
-  toggles, allowed mods, and game keys. `noindex`; it shows the not-found page to anyone the API
+  toggles, allowed mods, and game keys (the Game Keys section also shows the game ID to copy into
+  `rca_config.game_id`). `noindex`; it shows the not-found page to anyone the API
   answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
   game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
   change keeps what was typed. The header menu offers it to developers and admins

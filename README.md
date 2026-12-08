@@ -102,8 +102,8 @@ What that means for design decisions:
   signed-in visitors are identified by an opaque session token that the website keeps in an
   HttpOnly cookie (the browser never calls the API). API keys for community tools come later.
   e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`.
-- **Game client / SDK API — `/api/sdk/v1/...`** (in progress: request signing, the device link,
-  sessions, and unlocks are built; the public host isn't live yet): called only by the SDK. Every request is signed with the game's key; players link a game once with a short code
+- **Game client / SDK API — `/api/sdk/v1/...`** (live at `https://api.recompachievements.org`):
+  called only by the SDK. Every request is signed with the game's key; players link a game once with a short code
   approved on the website (`/link`), which gives the game a player token for that game only.
   - `POST /link/start`, `POST /link/poll` — the device link; `DELETE /token` signs the game out.
   - `POST /sessions` — records the executable's build hash, toggles, and active mods, and returns
@@ -288,9 +288,9 @@ Account, DNS, and email configuration are kept outside this repository.
   stored only in PostgreSQL. Developers manage details, set drafts, builds, toggles, mods, and game
   keys; admins create games, choose their developers, and can retire any game's key, with every
   change in an admin log; moderators approve or return each set draft before it goes live
-- [ ] SDK API (`/api/sdk/v1`, in progress). Done: signed requests, the device link (the Link a
-  Game page, and Connected games in Settings), sessions, unlocks (hardcore and softcore), and
-  offline sessions, with real unlocks on game pages and profiles. Next: the public API host
+- [x] SDK API (`/api/sdk/v1`, live at `https://api.recompachievements.org`): signed requests, the
+  device link (the Link a Game page, and Connected games in Settings), sessions, unlocks (hardcore
+  and softcore), and offline sessions, with real unlocks on game pages and profiles
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
   integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the SDK API first

@@ -110,6 +110,7 @@ async function DevGame({ params }: Pick<Props, "params">) {
       <Section id="keys" title={copy.keys.heading} intro={copy.keys.intro}>
         <KeysPanel
           slug={game.slug}
+          gameId={game.id}
           keys={game.keys.map((key) => ({
             ...key,
             createdText: shortDate(locale, key.createdAt),

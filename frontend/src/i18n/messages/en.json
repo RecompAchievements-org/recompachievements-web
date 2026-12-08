@@ -1111,6 +1111,8 @@
     "keys": {
       "heading": "Game Keys",
       "intro": "The SDK signs every request with the game key. Compile it only into release builds and never commit it; development builds use a development key.",
+      "gameId": "Game ID",
+      "gameIdHint": "Pass it to the SDK as rca_config.game_id. It never changes, and it isn't secret.",
       "none": "No keys yet.",
       "issue": "Issue Key",
       "issuing": "Issuing…",

@@ -9,10 +9,11 @@ import { ConfirmButton, DevMessage, secondaryButton, useDevForm, type DevCopy } 
 // Keys arrive with their dates already formatted by the page, in the visitor's language.
 export type ShownKey = DevKey & { createdText: string; retiredText: string | null };
 
-/** Game keys by key ID. A new key is shown once, here, right after it's issued: it lives only in
- *  this component's state and is gone when the page is left.
+/** The game's ID (what the SDK sends as rca_config.game_id) and its keys by key ID. A new key is
+ *  shown once, here, right after it's issued: it lives only in this component's state and is gone
+ *  when the page is left.
 **/
-export function KeysPanel({ slug, keys, copy }: { slug: string; keys: ShownKey[]; copy: DevCopy }) {
+export function KeysPanel({ slug, gameId, keys, copy }: { slug: string; gameId: string; keys: ShownKey[]; copy: DevCopy }) {
   const { state, pending, send } = useDevForm();
   const [copied, setCopied] = useState<string | null>(null);
   const text = copy.keys;
@@ -21,10 +22,10 @@ export function KeysPanel({ slug, keys, copy }: { slug: string; keys: ShownKey[]
   const latest = state.status === "done" ? state.issuedKey : null;
   if (latest && latest !== issued) setIssued(latest);
 
-  async function copyKey(key: string) {
+  async function copyText(value: string) {
     try {
-      await navigator.clipboard.writeText(key);
-      setCopied(key);
+      await navigator.clipboard.writeText(value);
+      setCopied(value);
     } catch {
       setCopied(null);
     }
@@ -32,6 +33,18 @@ export function KeysPanel({ slug, keys, copy }: { slug: string; keys: ShownKey[]
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold">{text.gameId}</p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <code className="min-w-0 rounded-md bg-surface-raised p-3 font-mono text-sm break-all select-all" translate="no">
+            {gameId}
+          </code>
+          <button type="button" onClick={() => copyText(gameId)} className={`${secondaryButton} shrink-0 sm:self-center`}>
+            {copied === gameId ? text.copied : text.copy}
+          </button>
+        </div>
+        <p className="text-xs text-subtle">{text.gameIdHint}</p>
+      </div>
       {issued && (
         <div className="flex flex-col gap-3 rounded-xl border border-gold/50 bg-surface-raised p-4">
           <p className="font-semibold">{text.newKey}</p>
@@ -39,7 +52,7 @@ export function KeysPanel({ slug, keys, copy }: { slug: string; keys: ShownKey[]
           <code className="rounded-md bg-background p-3 font-mono text-sm break-all select-all" translate="no">
             {issued.key}
           </code>
-          <button type="button" onClick={() => copyKey(issued.key)} className={`${secondaryButton} sm:self-start`}>
+          <button type="button" onClick={() => copyText(issued.key)} className={`${secondaryButton} sm:self-start`}>
             {copied === issued.key ? text.copied : text.copy}
           </button>
         </div>

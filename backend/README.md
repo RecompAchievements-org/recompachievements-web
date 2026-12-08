@@ -8,8 +8,8 @@ used by `librecompachievements`. For the project overview see the
 > **Status:** live in production with health checks, the alpha tester sign-up (with double
 > opt-in email), the game directory (preview achievement sets), the developer portal, and player
 > accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. The SDK
-> API has request signing, the device link, sessions, unlocks, and offline sessions; the website
-> doesn't show unlocks yet.
+> API (request signing, the device link, sessions, unlocks, and offline sessions) is live at
+> `https://api.recompachievements.org`, and the website shows players' unlocks and progress.
 
 ## Stack
 

@@ -1,0 +1,112 @@
+import "server-only";
+import { apiSend, type ApiResult, type VisitorContext } from "./client";
+import type { GamePlatform, LocalizedText } from "./dev";
+
+/** The admin area's API. Everything answers 404 to anyone but an enabled admin; every call is per
+ *  visitor and never cached.
+**/
+
+export const originalPlatforms = ["n64", "gamecube", "wii", "ps1", "ps2", "ps3", "ps4", "xbox", "xbox360"] as const;
+export const artModes = ["auto", "none", "custom"] as const;
+
+export type ArtMode = (typeof artModes)[number];
+
+export interface ArtImage {
+  url: string;
+  sourceUrl: string;
+  author: string;
+}
+
+export interface AdminGameSummary {
+  slug: string;
+  title: string;
+  featured: boolean;
+  displayOrder: number;
+  setStatus: string;
+  achievementCount: number;
+  developers: string[];
+}
+
+export interface AdminAction {
+  id: string;
+  adminUsername: string | null;
+  action: string;
+  gameSlug: string | null;
+  targetUsername: string | null;
+  detail: string | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AdminGame {
+  id: string;
+  slug: string;
+  title: string;
+  originalPlatform: string;
+  originalGame: string;
+  featured: boolean;
+  displayOrder: number;
+  artMode: ArtMode;
+  cover: ArtImage | null;
+  hero: ArtImage | null;
+  icon: ArtImage | null;
+  steamGridDbId: number | null;
+  setStatus: string;
+  achievementCount: number;
+  developers: { username: string; addedAt: string; addedBy: string | null }[];
+  keys: { keyId: string; createdAt: string; createdBy: string | null; retiredAt: string | null; retiredBy: string | null }[];
+  recentActions: AdminAction[];
+}
+
+const base = "/api/v1/admin";
+const name = encodeURIComponent;
+
+export const getAdminGames = (visitor: VisitorContext) => apiSend<AdminGameSummary[]>("GET", `${base}/games`, undefined, visitor);
+
+export const getAdminGame = (slug: string, visitor: VisitorContext) => apiSend<AdminGame>("GET", `${base}/games/${name(slug)}`, undefined, visitor);
+
+export const searchAdminUsers = (query: string, visitor: VisitorContext) =>
+  apiSend<{ username: string; role: string }[]>("GET", `${base}/users?query=${name(query)}`, undefined, visitor);
+
+export function getAdminLog(before: string | null, visitor: VisitorContext) {
+  return apiSend<{ actions: AdminAction[]; nextCursor: string | null }>("GET", `${base}/log${before ? `?before=${name(before)}` : ""}`, undefined, visitor);
+}
+
+// One change in the admin area; the API validates every one again.
+export type AdminOperation =
+  | { op: "create_game"; slug: string; title: string; originalPlatform: string; originalGame: string; platforms: GamePlatform[]; summary: LocalizedText }
+  | {
+      op: "update_game";
+      slug: string;
+      title: string;
+      originalPlatform: string;
+      originalGame: string;
+      featured: boolean;
+      displayOrder: number;
+      artMode: ArtMode;
+      cover: ArtImage | null;
+      hero: ArtImage | null;
+      icon: ArtImage | null;
+    }
+  | { op: "add_developer"; slug: string; username: string }
+  | { op: "remove_developer"; slug: string; username: string; reason: string }
+  | { op: "retire_key"; slug: string; keyId: string; reason: string };
+
+export function runAdminOperation(operation: AdminOperation, visitor: VisitorContext): Promise<ApiResult<unknown>> {
+  switch (operation.op) {
+    case "create_game": {
+      const { slug, title, originalPlatform, originalGame, platforms, summary } = operation;
+      return apiSend("POST", `${base}/games`, { slug, title, originalPlatform, originalGame, platforms, summary }, visitor);
+    }
+    case "update_game": {
+      const { slug, title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon } = operation;
+      return apiSend("PUT", `${base}/games/${name(slug)}`, { title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon }, visitor);
+    }
+    case "add_developer":
+      return apiSend("POST", `${base}/games/${name(operation.slug)}/developers`, { username: operation.username }, visitor);
+    case "remove_developer":
+      return apiSend("POST", `${base}/games/${name(operation.slug)}/developers/${name(operation.username)}/remove`, { reason: operation.reason }, visitor);
+    case "retire_key":
+      return apiSend("POST", `${base}/games/${name(operation.slug)}/keys/${name(operation.keyId)}/retire`, { reason: operation.reason }, visitor);
+  }
+}

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Admin;
 using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
@@ -32,6 +33,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ForumPost> ForumPosts => Set<ForumPost>();
     public DbSet<ModerationReport> ModerationReports => Set<ModerationReport>();
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+    public DbSet<AdminAction> AdminActions => Set<AdminAction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Admin;
 using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
@@ -66,6 +67,14 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ReplaceModsRequest))]
 [JsonSerializable(typeof(DevMod[]))]
 [JsonSerializable(typeof(IssuedKeyResponse))]
+[JsonSerializable(typeof(AdminGameSummaryResponse[]))]
+[JsonSerializable(typeof(AdminGameResponse))]
+[JsonSerializable(typeof(AdminUserResponse[]))]
+[JsonSerializable(typeof(AdminActionPageResponse))]
+[JsonSerializable(typeof(CreateGameRequest))]
+[JsonSerializable(typeof(UpdateGameRequest))]
+[JsonSerializable(typeof(AddDeveloperRequest))]
+[JsonSerializable(typeof(AdminReasonRequest))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
 internal static class Json

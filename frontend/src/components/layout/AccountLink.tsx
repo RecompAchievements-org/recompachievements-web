@@ -38,6 +38,7 @@ export async function AccountLink() {
         ...(account.role === "player"
           ? []
           : [{ href: localizePath(locale, "/moderation"), label: menu.moderation, icon: "moderation" as const, separated: !(account.isDeveloper || account.role === "admin") }]),
+        ...(account.role === "admin" ? [{ href: localizePath(locale, "/admin"), label: menu.admin, icon: "admin" as const }] : []),
       ]}
     />
   );

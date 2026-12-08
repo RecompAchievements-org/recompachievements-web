@@ -73,6 +73,7 @@ backend/
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
 │       ├── Moderation/               # Reports, staff actions, and the audit log
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
+│       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
 │       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
 │       │                             # AlphaSignupMigration (alpha list to accounts)
@@ -131,8 +132,8 @@ with PKCE; client secrets stay on the API.
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
 | `POST /api/v1/alpha-signups` | Sign up for the alpha; stores a pending sign-up and emails a confirmation link. Always `202` with the same body, so it can't reveal who signed up. Rate limited |
 | `POST /api/v1/alpha-signups/confirm` | Confirms with the emailed token: `200` (also if already confirmed), `410` expired (links last 7 days), `404` unknown |
-| `GET /api/v1/games?lang=en` | Games in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
-| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown |
+| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
+| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown or not listed yet |
 
 **Accounts** (`/api/v1/auth`). Signed-in requests send the session token as
 `Authorization: Bearer <token>`; errors carry a machine-readable `code` (e.g. `username_taken`)
@@ -210,6 +211,21 @@ else gets `404`, and access is read from the database on every request. Writes a
 | `POST /games/{slug}/builds`, `POST …/builds/{id}/retire` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`) or retires one |
 | `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
 | `POST /games/{slug}/keys`, `POST …/keys/{keyId}/retire` | Issues a game key, returned once as `rca_gk_…` with its key id (`409 too_many_keys` at two active keys, `503 keys_unavailable` without a master key), or retires one |
+
+**Admin area** (`/api/v1/admin`). Admins only: anyone else gets `404`, and the role is read from
+the database on every request. Every write is rate limited and saved together with its entry in
+the admin log (`admin_actions`); removing a developer and retiring a key need a reason.
+
+| Route | Purpose |
+|---|---|
+| `GET /games`, `GET /games/{slug}` | Every game with its set status, achievement count, and developers; one game with its admin fields, art mode (`auto`, `none`, `custom`), developers, keys, and recent log entries |
+| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last. It stays off the public list until its set has achievements. `409 slug_taken` |
+| `PUT /games/{slug}` | Title, original console and game, featured flag, display order, and art: `auto` (picked from SteamGridDB), `none`, or `custom` images. The slug never changes |
+| `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
+| `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |
+| `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
+| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, for the developer search |
+| `GET /log?before=` | The admin log, newest first, 25 entries a page |
 
 **Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`, or
 `comment` (`202`, also for a repeated open report; `400 cannot_report_self`; rate limited).

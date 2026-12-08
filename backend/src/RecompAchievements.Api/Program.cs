@@ -1,4 +1,5 @@
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Admin;
 using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
@@ -57,6 +58,7 @@ app.MapGroup("/api/v1")
     .MapPhotoEndpoints()
     .MapModerationEndpoints()
     .MapPortalEndpoints()
+    .MapAdminEndpoints()
     .MapOAuthEndpoints();
 
 await app.ApplyMigrationsIfEnabledAsync();

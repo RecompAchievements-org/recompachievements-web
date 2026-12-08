@@ -7,6 +7,10 @@ namespace RecompAchievements.Api.Features.Games;
 
 internal static class GameEndpoints
 {
+    // A game is public once its core set has achievements; a new game stays hidden until then.
+    public static IQueryable<Game> Listed(this IQueryable<Game> games) =>
+        games.Where(game => game.Sets.Any(set => set.Kind == AchievementSetKind.Core && set.Achievements.Count > 0));
+
     public static RouteGroupBuilder MapGameEndpoints(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/games").WithTags("Games");
@@ -22,7 +26,7 @@ internal static class GameEndpoints
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
-        var games = await db.Games
+        var games = await db.Games.Listed()
             .OrderBy(game => game.DisplayOrder).ThenBy(game => game.Title)
             .Select(game => new
             {
@@ -63,7 +67,7 @@ internal static class GameEndpoints
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
-        var game = await db.Games
+        var game = await db.Games.Listed()
             .Where(game => game.Slug == slug)
             .Select(game => new
             {

@@ -23,7 +23,8 @@
       "messages": "Messages",
       "settings": "Settings",
       "moderation": "Moderation",
-      "developer": "Developer Portal"
+      "developer": "Developer Portal",
+      "admin": "Admin"
     }
   },
   "localeSwitcher": {
@@ -1015,5 +1016,140 @@
       "retireTitle": "Retire this key?",
       "retireBody": "Builds that use it stop being able to send unlocks. Ship a build with a new key first."
     }
+  },
+  "admin": {
+    "metaTitle": "Admin",
+    "title": "Admin",
+    "intro": "Add games, decide who develops them, and act on any game's keys. Every change is recorded in the admin log.",
+    "loading": "Loading the admin area…",
+    "unavailable": "We couldn’t load this right now. Please try again in a few minutes.",
+    "nav": {
+      "label": "Admin sections",
+      "games": "Games",
+      "log": "Admin Log"
+    },
+    "games": {
+      "heading": "Games",
+      "none": "There are no games yet.",
+      "developers": "Developers",
+      "noDevelopers": "No developers yet",
+      "featured": "Featured",
+      "hidden": "Hidden until its set has achievements",
+      "order": "Order {order}",
+      "manage": "Manage"
+    },
+    "setStatus": {
+      "preview": "Preview",
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published"
+    },
+    "create": {
+      "heading": "Add a Game",
+      "intro": "The game starts with an empty achievement set and stays off the public site until its set has achievements. Assign its developers afterwards.",
+      "slug": "Slug",
+      "slugHint": "3–64 lowercase letters, digits, and single hyphens, such as “my-game-pc”. It’s in every link to the game and can’t change later.",
+      "title": "Title",
+      "originalPlatform": "Original console",
+      "originalGame": "Original game",
+      "platforms": "Platforms",
+      "summary": "Summary",
+      "summaryHint": "Up to 300 characters. English is required.",
+      "submit": "Add Game",
+      "submitting": "Adding…"
+    },
+    "game": {
+      "allGames": "All Games",
+      "viewPublic": "View Public Page",
+      "openPortal": "Open in Developer Portal",
+      "sections": "Sections",
+      "hiddenNote": "This game isn’t on the public site yet: its achievement set has no achievements."
+    },
+    "identity": {
+      "heading": "Game",
+      "intro": "Fields only admins change: the game’s name and original, its place on the site, and its art.",
+      "title": "Title",
+      "originalPlatform": "Original console",
+      "originalGame": "Original game",
+      "featured": "Featured on the home page",
+      "displayOrder": "Display order",
+      "displayOrderHint": "Lower numbers come first, from 0 to 10000.",
+      "art": "Art",
+      "artModes": {
+        "auto": "Automatic: picked from SteamGridDB",
+        "none": "None: show the placeholder",
+        "custom": "Custom: the images below"
+      },
+      "images": {
+        "cover": "Cover",
+        "hero": "Hero",
+        "icon": "Icon"
+      },
+      "imagesHint": "Each image is a link on cdn2.steamgriddb.com, its page on www.steamgriddb.com, and its artist. Leave an image empty to skip it.",
+      "imageUrl": "Image link",
+      "sourceUrl": "SteamGridDB page",
+      "author": "Artist",
+      "save": "Save Game"
+    },
+    "developers": {
+      "heading": "Developers",
+      "intro": "Developers manage the game in the Developer Portal: its details, achievement set, builds, and keys.",
+      "none": "No developers yet. The RecompAchievements team manages the game until one is added.",
+      "added": "Added {date}",
+      "addedBy": "Added {date} by {username}",
+      "username": "Username",
+      "usernameHint": "Type at least two characters to search accounts.",
+      "add": "Add Developer",
+      "adding": "Adding…",
+      "remove": "Remove",
+      "removeTitle": "Remove this developer?",
+      "removeBody": "{username} will lose access to this game in the Developer Portal. Their past changes stay.",
+      "reason": "Reason (recorded in the admin log)"
+    },
+    "keys": {
+      "heading": "Game Keys",
+      "intro": "Developers issue keys in the Developer Portal. Here, retire any key at once, for example after a leak.",
+      "none": "This game has no keys.",
+      "keyId": "Key {keyId}",
+      "active": "Active",
+      "retired": "Retired {date}",
+      "created": "Issued {date}",
+      "createdBy": "Issued {date} by {username}",
+      "retiredBy": "Retired by {username}",
+      "retire": "Retire Key",
+      "retireTitle": "Retire this key now?",
+      "retireBody": "Builds signed with this key stop working with RecompAchievements right away. This can’t be undone.",
+      "reason": "Reason (recorded in the admin log)"
+    },
+    "log": {
+      "heading": "Admin Log",
+      "recent": "Recent Changes",
+      "intro": "Every change made in the admin area, newest first.",
+      "empty": "No changes yet.",
+      "older": "Older Changes",
+      "unknownAdmin": "A removed account",
+      "reason": "Reason",
+      "actions": {
+        "create_game": "added the game",
+        "update_game": "edited the game",
+        "add_developer": "added a developer",
+        "remove_developer": "removed a developer",
+        "retire_key": "retired a key"
+      }
+    },
+    "errors": {
+      "invalid": "Some fields need changes. They’re marked below.",
+      "slug_taken": "Another game already uses this slug.",
+      "user_not_found": "There’s no active account with this username.",
+      "already_developer": "This account already develops this game.",
+      "key_retired": "This key was already retired.",
+      "not_found": "This game or account no longer exists.",
+      "rateLimited": "Too many changes in a short time. Please wait a moment.",
+      "unavailable": "Something went wrong. Please try again in a few minutes."
+    },
+    "saved": "Saved.",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "fieldError": "Check this field."
   }
 }

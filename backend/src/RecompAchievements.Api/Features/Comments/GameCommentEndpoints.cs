@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
 
@@ -126,5 +127,5 @@ internal static class GameCommentEndpoints
     }
 
     private static Task<Guid?> GameIdAsync(AppDbContext db, string slug, CancellationToken cancellationToken) =>
-        db.Games.Where(game => game.Slug == slug).Select(game => (Guid?)game.Id).FirstOrDefaultAsync(cancellationToken);
+        db.Games.Listed().Where(game => game.Slug == slug).Select(game => (Guid?)game.Id).FirstOrDefaultAsync(cancellationToken);
 }

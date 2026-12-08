@@ -195,6 +195,10 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
   game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
   change keeps what was typed. The header menu offers it to developers and admins
+- `/admin` — admins only (`requireAdmin`, `noindex`): every game and the new-game form;
+  `/admin/games/[slug]` edits a game's admin fields and art, its developers (with an account
+  search), and retires its keys with a reason; `/admin/log` is the admin log. Forms reuse the
+  portal's `usePanelForm` and `ConfirmButton`; game changes call `updateTag` for the game's tags
 
 `/`, `/privacy`, `/content-policy`, `/games`,
 and `/games/[slug]` are live in production:

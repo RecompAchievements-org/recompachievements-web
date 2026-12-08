@@ -43,6 +43,24 @@ namespace RecompAchievements.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "admin_actions",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    admin_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    action = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    target_user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    detail = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_admin_actions", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "game_builds",
                 columns: table => new
                 {
@@ -161,6 +179,11 @@ namespace RecompAchievements.Api.Data.Migrations
                 column: "status");
 
             migrationBuilder.CreateIndex(
+                name: "ix_admin_actions_game_id",
+                table: "admin_actions",
+                column: "game_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_game_builds_game_id_sha256",
                 table: "game_builds",
                 columns: new[] { "game_id", "sha256" },
@@ -188,6 +211,9 @@ namespace RecompAchievements.Api.Data.Migrations
         {
             migrationBuilder.DropTable(
                 name: "achievement_set_drafts");
+
+            migrationBuilder.DropTable(
+                name: "admin_actions");
 
             migrationBuilder.DropTable(
                 name: "game_builds");

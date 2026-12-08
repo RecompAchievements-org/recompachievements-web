@@ -89,10 +89,12 @@ original achievement text, labeled on the site as not active and not endorsed by
 developers. Preview sets show points and rarity tiers but accept no unlocks, so they have no
 shares, Elo bonus, or medals.
 
-A game's developers edit its set in the **developer portal** as a **draft** beside the live set,
-checked against the rules above (including the rarity caps), and send it for review; players keep
-seeing the live set until a moderator approves the draft. Once a set is published, its achievements
-can be edited but never removed or renamed, since players may have earned them.
+Admins create games with an empty preview set; a game stays off the public site until its set
+has achievements. A game's developers edit its set in the **developer portal** as a **draft**
+beside the live set, checked against the rules above (including the rarity caps), and send it for
+review; players keep seeing the live set until a moderator approves the draft. Once a set is
+published, its achievements can be edited but never removed or renamed, since players may have
+earned them.
 
 ## Hardcore and softcore
 
@@ -331,6 +333,7 @@ the rest, and fields marked *later*, arrive with their features.
 | `user_tokens` (*built*) | `user_id`, `purpose` (`confirm_email`, `set_password`), `email`, `token_hash`, `expires_at` (single-use emailed links) |
 | `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
 | `game_developers` (*built*) | `game_id`, `user_id`, `added_by_id`, `added_at`; the accounts that develop a game (a link, not a role; a game without one is managed by the platform) |
+| `admin_actions` (*built*) | `admin_id`, `action` (`create_game`, `update_game`, `add_developer`, `remove_developer`, `retire_key`), `game_id`, `target_user_id`, `detail`, `reason`, `created_at`; append-only log of the admin area (no foreign keys, so entries outlive what they name) |
 | `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
 | `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at` |
 | `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`; *later:* `icon_url` |

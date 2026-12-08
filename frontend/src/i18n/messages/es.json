@@ -23,7 +23,8 @@
       "messages": "Mensajes",
       "settings": "Ajustes",
       "moderation": "Moderación",
-      "developer": "Portal de desarrolladores"
+      "developer": "Portal de desarrolladores",
+      "admin": "Administración"
     }
   },
   "localeSwitcher": {
@@ -1015,5 +1016,140 @@
       "retireTitle": "¿Retirar esta clave?",
       "retireBody": "Las builds que la usan dejan de poder enviar logros. Publica antes una build con una clave nueva."
     }
+  },
+  "admin": {
+    "metaTitle": "Administración",
+    "title": "Administración",
+    "intro": "Añade juegos, decide quién los desarrolla y actúa sobre las claves de cualquier juego. Cada cambio queda en el registro de administración.",
+    "loading": "Cargando la administración…",
+    "unavailable": "No pudimos cargar esto ahora. Vuelve a intentarlo en unos minutos.",
+    "nav": {
+      "label": "Secciones de administración",
+      "games": "Juegos",
+      "log": "Registro de administración"
+    },
+    "games": {
+      "heading": "Juegos",
+      "none": "Aún no hay juegos.",
+      "developers": "Desarrolladores",
+      "noDevelopers": "Sin desarrolladores",
+      "featured": "Destacado",
+      "hidden": "Oculto hasta que su conjunto tenga logros",
+      "order": "Orden {order}",
+      "manage": "Gestionar"
+    },
+    "setStatus": {
+      "preview": "Vista previa",
+      "draft": "Borrador",
+      "in_review": "En revisión",
+      "published": "Publicado"
+    },
+    "create": {
+      "heading": "Añadir un juego",
+      "intro": "El juego empieza con un conjunto de logros vacío y no aparece en el sitio público hasta que su conjunto tenga logros. Asigna sus desarrolladores después.",
+      "slug": "Slug",
+      "slugHint": "De 3 a 64 letras minúsculas, dígitos y guiones sueltos, como “my-game-pc”. Está en cada enlace al juego y no puede cambiar después.",
+      "title": "Título",
+      "originalPlatform": "Consola original",
+      "originalGame": "Juego original",
+      "platforms": "Plataformas",
+      "summary": "Resumen",
+      "summaryHint": "Hasta 300 caracteres. El inglés es obligatorio.",
+      "submit": "Añadir juego",
+      "submitting": "Añadiendo…"
+    },
+    "game": {
+      "allGames": "Todos los juegos",
+      "viewPublic": "Ver página pública",
+      "openPortal": "Abrir en el portal de desarrolladores",
+      "sections": "Secciones",
+      "hiddenNote": "Este juego aún no está en el sitio público: su conjunto de logros no tiene logros."
+    },
+    "identity": {
+      "heading": "Juego",
+      "intro": "Campos que solo cambian los administradores: el nombre del juego y su original, su lugar en el sitio y su arte.",
+      "title": "Título",
+      "originalPlatform": "Consola original",
+      "originalGame": "Juego original",
+      "featured": "Destacado en la página de inicio",
+      "displayOrder": "Orden de presentación",
+      "displayOrderHint": "Los números más bajos van primero, de 0 a 10000.",
+      "art": "Arte",
+      "artModes": {
+        "auto": "Automático: elegido de SteamGridDB",
+        "none": "Ninguno: mostrar el marcador de posición",
+        "custom": "Personalizado: las imágenes de abajo"
+      },
+      "images": {
+        "cover": "Portada",
+        "hero": "Cabecera",
+        "icon": "Icono"
+      },
+      "imagesHint": "Cada imagen es un enlace en cdn2.steamgriddb.com, su página en www.steamgriddb.com y su artista. Deja una imagen vacía para omitirla.",
+      "imageUrl": "Enlace de la imagen",
+      "sourceUrl": "Página en SteamGridDB",
+      "author": "Artista",
+      "save": "Guardar juego"
+    },
+    "developers": {
+      "heading": "Desarrolladores",
+      "intro": "Los desarrolladores gestionan el juego en el portal de desarrolladores: sus datos, su conjunto de logros, sus compilaciones y sus claves.",
+      "none": "Aún no hay desarrolladores. El equipo de RecompAchievements gestiona el juego hasta que se añada uno.",
+      "added": "Añadido el {date}",
+      "addedBy": "Añadido el {date} por {username}",
+      "username": "Nombre de usuario",
+      "usernameHint": "Escribe al menos dos caracteres para buscar cuentas.",
+      "add": "Añadir desarrollador",
+      "adding": "Añadiendo…",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar a este desarrollador?",
+      "removeBody": "{username} perderá el acceso a este juego en el portal de desarrolladores. Sus cambios anteriores se mantienen.",
+      "reason": "Motivo (queda en el registro de administración)"
+    },
+    "keys": {
+      "heading": "Claves del juego",
+      "intro": "Los desarrolladores emiten claves en el portal de desarrolladores. Aquí puedes retirar cualquier clave al instante, por ejemplo tras una filtración.",
+      "none": "Este juego no tiene claves.",
+      "keyId": "Clave {keyId}",
+      "active": "Activa",
+      "retired": "Retirada el {date}",
+      "created": "Emitida el {date}",
+      "createdBy": "Emitida el {date} por {username}",
+      "retiredBy": "Retirada por {username}",
+      "retire": "Retirar clave",
+      "retireTitle": "¿Retirar esta clave ahora?",
+      "retireBody": "Las compilaciones firmadas con esta clave dejan de funcionar con RecompAchievements de inmediato. No se puede deshacer.",
+      "reason": "Motivo (queda en el registro de administración)"
+    },
+    "log": {
+      "heading": "Registro de administración",
+      "recent": "Cambios recientes",
+      "intro": "Cada cambio hecho en la administración, del más reciente al más antiguo.",
+      "empty": "Aún no hay cambios.",
+      "older": "Cambios anteriores",
+      "unknownAdmin": "Una cuenta eliminada",
+      "reason": "Motivo",
+      "actions": {
+        "create_game": "añadió el juego",
+        "update_game": "editó el juego",
+        "add_developer": "añadió a un desarrollador",
+        "remove_developer": "quitó a un desarrollador",
+        "retire_key": "retiró una clave"
+      }
+    },
+    "errors": {
+      "invalid": "Algunos campos necesitan cambios. Están marcados abajo.",
+      "slug_taken": "Otro juego ya usa este slug.",
+      "user_not_found": "No hay ninguna cuenta activa con este nombre de usuario.",
+      "already_developer": "Esta cuenta ya desarrolla este juego.",
+      "key_retired": "Esta clave ya estaba retirada.",
+      "not_found": "Este juego o esta cuenta ya no existe.",
+      "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
+      "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
+    },
+    "saved": "Guardado.",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "fieldError": "Revisa este campo."
   }
 }

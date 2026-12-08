@@ -67,6 +67,8 @@ src/
 │   │   ├── auth/             # startPlatform action; callback/[provider]/route.ts receives Discord/GitHub
 │   │   ├── games/            # Game directory; [slug]/ game page, its loading skeleton, and social card
 │   │   ├── moderation/       # Staff only: report queue, reports/[id], users/[username], log, server actions
+│   │   ├── dev/              # Developer portal: games list, games/[slug]/, actions.ts
+│   │   ├── admin/            # Admins only: games list and new game, games/[slug]/, log/, actions.ts
 │   │   ├── rules/            # Public community rules
 │   │   ├── forum/            # Forum home, [category]/ lists, [category]/[slug]/ posts, admin new/ and edit/, actions.ts
 │   │   ├── content-policy/   # What we host, image sources, removal requests
@@ -214,6 +216,14 @@ a refused change keeps what was typed. A new game key is the one secret an actio
 shown once, kept only in `KeysPanel`'s state, and never stored by the website. The header menu
 offers the portal to developers (`isDeveloper` from `/me`) and admins. The pages are `noindex`;
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
+
+**Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
+name, original, placement, and art, chooses its developers (the username field suggests accounts
+as the admin types), and retires any of its keys, and `/admin/log` is the admin log. Data goes
+through `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`);
+the panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`,
+`ConfirmButton`, which can ask for a reason). Game changes call `updateTag` for the game's tags.
+The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to admins only.
 
 ## Featured slider and game images
 

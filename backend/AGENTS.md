@@ -67,6 +67,10 @@ Testcontainers.
 - Production holds real user data (alpha sign-ups, accounts), so RULE-005 exception 2 applies: applied
   migrations are never edited or deleted, and every schema change is a new forward migration that
   fills in existing rows. `ApiFactory` applies the full migration chain, so CI tests it.
+- A migration that isn't on `main` yet hasn't reached production, so it isn't followed by another:
+  a change before the next release regenerates it (delete it, restore the snapshot from `main`,
+  `migrations add` again) and keeps one migration per release. Local databases that applied the
+  old one are reset, or their `__EFMigrationsHistory` row is repointed when the schema is the same.
 - No lazy loading. Select only the columns an endpoint needs (`Select` into a response record).
 - Text shown in several languages is a `LocalizedText` (`en` required, `es`/`pt` optional) mapped
   as a JSON complex property (`ComplexProperty(...).ToJson()`, a `jsonb` column); endpoints take a
@@ -102,8 +106,15 @@ Testcontainers.
   a master key from configuration (`SdkKeys`, never in the repository); `MasterKeyId` allows
   rotating it. Never log, return, or store a key in plain text after it's issued. A game has at
   most two active keys, so a replacement can ship before the old one is retired.
-- Each Phase 3 change adds only the tables it uses (RULE-005), and every change is a forward
-  migration: production keeps its games.
+- The admin area (`Features/Admin/`, `/api/v1/admin/...`) goes through `RequireAdminAsync`, which
+  re-reads the role and enabled state and answers 404 to everyone else. Every write saves its
+  `admin_actions` entry in the same `SaveChanges`; removing a developer and retiring a key need a
+  reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
+  changes, and the public game list and pages show only games whose core set has achievements
+  (`Listed()`).
+- Each Phase 3 change adds only the tables it uses (RULE-005). Until Phase 3 reaches `main`, its
+  schema lives in one migration, `DeveloperPortal`: a later PR removes it, restores the snapshot
+  from `main`, and adds it again with its own changes (see "Database and migrations").
 - Local development and tests seed invented sample games (`SampleGames`, `SampleGames:SeedOnStartup`)
   into an empty database, never in Production. Their names and text are original.
 

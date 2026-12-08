@@ -12,7 +12,7 @@ traditional emulators.
 > 🚧 **Status: alpha (v1.0).** The website and the API are live, with a game directory of preview achievement sets, player accounts (email and password,
 > Discord, or GitHub) with public profiles, profile photos, and comments, community moderation,
 > and a forum for project news. Badges, medals, scores, and progress are previews with sample data
-> for now. The developer portal and the C/C++ SDK come next.
+> for now. The developer portal is in progress, and the C/C++ SDK comes next.
 
 ---
 
@@ -206,9 +206,10 @@ infringers are disabled. The public rules are at `/rules`.
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
 | `/moderation` | Staff only: report queue, report and account reviews, and the audit log |
+| `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
 | `/games` | Game directory |
 | `/games/[slug]` | Game detail — achievements, points, rarity, and saved player comments |
-| `/dev` | Developer portal — register a recomp, manage achievements and keys |
+| `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
 Brazil** (`/pt/...`). See [`frontend/README.md`](frontend/README.md#internationalization).
@@ -279,11 +280,12 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] Forum with an admin-only News category and the Alpha v1.0 announcement
 - [ ] Developer portal (in progress): it **replaced the JSON game catalog**, so games and
   achievements are stored only in PostgreSQL. Done: developers manage details, set drafts, builds,
-  toggles, mods, and game keys. Next: the admin area (games and developers) and set review
+  toggles, mods, and game keys; admins create games, choose their developers, and can retire any
+  game's key, with every change in an admin log. Next: set review
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
-  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the admin area and
-  set review first, so bbport's set can be published
+  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs set review first,
+  so bbport's set can be published
 - [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
   automated bot
 - [ ] Leaderboards, live presence, and the public API docs

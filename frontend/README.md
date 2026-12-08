@@ -214,7 +214,7 @@ are `noindex` and show the not-found page to everyone else; the API enforces eve
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
 and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
-set, then sent for review), verified builds, toggles, allowed mods, and game keys. Data goes
+set, then sent for review), verified builds, toggles, allowed mods, and game keys (with the game ID the SDK needs). Data goes
 through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
 `op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
 a refused change keeps what was typed. A new game key is the one secret an action returns: it's

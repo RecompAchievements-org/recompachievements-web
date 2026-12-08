@@ -5,8 +5,8 @@ SDK and the platform: how a game links a player's account, starts sessions, send
 offline play, and reports presence. The SDK and the backend are both built from this document; the
 rules it applies (sets, hardcore, scoring) are in [`achievement-system.md`](achievement-system.md).
 
-> **Status:** built in the backend: request signing, the device link, player tokens, sessions,
-> unlocks, and offline sessions. The public API host isn't live yet. During the alpha, `v1` may
+> **Status:** live at `https://api.recompachievements.org/api/sdk/v1`: request signing, the device
+> link, player tokens, sessions, unlocks, and offline sessions. During the alpha, `v1` may
 > still change and alpha unlocks may be reset. Once an SDK version ships inside a released recomp, `v1` only changes
 > compatibly (see [Versioning](#versioning-and-compatibility)).
 

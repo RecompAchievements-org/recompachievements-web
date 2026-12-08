@@ -1111,6 +1111,8 @@
     "keys": {
       "heading": "Claves del juego",
       "intro": "El SDK firma cada petición con la clave del juego. Inclúyela solo en las builds de lanzamiento y nunca la subas al repositorio; las builds de desarrollo usan una clave de desarrollo.",
+      "gameId": "ID del juego",
+      "gameIdHint": "Pásalo al SDK como rca_config.game_id. Nunca cambia y no es secreto.",
       "none": "Aún no hay claves.",
       "issue": "Emitir clave",
       "issuing": "Emitiendo…",

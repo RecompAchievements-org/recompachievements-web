@@ -1,19 +1,16 @@
 import "server-only";
+import type { AchievementKind, RarityTier } from "@/lib/achievementVocabulary";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
 
 /** The developer portal's API. Only a game's developers (and admins) can read or change a game;
  *  everyone else gets 404. Every call is per visitor and never cached.
 **/
 
-export const rarityTiers = ["common", "uncommon", "rare", "epic", "legendary"] as const;
-export const achievementKinds = ["progression", "win_condition", "standard"] as const;
 export const gamePlatforms = ["windows", "linux", "macos", "steam_deck"] as const;
 export const buildPlatforms = ["windows", "linux", "macos"] as const;
 export const buildArchs = ["x86_64", "arm64"] as const;
 export const toggleClassifications = ["assist", "allowed"] as const;
 
-export type RarityTier = (typeof rarityTiers)[number];
-export type AchievementKind = (typeof achievementKinds)[number];
 export type GamePlatform = (typeof gamePlatforms)[number];
 export type DraftStatus = "editing" | "in_review" | "returned";
 

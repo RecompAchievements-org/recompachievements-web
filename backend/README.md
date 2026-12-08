@@ -75,6 +75,7 @@ backend/
 │       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
+│       ├── Progress/                 # Players' public achievement progress, read from their unlocks
 │       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
 │       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
@@ -179,6 +180,8 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
+| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
+| `GET /games/{slug}/unlocks` | The player's unlocks in one game: `apiKeyName`, `unlockedOn`, and `hardcoreOn` (`null` while softcore only). `404` for an unknown game |
 
 **Game comments** (`/api/v1/games/{slug}/comments`; `404` for unknown games) share the wall's
 rules and response shape, including `?page=<n>`: anyone reads, posting needs a confirmed email and no active mute, and the

@@ -91,6 +91,9 @@
     "platforms": "Runs on",
     "sourceCode": "Source Code",
     "achievementsHeading": "Achievements",
+    "yourProgress": "You’ve unlocked {unlocked} of {total} achievements.",
+    "unlockedOn": "Unlocked {date}",
+    "hardcore": "Hardcore",
     "previewTitle": "Preview Set",
     "previewText": "A community draft that isn’t active yet: these achievements can’t be earned until the recomp integrates the RecompAchievements SDK. Not affiliated with or endorsed by the recomp’s developers.",
     "kind": {
@@ -543,11 +546,11 @@
     "unavailable": "We couldn’t load this progress right now. Please try again in a few minutes.",
     "photoAlt": "Default profile photo",
     "sampleTitle": "Sample Data",
-    "sampleText": "This page is a preview. These numbers are examples, not this player’s real progress. Real progress will appear once recomps can unlock achievements.",
     "averageCompletion": "Average Completion",
     "achievementsUnlocked": "Achievements Unlocked",
     "pointsEarned": "Points Earned",
     "gamesHeading": "Games",
+    "noGames": "No games played yet.",
     "gameLine": "{unlocked} of {total} achievements · {points}"
   },
   "profile": {
@@ -556,7 +559,7 @@
     "unavailable": "We couldn’t load this profile right now. Please try again in a few minutes.",
     "progressLink": "Completion Progress",
     "settingsLink": "Account Settings",
-    "sampleText": "Badges, medals, subsets, achievements, completion, and last game on this page are examples, not this player’s real progress. Real data will appear once recomps can unlock achievements.",
+    "sampleText": "Badges, medals, and subsets on this page are examples, not this player’s real progress. Real ones will come with scoring.",
     "sectionsUnavailable": "We couldn’t load this section right now. Please try again in a few minutes.",
     "medalsHeading": "Medals Earned",
     "medalTiers": {

@@ -27,7 +27,7 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   backend directly. That layer calls the .NET API (`backend/`) from server code only, using a
   server-only base URL environment variable; the browser never talks to the API. Features are
   built end to end (database → API → page), so there is no mock-data layer. The exceptions, by
-  the owner's request, are `components/progress/sampleProgress.ts` (used by `/progress` and public
+  the owner's request, are `components/progress/sampleProgress.ts` (medals and subsets on public
   profiles) and `components/profile/sampleBadges.ts`: they must stay labeled "sample data" on
   screen, those pages stay `noindex`, and they're deleted when real data exists.
 - `src/lib/api/client.ts` (`apiPost`, typed `ApiResult`, ProblemDetails) is the only place that
@@ -146,7 +146,9 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/content-policy` — what the site hosts, image sources, removal requests; keep it in step with the
   image guardrail
 - `/games` — game directory (`GameGrid`)
-- `/games/[slug]` — game detail: info, preview notice, and achievements on the left; a sticky
+- `/games/[slug]` — game detail: info, preview notice, and achievements on the left (for a
+  published set, `ViewerAchievementList` marks the signed-in player's unlocks in its own
+  `<Suspense>`, with the plain cached list as the fallback); a sticky
   `GameDetailsCard` on the right (download and repository links, what the player must own,
   platforms, version, license); on phones the card follows the header. Below both, saved player
   comments (`GameCommentsSection`) in their own `<Suspense>`, so the cached game details never wait
@@ -165,7 +167,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   trophy icons), last achievements earned, subsets
   earned (Mastered and Beaten counters with a list; medals, achievements, and subsets each
   show a short "none earned" legend when empty), completion, and last game played on the left
-  (`ProfileSampleSections`, labeled sample data); `ProfileCard` on the right (first on phones) with
+  (`ProfileSections`: achievements, completion, and last game come from the player's unlocks;
+  medals and subsets are labeled sample data); `ProfileCard` on the right (first on phones) with
   the username on top, photo (staff accounts get a small `StaffRibbon` tab hanging from the middle of its top edge,
   with a thin line along that edge in the same color: Admin in purple, Moderator in gold, named the
   same in every language; the comment preview card shows the same role as a `StaffTag`), points, Elo, ranking (empty until scoring exists), last
@@ -192,8 +195,9 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
   it or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
-- `/progress/[username]` — public completion progress; only real, active players (`notFound()`
-  otherwise). Sample data, labeled on screen and `noindex`, until real unlocks exist
+- `/progress/[username]` — public completion progress from the player's unlocks (every game
+  played, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
+  the profile
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);

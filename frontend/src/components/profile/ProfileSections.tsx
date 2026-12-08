@@ -5,14 +5,7 @@ import { GameArt } from "@/components/game/GameArt";
 import { consoleName } from "@/components/game/names";
 import { PreviewNotice } from "@/components/game/PreviewNotice";
 import { ProgressBar, progressLine, ProgressRow } from "@/components/progress/ProgressRow";
-import {
-  buildSampleProgress,
-  sampleAchievements,
-  sampleMedals,
-  sampleSubsets,
-  type SampleGameProgress,
-  type MedalTier,
-} from "@/components/progress/sampleProgress";
+import { sampleMedals, sampleSubsets, type MedalTier } from "@/components/progress/sampleProgress";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -22,38 +15,40 @@ import { localizePath } from "@/i18n/config";
 import { formatNumber, plural } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
-import { getGame, getGames, type Achievement, type GameSummary } from "@/lib/api/games";
+import { getGames, type GameSummary } from "@/lib/api/games";
+import { completionPercent, getPlayerProgress, type PlayerProgress } from "@/lib/api/progress";
+import { visitor } from "@/lib/auth/session";
 
-/** Medals, subsets, recent achievements, completion, and last game played on the public profile. They show labeled sample
- *  data built from real games until real unlocks exist; replace them then.
+/** The player sections of the public profile. Recent achievements, completion, and last game
+ *  played come from the player's real unlocks; medals and subsets are labeled sample data built
+ *  from real games until scoring exists.
 **/
-export async function ProfileSampleSections({ username }: { username: string }) {
+export async function ProfileSections({ username }: { username: string }) {
   const locale = await getLocale();
   const messages = await getMessages();
-  const { profile, rarity, achievement, home } = messages;
+  const { profile, rarity, achievement, home, game: gameText } = messages;
 
   let games: GameSummary[];
-  let rows: SampleGameProgress[];
-  let recent: Achievement[];
+  let progress: PlayerProgress;
   try {
     games = await getGames(locale);
-    rows = buildSampleProgress(games);
-    const finished = rows[0] ? await getGame(rows[0].game.slug, locale) : null;
-    recent = sampleAchievements(finished?.coreSet.achievements ?? []);
+    const result = await getPlayerProgress(username, locale, await visitor());
+    if (!result.ok) throw new Error(`Loading progress failed with status ${result.status}.`);
+    progress = result.data;
   } catch (error) {
-    console.error("Profile sample sections unavailable", error);
+    console.error("Profile sections unavailable", error);
     return <p className="text-muted">{profile.sectionsUnavailable}</p>;
   }
 
-  const earned = rows.reduce((sum, row) => sum + row.unlocked, 0);
-  const medals = sampleMedals(games, rows);
+  const { recent, games: rows } = progress;
+  const medals = sampleMedals(games);
   const medalsEarned = medals.reduce((sum, medal) => sum + medal.total, 0);
-  const subsets = sampleSubsets(rows);
+  const subsets = sampleSubsets(games);
   const subsetCounts = {
     mastered: subsets.filter((subset) => subset.status === "mastered").length,
     beaten: subsets.filter((subset) => subset.status === "beaten").length,
   };
-  const lastGame = rows[1] ?? rows[0];
+  const lastGame = rows[0];
 
   return (
     <>
@@ -96,13 +91,13 @@ export async function ProfileSampleSections({ username }: { username: string }) 
         </ul>
       </ProfileSection>
 
-      <ProfileSection title={profile.achievementsHeading} aside={<Badge tone="gold">{plural(locale, earned, profile.achievementsCount)}</Badge>}>
+      <ProfileSection title={profile.achievementsHeading} aside={<Badge tone="gold">{plural(locale, progress.unlocked, profile.achievementsCount)}</Badge>}>
         {recent.length === 0 ? (
           <EmptyLegend text={profile.noAchievements} />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {recent.map((item) => (
-              <li key={item.apiKeyName} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
+              <li key={`${item.gameSlug}-${item.apiKeyName}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
                 <div
                   aria-hidden="true"
                   className={`grid size-11 shrink-0 place-items-center rounded-lg border bg-surface-raised font-display text-lg ${achievementIconClasses[item.rarityTier]}`}
@@ -111,9 +106,13 @@ export async function ProfileSampleSections({ username }: { username: string }) 
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <h3 className="text-sm font-semibold wrap-anywhere">{item.title}</h3>
+                  <Link href={localizePath(locale, `/games/${item.gameSlug}`)} translate="no" className="text-xs text-muted wrap-anywhere hover:text-accent">
+                    {item.gameTitle}
+                  </Link>
                   <div className="flex flex-wrap gap-1.5">
                     <Badge tone={item.rarityTier}>{rarity[item.rarityTier]}</Badge>
                     <Badge tone="gold">{plural(locale, item.points, achievement.points)}</Badge>
+                    {item.hardcore && <Badge tone="success">{gameText.hardcore}</Badge>}
                   </div>
                 </div>
               </li>
@@ -163,11 +162,15 @@ export async function ProfileSampleSections({ username }: { username: string }) 
           </Link>
         }
       >
-        <ul className="flex flex-col gap-3">
-          {rows.slice(0, 3).map((row) => (
-            <ProgressRow key={row.game.slug} row={row} locale={locale} messages={messages} />
-          ))}
-        </ul>
+        {rows.length === 0 ? (
+          <EmptyLegend text={messages.progress.noGames} />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {rows.slice(0, 3).map((row) => (
+              <ProgressRow key={row.game.slug} row={row} locale={locale} messages={messages} />
+            ))}
+          </ul>
+        )}
       </ProfileSection>
 
       {lastGame && (
@@ -176,7 +179,7 @@ export async function ProfileSampleSections({ username }: { username: string }) 
             <GameArt image={lastGame.game.art?.hero} game={lastGame.game} variant="card" sizes="(min-width: 640px) 224px, 100vw" />
             <div className="flex min-w-0 flex-col gap-3">
               <h3 className="font-display text-xl font-semibold wrap-anywhere">{lastGame.game.title}</h3>
-              <ProgressBar label={lastGame.game.title} percent={lastGame.percent} />
+              <ProgressBar label={lastGame.game.title} percent={completionPercent(lastGame)} />
               <p className="text-sm text-muted">{progressLine(lastGame, locale, messages)}</p>
               <ButtonLink href={localizePath(locale, `/games/${lastGame.game.slug}`)} variant="secondary" size="sm" className="min-h-11 sm:min-h-8 sm:self-start">
                 {profile.viewGame}
@@ -252,7 +255,7 @@ function ProfileSection({ title, aside, children }: { title: string; aside?: Rea
 }
 
 // Same layout as the loaded sections, so nothing shifts when they arrive.
-export function ProfileSampleSectionsSkeleton() {
+export function ProfileSectionsSkeleton() {
   return (
     <>
       <Skeleton className="h-24 w-full rounded-xl" />

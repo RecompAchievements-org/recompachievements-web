@@ -15,7 +15,7 @@ import { SliderControls } from "./SliderControls";
 const maxSlides = 5;
 const newReleaseDays = 30;
 
-/** Featured games in the catalog's display order (the API already sorts by it), so the order is
+/** Featured games in the platform's display order (the API already sorts by it), so the order is
  *  curated: the launch target stays first even when newer games are featured. If none are
  *  featured, the newest releases fill the slider instead.
 **/

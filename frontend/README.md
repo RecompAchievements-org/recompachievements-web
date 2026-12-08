@@ -149,8 +149,9 @@ locale in the URL.
 Game data comes from `src/lib/api/games.ts` (`getGames`, `getGame`), cached with `"use cache"`
 for hours (`cacheLife("hours")`, tags `games` and `game:<slug>`) and shared by all visitors. The
 build never calls the API: `GameGrid` and the game page load data at request time inside
-`<Suspense>` (with `connection()`), so CI and preview builds work without it. A catalog change
-on the API shows up on the site within the cache lifetime. Game pages are partially prerendered:
+`<Suspense>` (with `connection()`), so CI and preview builds work without it. Details saved in the
+developer portal update both tags at once (`updateTag`); other changes on the API show up within
+the cache lifetime. Game pages are partially prerendered:
 the layout is static and the game content streams in, so an unknown slug renders the not-found
 page with `noindex` (a streamed page can't change its status code).
 
@@ -204,15 +205,25 @@ the image optimizer, so a removed photo leaves no copy on the website.
 use `/moderation` for the report queue, report and account reviews, and the audit log. These pages
 are `noindex` and show the not-found page to everyone else; the API enforces every permission.
 
+**Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
+and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
+set, then sent for review), verified builds, toggles, allowed mods, and game keys. Data goes
+through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
+`op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
+a refused change keeps what was typed. A new game key is the one secret an action returns: it's
+shown once, kept only in `KeysPanel`'s state, and never stored by the website. The header menu
+offers the portal to developers (`isDeveloper` from `/me`) and admins. The pages are `noindex`;
+anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
+
 ## Featured slider and game images
 
-The home page's slider (`FeaturedSlider`) shows the catalog's `featured` games in the catalog's
-display order (curated, so the launch target stays first), with a **New Release**
+The home page's slider (`FeaturedSlider`) shows the `featured` games in the platform's
+display order (set by admins, so the launch target stays first), with a **New Release**
 badge for releases in the last 30 days. Every slide is rendered on
 the server; `SliderControls` only switches between them (auto-advance every 7 seconds, pause button,
 arrow keys, swipe, and no movement with reduced motion).
 
-Game art comes from SteamGridDB through the catalog's `art` (see the backend README) and is
+Game art comes from SteamGridDB through the game's `art` (see the backend README) and is
 shown by `GameArt`, which falls back to `GeneratedArt`:
 
 | Place | Image | Shape |

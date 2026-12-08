@@ -74,24 +74,38 @@ Testcontainers.
 - Uniqueness and integrity live in the database (unique indexes, foreign keys), not only in code:
   e.g. the unique `(user_id, achievement_id)` unlock rule from the root guardrails.
 
-## Game catalog
+## Developer portal
 
-- Until the developer portal exists, games, core sets, and achievements come only from
-  `Catalog/Games/<slug>.json`, imported at startup (`Catalog:ImportOnStartup`) by
-  `Features/Games/CatalogImporter.cs`. No endpoint writes game data.
-- Catalog text is **original**: never copy official trophy or achievement names, descriptions, or
-  icons. Game `art` comes only from SteamGridDB, referenced by link with its page and artist
-  (root guardrail); `Catalog.Validate` allows only its CDN and pages. Art for games without
-  catalog art is picked once by `GameArtFiller` through `SteamGridDbClient` (official API only,
-  never crawling the website); catalog art and `{}` opt-outs always win. Every set follows
-  `docs/achievement-system.md` (points 1–10, a `win_condition`, rarity
-  caps); `Catalog.Validate` enforces it and `Shipped_catalog_is_valid` runs it in CI.
-- The import matches by `slug` and `apiKeyName` and deletes entries removed from the catalog. That
-  is safe only while every set is a preview with no unlocks; once unlocks exist, removing an
-  achievement needs its own rule (see the spec's open questions).
-- When the developer portal lands, it replaces the catalog and the importer is deleted (RULE-005).
-  That must happen before the first real unlock is accepted (the bbport launch integration), and
-  the catalog and the portal must never both edit games (README roadmap).
+- Games, sets, and achievements live only in PostgreSQL. Admins create games (the admin area);
+  a game's developers edit them in the developer portal (`Features/Portal/`, `/api/v1/dev/...`).
+  Being a developer isn't a role: it's a `game_developers` link between an account and a game.
+  Every `/dev/games/{slug}` route goes through `RequireDeveloperAsync`, which re-reads the link
+  (or the admin role) from the database and answers 404 to everyone else.
+- Developers change only their project's details (summary, platforms, repository, license, latest
+  version, release date, SteamGridDB id); the title, slug, original game, featured flag, display
+  order, and hand-picked art stay with admins.
+- A set changes only through its draft (`achievement_set_drafts`, one per set, beside the live
+  set): developers save and submit it, a moderator approves or returns it, and approval copies it
+  onto the live set. A published `apiKeyName` can never be removed or renamed: players' unlocks
+  point at it. Unlocks are accepted only on published sets.
+- `GameRules` holds every rule from `docs/achievement-system.md` (points 1–10, a
+  `win_condition`, rarity caps, text lengths, art hosts); request records call it from
+  `IValidatableObject`. Achievement text is **original**: never official trophy or achievement
+  names, descriptions, or icons.
+- Game `art` comes only from SteamGridDB, referenced by link with its page and artist (root
+  guardrail); `GameRules.IsAllowedArtImage` allows only its CDN and pages. Games without art get it
+  picked once after startup by `GameArtFiller` through `SteamGridDbClient` (official API only, never
+  crawling the website); hand-picked art and `{}` opt-outs always win, and a new SteamGridDB id
+  drops picked art so it's picked again.
+- **Game keys** are 32 random bytes shown to the developer once (`rca_gk_` + base64url). The
+  database keeps only AES-256-GCM ciphertext (`GameKeyVault`), bound to the game and key id, under
+  a master key from configuration (`SdkKeys`, never in the repository); `MasterKeyId` allows
+  rotating it. Never log, return, or store a key in plain text after it's issued. A game has at
+  most two active keys, so a replacement can ship before the old one is retired.
+- Each Phase 3 change adds only the tables it uses (RULE-005), and every change is a forward
+  migration: production keeps its games.
+- Local development and tests seed invented sample games (`SampleGames`, `SampleGames:SeedOnStartup`)
+  into an empty database, never in Production. Their names and text are original.
 
 ## Accounts
 

@@ -25,7 +25,7 @@ import { getLocale, getMessages } from "@/i18n/server";
 import { getGame, getGames, type Achievement, type GameSummary } from "@/lib/api/games";
 
 /** Medals, subsets, recent achievements, completion, and last game played on the public profile. They show labeled sample
- *  data built from real catalog games until real unlocks exist; replace them then.
+ *  data built from real games until real unlocks exist; replace them then.
 **/
 export async function ProfileSampleSections({ username }: { username: string }) {
   const locale = await getLocale();

@@ -36,6 +36,8 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
 - Forms post to **Server Actions** (`actions.ts` next to the page) and use `useActionState` in a
   small client component. Actions receive the locale as a hidden field (root params aren't
   available there), return error **codes** that the client translates, and never return secrets.
+  The one exception is a newly issued game key, which the developer portal shows once and keeps
+  only in client state; never log it, cache it, or put it in a URL.
   Validate on the server even when the input has native constraints.
 - Mutations triggered by emailed links happen on a button press (POST), never on page load.
 - Forms that send email to a typed address (account sign-up, forgot-password)
@@ -187,7 +189,12 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   otherwise). Sample data, labeled on screen and `noindex`, until real unlocks exist
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
-- `/dev` — developer portal: register a recomp, manage achievements and keys
+- `/dev` — developer portal: the games the signed-in account develops (all games for admins);
+  `/dev/games/[slug]` manages one: details, the set draft (sent for review), verified builds,
+  toggles, allowed mods, and game keys. `noindex`; it shows the not-found page to anyone the API
+  answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
+  game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
+  change keeps what was typed. The header menu offers it to developers and admins
 
 `/`, `/privacy`, `/content-policy`, `/games`,
 and `/games/[slug]` are live in production:
@@ -229,7 +236,7 @@ src/
 │   ├── layout/     # site chrome (SiteHeader, SiteFooter, Logo, LocaleSwitcher, SocialLinks)
 │   ├── seo/        # JsonLd for schema.org structured data
 │   ├── ui/         # generic primitives (Button, Card, Badge, ExternalLink, Skeleton, HumanCheck)
-│   └── <feature>/  # feature components (alpha/, auth/, comments/, game/, moderation/, profile/)
+│   └── <feature>/  # feature components (alpha/, auth/, comments/, dev/, game/, moderation/, profile/)
 ├── lib/
 │   ├── api/        # data access layer: server-only calls to the .NET API and their response types
 │   ├── auth/       # session.ts (account cookies, current account); forms.ts (form rules, error codes)

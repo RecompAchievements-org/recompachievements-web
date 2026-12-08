@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Data;
 
@@ -17,6 +18,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Game> Games => Set<Game>();
     public DbSet<AchievementSet> AchievementSets => Set<AchievementSet>();
     public DbSet<Achievement> Achievements => Set<Achievement>();
+    public DbSet<AchievementSetDraft> AchievementSetDrafts => Set<AchievementSetDraft>();
+    public DbSet<GameDeveloper> GameDevelopers => Set<GameDeveloper>();
+    public DbSet<GameBuild> GameBuilds => Set<GameBuild>();
+    public DbSet<GameToggle> GameToggles => Set<GameToggle>();
+    public DbSet<AllowedMod> AllowedMods => Set<AllowedMod>();
+    public DbSet<GameKey> GameKeys => Set<GameKey>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserToken> UserTokens => Set<UserToken>();

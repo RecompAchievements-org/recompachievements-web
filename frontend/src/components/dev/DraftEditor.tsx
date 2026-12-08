@@ -1,0 +1,374 @@
+"use client";
+
+import { useId, useState } from "react";
+import { inputClasses } from "@/components/auth/FormParts";
+import { Badge } from "@/components/ui/Badge";
+import { interpolate } from "@/i18n/format";
+import type { AchievementInput, AchievementKind, DevGame, RarityTier } from "@/lib/api/dev";
+import { cx } from "@/lib/cx";
+import { ConfirmButton, DevMessage, hasFieldError, PendingButton, secondaryButton, useDevForm, type DevCopy } from "./DevParts";
+
+const tiers: RarityTier[] = ["common", "uncommon", "rare", "epic", "legendary"];
+const kinds: AchievementKind[] = ["progression", "win_condition", "standard"];
+type Language = "en" | "es" | "pt";
+
+/** One editable achievement. `key` keeps React's identity stable while rows move; `locked` marks a
+ *  published achievement, whose API name can't change and which can't be removed.
+**/
+interface Row extends AchievementInput {
+  key: number;
+  locked: boolean;
+}
+
+let nextKey = 0;
+const toRows = (achievements: AchievementInput[], published: Set<string>): Row[] =>
+  achievements.map((achievement) => ({ ...achievement, key: nextKey++, locked: published.has(achievement.apiKeyName) }));
+
+// The same shape and field order the API answers with, so saved and edited sets compare as text.
+const normalize = (achievements: AchievementInput[]): AchievementInput[] =>
+  achievements.map(({ apiKeyName, title, description, points, rarityTier, kind, progressionStep }) => ({
+    apiKeyName,
+    title: { en: title.en, es: title.es || null, pt: title.pt || null },
+    description: { en: description.en, es: description.es || null, pt: description.pt || null },
+    points,
+    rarityTier,
+    kind,
+    progressionStep: progressionStep ?? null,
+  }));
+
+const emptyAchievement = (): Row => ({
+  key: nextKey++,
+  locked: false,
+  apiKeyName: "",
+  title: { en: "" },
+  description: { en: "" },
+  points: 1,
+  rarityTier: "common",
+  kind: "standard",
+  progressionStep: null,
+});
+
+/** The set's draft, edited next to the live set. It starts from the draft when there is one, else
+ *  from the live set. Published achievements keep their API name and can't be removed. While the
+ *  draft is in review it's shown read-only.
+**/
+export function DraftEditor({
+  slug,
+  set,
+  copy,
+  rarityNames,
+  dateText,
+}: {
+  slug: string;
+  set: DevGame["set"];
+  copy: DevCopy;
+  rarityNames: Record<RarityTier, string>;
+  dateText: string | null;
+}) {
+  const text = copy.set;
+  const { state, pending, pendingOp, send, onSubmit } = useDevForm();
+  const saved = set.draft?.achievements ?? set.live;
+  const savedJson = JSON.stringify(normalize(saved));
+  const published = () => new Set(set.status === "published" ? set.live.map((achievement) => achievement.apiKeyName) : []);
+  const [rows, setRows] = useState(() => toRows(saved, published()));
+  // A save, submit, or discard changes what the server holds: start again from it.
+  const [base, setBase] = useState(savedJson);
+  if (base !== savedJson) {
+    setBase(savedJson);
+    setRows(toRows(saved, published()));
+  }
+
+  const json = JSON.stringify(normalize(rows));
+  const dirty = json !== savedJson;
+  const hasPublished = rows.some((row) => row.locked);
+  const inReview = set.draft?.status === "in_review";
+  const points = rows.reduce((sum, row) => sum + (Number.isFinite(row.points) ? row.points : 0), 0);
+
+  const update = (index: number, change: Partial<AchievementInput>) =>
+    setRows((current) => current.map((row, at) => (at === index ? { ...row, ...change } : row)));
+  const move = (index: number, by: number) =>
+    setRows((current) => {
+      const next = [...current];
+      [next[index], next[index + by]] = [next[index + by], next[index]];
+      return next;
+    });
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={set.status === "published" ? "success" : "neutral"}>{copy.setStatus[set.status as keyof DevCopy["setStatus"]] ?? set.status}</Badge>
+        {set.revision > 0 && <Badge>{interpolate(text.revision, { revision: set.revision })}</Badge>}
+        {set.draft && <Badge tone={set.draft.status === "returned" ? "gold" : "accent"}>{copy.draftStatus[set.draft.status]}</Badge>}
+      </div>
+      {!set.draft && <p className="text-sm text-muted">{text.noDraft}</p>}
+      {inReview && dateText && <p className="rounded-lg border border-border bg-surface-raised p-3 text-sm">{interpolate(text.inReview, { date: dateText })}</p>}
+      {set.draft?.status === "returned" && set.draft.reviewNote && (
+        <div className="rounded-lg border border-gold/40 bg-surface-raised p-3 text-sm">
+          <p className="font-semibold text-gold">{text.returned}</p>
+          <p className="mt-1 whitespace-pre-line wrap-anywhere">{set.draft.reviewNote}</p>
+        </div>
+      )}
+      <p className="text-sm text-muted">{text.rules}</p>
+      {hasPublished && <p className="text-sm text-muted">{text.publishedLocked}</p>}
+      <DevMessage state={state} copy={copy} />
+      {state.status === "error" && state.fields.some((field) => field.toLowerCase() === "achievements") && (
+        <p className="text-sm text-danger">{text.setError}</p>
+      )}
+      <p className="font-mono text-sm text-muted">{interpolate(text.summary, { count: rows.length, points })}</p>
+
+      <ol className="flex flex-col gap-4">
+        {rows.map((row, index) => (
+          <AchievementRow
+            key={row.key}
+            row={row}
+            index={index}
+            count={rows.length}
+            locked={row.locked}
+            readOnly={inReview}
+            invalid={(field) => hasFieldError(state, `achievements[${index}]${field ? `.${field}` : ""}`)}
+            onChange={(change) => update(index, change)}
+            onMove={(by) => move(index, by)}
+            onRemove={() => setRows((current) => current.filter((_, at) => at !== index))}
+            copy={copy}
+            rarityNames={rarityNames}
+          />
+        ))}
+      </ol>
+
+      {!inReview && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <button type="button" onClick={() => setRows((current) => [...current, emptyAchievement()])} className={cx(secondaryButton, "w-full sm:w-auto")}>
+            {text.add}
+          </button>
+          <form onSubmit={onSubmit} className="contents">
+            <input type="hidden" name="op" value="save_draft" />
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="achievements" value={json} />
+            <PendingButton label={text.save} pendingLabel={copy.saving} pending={pendingOp === "save_draft"} disabled={pending || rows.length === 0} className="w-full sm:w-auto" />
+          </form>
+          {set.draft && (
+            <form onSubmit={onSubmit} className="contents">
+              <input type="hidden" name="op" value="submit_draft" />
+              <input type="hidden" name="slug" value={slug} />
+              <PendingButton label={text.submit} pendingLabel={text.submitting} pending={pendingOp === "submit_draft"} disabled={pending || dirty} variant="secondary" className="w-full sm:w-auto" />
+            </form>
+          )}
+          {set.draft && (
+            <ConfirmButton
+              label={text.discard}
+              title={text.discardTitle}
+              body={text.discardBody}
+              confirmLabel={text.discard}
+              cancelLabel={copy.cancel}
+              fields={{ op: "discard_draft", slug }}
+              action={send}
+              pending={pending}
+              className="w-full sm:ml-auto sm:w-auto"
+            />
+          )}
+        </div>
+      )}
+      {!inReview && set.draft && dirty && <p className="text-sm text-muted">{text.saveFirst}</p>}
+    </div>
+  );
+}
+
+function AchievementRow({
+  row,
+  index,
+  count,
+  locked,
+  readOnly,
+  invalid,
+  onChange,
+  onMove,
+  onRemove,
+  copy,
+  rarityNames,
+}: {
+  row: Row;
+  index: number;
+  count: number;
+  locked: boolean;
+  readOnly: boolean;
+  invalid: (field?: string) => boolean;
+  onChange: (change: Partial<AchievementInput>) => void;
+  onMove: (by: number) => void;
+  onRemove: () => void;
+  copy: DevCopy;
+  rarityNames: Record<RarityTier, string>;
+}) {
+  const id = useId();
+  const text = copy.set;
+  const flag = (field: string) => invalid(field) || undefined;
+  const label = (field: string, name: string) => (
+    <label htmlFor={`${id}-${field}`} className={cx("text-sm font-semibold", invalid(field) && "text-danger")}>
+      {name}
+    </label>
+  );
+  const localized = (field: "title" | "description", language: Language, value: string) =>
+    onChange({ [field]: { ...row[field], [language]: language === "en" ? value : value || null } });
+
+  return (
+    <li className={cx("flex flex-col gap-4 rounded-xl border bg-surface p-4", invalid() ? "border-danger/60" : "border-border")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+          {interpolate(text.achievement, { number: index + 1 })}
+          {locked && <Badge tone="success">{text.published}</Badge>}
+        </h3>
+        {!readOnly && (
+          <div className="flex gap-1">
+            <IconButton label={text.moveUp} disabled={index === 0} onClick={() => onMove(-1)} path="M6 9.5 10 5.5l4 4" />
+            <IconButton label={text.moveDown} disabled={index === count - 1} onClick={() => onMove(1)} path="m6 7.5 4 4 4-4" />
+            <IconButton label={text.remove} disabled={locked} onClick={onRemove} path="m6 6 8 8M14 6l-8 8" />
+          </div>
+        )}
+      </div>
+
+      <fieldset disabled={readOnly} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          {label("apiKeyName", text.apiKeyName)}
+          <input
+            id={`${id}-apiKeyName`}
+            value={row.apiKeyName}
+            onChange={(event) => onChange({ apiKeyName: event.target.value.toUpperCase() })}
+            readOnly={locked}
+            required
+            maxLength={64}
+            pattern="[A-Z0-9]+(_[A-Z0-9]+)*"
+            aria-invalid={flag("apiKeyName")}
+            aria-describedby={`${id}-apiKeyName-hint`}
+            className={cx(inputClasses, "font-mono", locked && "text-muted")}
+            translate="no"
+          />
+          <p id={`${id}-apiKeyName-hint`} className="text-xs text-subtle">
+            {text.apiKeyNameHint}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("title", text.title)}
+          <input id={`${id}-title`} value={row.title.en} onChange={(event) => localized("title", "en", event.target.value)} required maxLength={80} aria-invalid={flag("title")} className={inputClasses} />
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("description", text.description)}
+          <textarea
+            id={`${id}-description`}
+            value={row.description.en}
+            onChange={(event) => localized("description", "en", event.target.value)}
+            required
+            maxLength={200}
+            rows={2}
+            aria-invalid={flag("description")}
+            className={cx(inputClasses, "resize-y")}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("kind", text.kind)}
+          <select id={`${id}-kind`} value={row.kind} onChange={(event) => onChange({ kind: event.target.value as AchievementKind })} aria-invalid={flag("kind")} className={inputClasses}>
+            {kinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {text.kinds[kind]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("rarityTier", text.rarity)}
+          <select
+            id={`${id}-rarityTier`}
+            value={row.rarityTier}
+            onChange={(event) => onChange({ rarityTier: event.target.value as RarityTier })}
+            aria-invalid={flag("rarityTier")}
+            className={inputClasses}
+          >
+            {tiers.map((tier) => (
+              <option key={tier} value={tier}>
+                {rarityNames[tier]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("points", text.points)}
+          <input
+            id={`${id}-points`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10}
+            required
+            value={Number.isFinite(row.points) ? row.points : ""}
+            onChange={(event) => onChange({ points: event.target.valueAsNumber })}
+            aria-invalid={flag("points")}
+            className={inputClasses}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          {label("progressionStep", text.progressionStep)}
+          <input
+            id={`${id}-progressionStep`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={row.progressionStep ?? ""}
+            onChange={(event) => onChange({ progressionStep: Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : null })}
+            aria-invalid={flag("progressionStep")}
+            aria-describedby={`${id}-progressionStep-hint`}
+            className={inputClasses}
+          />
+          <p id={`${id}-progressionStep-hint`} className="text-xs text-subtle">
+            {text.progressionStepHint}
+          </p>
+        </div>
+
+        <details className="group sm:col-span-2">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md text-sm font-semibold text-muted hover:text-foreground">
+            {text.translations}
+            <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 group-open:rotate-180">
+              <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </summary>
+          <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+            {(["es", "pt"] as const).map((language) => (
+              <div key={language} className="flex flex-col gap-3">
+                <p className="text-sm font-semibold">{copy.languages[language]}</p>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-muted">{text.title}</span>
+                  <input value={row.title[language] ?? ""} onChange={(event) => localized("title", language, event.target.value)} maxLength={80} lang={language} className={inputClasses} />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-muted">{text.description}</span>
+                  <textarea
+                    value={row.description[language] ?? ""}
+                    onChange={(event) => localized("description", language, event.target.value)}
+                    maxLength={200}
+                    rows={2}
+                    lang={language}
+                    className={cx(inputClasses, "resize-y")}
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+        </details>
+      </fieldset>
+    </li>
+  );
+}
+
+function IconButton({ label, disabled, onClick, path }: { label: string; disabled: boolean; onClick: () => void; path: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="inline-flex size-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-raised hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5">
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}

@@ -59,7 +59,7 @@ internal sealed class SteamGridDbClient(HttpClient http, TimeProvider time) : IG
         return assets
             .OrderByDescending(asset => asset.Score)
             .Select(asset => new ArtImage { Url = asset.Url, SourceUrl = $"https://www.steamgriddb.com/{page}/{asset.Id}", Author = asset.Author?.Name ?? "" })
-            .FirstOrDefault(Catalog.IsAllowedArtImage);
+            .FirstOrDefault(GameRules.IsAllowedArtImage);
     }
 
     // The API answers 404 (or 400 for some filter combinations) when there is nothing to return.
@@ -93,7 +93,7 @@ internal sealed partial class SteamGridDbJsonContext : JsonSerializerContext;
 
 internal static class GameArtSetup
 {
-    /** With "SteamGridDb:ApiKey" set, games without catalog art get it once after startup
+    /** With "SteamGridDb:ApiKey" set, games without art get it once after startup
      *  (GameArtFiller). Without a key (local development, tests) nothing is fetched.
     **/
     public static IServiceCollection AddGameArt(this IServiceCollection services, IConfiguration configuration)

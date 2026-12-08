@@ -66,8 +66,9 @@ export interface GameDetail {
   };
 }
 
-/** Game data changes only when the API's catalog is deployed, so results are cached for hours
- *  and shared by every visitor. Failures throw and are not cached.
+/** Game data changes rarely (a developer saving details in the developer portal, which updates
+ *  these tags, or a set approved in review), so results are cached for hours and shared by every
+ *  visitor. Failures throw and are not cached.
 **/
 export async function getGames(locale: Locale): Promise<GameSummary[]> {
   "use cache";

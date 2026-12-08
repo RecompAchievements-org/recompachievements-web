@@ -10,7 +10,7 @@ export interface SampleGameProgress {
 const sampleCompletion = [1, 0.72, 0.45, 0.18];
 
 /** Mock completion shown on /progress pages and public profiles until real unlocks exist: the same
- *  fixed shares of real catalog games, for everyone, always labeled as sample data. Delete this
+ *  fixed shares of real games, for everyone, always labeled as sample data. Delete this
  *  file when the API returns real progress.
 **/
 export function buildSampleProgress(games: GameSummary[]): SampleGameProgress[] {
@@ -78,7 +78,7 @@ export interface SampleSubset {
   status: SubsetStatus;
 }
 
-// Sample subset results; the catalog has no real subsets yet, so they're named by type.
+// Sample subset results; no game has real subsets yet, so they're named by type.
 export function sampleSubsets(rows: SampleGameProgress[]): SampleSubset[] {
   const samples: { row: number; type: SubsetType; status: SubsetStatus }[] = [
     { row: 0, type: "challenge", status: "mastered" },

@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
+using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Infrastructure;
@@ -54,6 +55,17 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ForumPostPageResponse))]
 [JsonSerializable(typeof(ForumPostResponse))]
 [JsonSerializable(typeof(ForumPostSourceResponse))]
+[JsonSerializable(typeof(DevGameSummaryResponse[]))]
+[JsonSerializable(typeof(DevGameResponse))]
+[JsonSerializable(typeof(UpdateGameDetailsRequest))]
+[JsonSerializable(typeof(SaveDraftRequest))]
+[JsonSerializable(typeof(AddBuildRequest))]
+[JsonSerializable(typeof(DevBuildResponse))]
+[JsonSerializable(typeof(ReplaceTogglesRequest))]
+[JsonSerializable(typeof(DevToggle[]))]
+[JsonSerializable(typeof(ReplaceModsRequest))]
+[JsonSerializable(typeof(DevMod[]))]
+[JsonSerializable(typeof(IssuedKeyResponse))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
 internal static class Json

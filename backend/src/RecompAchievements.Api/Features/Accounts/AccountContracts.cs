@@ -88,4 +88,5 @@ public sealed record MeResponse(
     string Role,
     bool IsMuted,
     DateTimeOffset? MutedUntil,
-    PlayerAvatarResponse? Avatar);
+    PlayerAvatarResponse? Avatar,
+    bool IsDeveloper);

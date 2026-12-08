@@ -20,7 +20,7 @@ internal static class SdkSessionEndpoints
     public const int HeartbeatIntervalSeconds = 45;
     public static readonly TimeSpan IdleClose = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan LateUnlockWindow = TimeSpan.FromHours(72);
-    private static readonly TimeSpan OfflineWindow = TimeSpan.FromDays(30);
+    private static readonly TimeSpan OfflineWindow = TimeSpan.FromDays(183);
 
     public static RouteGroupBuilder MapSdkSessionEndpoints(this RouteGroupBuilder sdk)
     {

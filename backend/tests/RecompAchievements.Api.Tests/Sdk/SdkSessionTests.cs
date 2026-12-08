@@ -441,7 +441,7 @@ public sealed class SdkSessionTests(ApiFactory factory) : SdkTestBase(factory), 
         var startedAt = endedAt.AddHours(-1);
 
         var outside = OfflineBody(game, Guid.NewGuid(), startedAt, endedAt, new { apiKeyName = "BOSS_ONE", earnedAt = endedAt.AddHours(1) });
-        var tooOld = OfflineBody(game, Guid.NewGuid(), startedAt.AddDays(-60), endedAt.AddDays(-60));
+        var tooOld = OfflineBody(game, Guid.NewGuid(), startedAt.AddDays(-200), endedAt.AddDays(-200));
         var future = OfflineBody(game, Guid.NewGuid(), startedAt, DateTimeOffset.UtcNow.AddHours(1));
         var backwards = OfflineBody(game, Guid.NewGuid(), endedAt, startedAt);
         var liveSession = OfflineBody(game, IdOf(await StartSession(game, token)), startedAt, endedAt);

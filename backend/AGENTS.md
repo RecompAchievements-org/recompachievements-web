@@ -138,7 +138,7 @@ are security rules; keep every one when changing the code:
   (`User.CanCollectAchievements`). A platform
   email is used only when the platform marks it verified and no confirmed account has it; an
   unverified one is never stored. Every other email is confirmed through our own link. The SDK
-  unlock endpoints must check `CanCollectAchievements`.
+  session and unlock endpoints check it (`cannot_collect`) before recording anything.
 - **Passwords.** Email sign-in needs a confirmed email and a set `PasswordHash`; a null hash never
   matches anything. A password is set only through the emailed set-password link
   (`forgot-password` → `reset-password`), never directly by a signed-in request, and setting one
@@ -150,7 +150,8 @@ are security rules; keep every one when changing the code:
 - **`EditedAt`** is set only by the `UserEditStamp` interceptor on saved changes; don't set it by
   hand. `ExecuteUpdate` bypasses it, so account data is changed through tracked entities.
 - **`LastActivityAt`** is the exception: `Sessions` moves it forward with a direct update, so
-  activity never counts as an edit. Future activity (SDK sessions) updates this same column.
+  activity never counts as an edit. SDK session starts, ends, and offline syncs update this same
+  column the same way.
 - **Sessions.** Read the signed-in user only with `Sessions.ResolveAsync` (bearer token from the
   website). Signed-in endpoints return `AccountProblems.NotSignedIn()` without a valid session.
 - **No enumeration.** Register, resend, and forgot-password always answer `202`; links are sent
@@ -243,7 +244,9 @@ are security rules; keep every one when changing the code:
 - `ForwardedHeaders:TrustAllProxies` is only for hosts where the API is reachable solely through
   their proxy.
 - SDK unlocks follow the root guardrail: signed with a per-game secret, server-side integrity
-  checks, idempotent duplicate handling.
+  checks, idempotent duplicate handling. `user_unlocks` is written only with the atomic upsert in
+  `SdkSessionEndpoints.RecordUnlockAsync` (unique `(user_id, achievement_id)`), which inserts a
+  first unlock, upgrades a softcore one to hardcore, and otherwise changes nothing.
 
 ## Packages
 

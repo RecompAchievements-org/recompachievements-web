@@ -203,11 +203,11 @@
       },
       {
         "title": "Jogos vinculados",
-        "body": "Se você vincular um jogo à sua conta, guardamos qual é o jogo, o nome do dispositivo informado pelo jogo (como “Steam Deck”), quando você o vinculou e o usou pela última vez, e apenas um hash seguro do token de acesso do jogo. Você pode ver seus jogos vinculados em Configurações e desconectar qualquer um deles. Enquanto uma vinculação espera sua aprovação, guardamos o jogo, o nome do dispositivo e o código que ele mostrou."
+        "body": "Se você vincular um jogo à sua conta, guardamos qual é o jogo, o nome do dispositivo informado pelo jogo (como “Steam Deck”), quando você o vinculou e o usou pela última vez, e apenas um hash seguro do token de acesso do jogo. Você pode ver seus jogos vinculados em Configurações e desconectar qualquer um deles. Enquanto uma vinculação espera sua aprovação, guardamos o jogo, o nome do dispositivo e o código que ele mostrou. Enquanto você joga um jogo vinculado, ele nos informa o necessário para avaliar suas conquistas: a versão do jogo, a build (um hash do executável), a plataforma, quais opções do jogo e mods estão ativos, o que você está fazendo no jogo (como a área atual), quando você jogou e as conquistas que obtém e quando. Guardamos isso com sua conta."
       },
       {
         "title": "Para quê",
-        "body": "Para manter sua conta e a lista anterior de inscrições do alfa: confirmar seu e-mail, fazer sua entrada, manter sua conta segura, enviar os e-mails de conta que você pedir (links de confirmação e de senha) ou que protegem você (uma troca de senha ou uma plataforma recém-conectada) e, mais adiante, registrar suas conquistas. Não vendemos nem compartilhamos seus dados e não enviamos e-mails de marketing."
+        "body": "Para manter sua conta e a lista anterior de inscrições do alfa: confirmar seu e-mail, fazer sua entrada, manter sua conta segura, enviar os e-mails de conta que você pedir (links de confirmação e de senha) ou que protegem você (uma troca de senha ou uma plataforma recém-conectada) e registrar suas conquistas. Não vendemos nem compartilhamos seus dados e não enviamos e-mails de marketing."
       },
       {
         "title": "Onde ficam",

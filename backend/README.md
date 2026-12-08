@@ -8,7 +8,8 @@ used by `librecompachievements`. For the project overview see the
 > **Status:** live in production with health checks, the alpha tester sign-up (with double
 > opt-in email), the game directory (preview achievement sets), the developer portal, and player
 > accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. The SDK
-> API has its foundation (request signing) and the device link; sessions and unlocks come next.
+> API has request signing, the device link, sessions, unlocks, and offline sessions; the website
+> doesn't show unlocks yet.
 
 ## Stack
 
@@ -74,7 +75,7 @@ backend/
 │       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
-│       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, cleanup
+│       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
 │       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
 │       │                             # AlphaSignupMigration (alpha list to accounts)
@@ -278,10 +279,21 @@ before the body is read by the endpoint (`401 invalid_signature`, `401 stale_req
 | `POST /link/start` | Starts a device link for `gameId` and `deviceName`: returns the device code, the user code, the link page (`{Site__BaseUrl}/link`), its lifetime, and the poll interval. `404 unknown_game`; a key of another game is `401 invalid_signature`. Rate limited |
 | `POST /link/poll` | `200` with `playerToken` (`rca_pt_…`) and the player's username once approved (only once per device code); otherwise `400 authorization_pending`, `400 slow_down`, `400 expired_token`, or `403 access_denied` |
 | `DELETE /token` | Revokes the player token in use (`204`); `401 invalid_token` for revoked, unknown, or disabled accounts' tokens, and for tokens of another game |
+| `POST /sessions` | Starts a session (`201`) from the build, toggles, mods, optional `partyId`, and `locale`: whether it's hardcore and why not (`softcoreReasons`), the published sets with their achievements (localized), and the player's unlocks. `403 cannot_collect`, `404 unknown_game`, `409 set_not_active` |
+| `PATCH /sessions/{id}` | Replaces the reported toggles or mods (`200` with `hardcore` and `softcoreReasons`); hardcore lost is never regained in the session |
+| `POST /sessions/{id}/heartbeat` | Keeps the session open and stores its presence (`204`); reopens a session the server closed |
+| `POST /sessions/{id}/end` | Ends the session (`204`) |
+| `POST /sessions/{id}/unlocks` | Records one unlock (`200`): `result` `unlocked`, `upgraded`, or `already`, and `mode` `hardcore` or `softcore` from the session's state. `404 unknown_achievement`, `404 unknown_session`, `409 session_expired` |
+| `POST /offline-sessions` | Records a session played offline and its unlocks as softcore (`200`, one result per unlock); sending the same `sessionId` again records nothing new |
 
 Player tokens are stored only as hashes and belong to one player, one game, and one device:
-linking the same game again on the same device replaces the earlier token. Expired device links,
-used nonces, and tokens left unused for a long time are deleted automatically.
+linking the same game again on the same device replaces the earlier token. A session is hardcore
+only from a verified build with no assists on (toggles not classified as allowed count as assists)
+and only allowed mods. `user_unlocks` holds one row per player and achievement, written with one
+atomic upsert, so retries and concurrent requests never duplicate or downgrade an unlock. Every
+session and unlock endpoint needs a player who can collect achievements. Sessions whose heartbeats
+stopped are closed automatically; expired device links, used nonces, and tokens left unused for a
+long time are deleted automatically.
 
 Pending alpha sign-ups whose link expired are deleted automatically (confirmed ones are migrated
 to accounts when `AlphaMigration__Enabled` is on), and so are expired sessions

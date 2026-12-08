@@ -203,11 +203,11 @@
       },
       {
         "title": "Linked Games",
-        "body": "If you link a game to your account, we store which game it is, the device name the game reports (such as “Steam Deck”), when you linked it and last used it, and only a secure hash of the game’s access token. You can see your linked games in Settings and disconnect any of them. While a link waits for your approval, we keep the game, the device name, and the code it showed."
+        "body": "If you link a game to your account, we store which game it is, the device name the game reports (such as “Steam Deck”), when you linked it and last used it, and only a secure hash of the game’s access token. You can see your linked games in Settings and disconnect any of them. While a link waits for your approval, we keep the game, the device name, and the code it showed. While you play a linked game, it reports what we need to judge your achievements: the game version, the build (a hash of the executable), the platform, which game options and mods are on, what you’re doing in the game (such as the current area), when you played, and the achievements you earn and when. We keep this with your account."
       },
       {
         "title": "Why",
-        "body": "To run your account and the earlier alpha sign-up list: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and, later, track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
+        "body": "To run your account and the earlier alpha sign-up list: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
       },
       {
         "title": "Where It’s Kept",

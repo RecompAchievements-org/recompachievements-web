@@ -203,11 +203,11 @@
       },
       {
         "title": "Juegos vinculados",
-        "body": "Si vinculas un juego a tu cuenta, guardamos qué juego es, el nombre del dispositivo que indica el juego (como «Steam Deck»), cuándo lo vinculaste y lo usaste por última vez, y solo un hash seguro del token de acceso del juego. Puedes ver tus juegos vinculados en Ajustes y desconectar cualquiera de ellos. Mientras una vinculación espera tu aprobación, guardamos el juego, el nombre del dispositivo y el código que mostró."
+        "body": "Si vinculas un juego a tu cuenta, guardamos qué juego es, el nombre del dispositivo que indica el juego (como «Steam Deck»), cuándo lo vinculaste y lo usaste por última vez, y solo un hash seguro del token de acceso del juego. Puedes ver tus juegos vinculados en Ajustes y desconectar cualquiera de ellos. Mientras una vinculación espera tu aprobación, guardamos el juego, el nombre del dispositivo y el código que mostró. Mientras juegas a un juego vinculado, este nos indica lo necesario para valorar tus logros: la versión del juego, la compilación (un hash del ejecutable), la plataforma, qué opciones del juego y mods están activos, qué haces en el juego (como la zona actual), cuándo jugaste y los logros que consigues y cuándo. Lo guardamos con tu cuenta."
       },
       {
         "title": "Para qué",
-        "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y, más adelante, registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
+        "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
       },
       {
         "title": "Dónde se guardan",

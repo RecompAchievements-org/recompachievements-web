@@ -86,6 +86,15 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(LinkPollResponse))]
 [JsonSerializable(typeof(DeviceLinkResponse))]
 [JsonSerializable(typeof(ConnectedGameResponse[]))]
+[JsonSerializable(typeof(StartSessionRequest))]
+[JsonSerializable(typeof(StartSessionResponse))]
+[JsonSerializable(typeof(UpdateSessionRequest))]
+[JsonSerializable(typeof(SessionStateResponse))]
+[JsonSerializable(typeof(HeartbeatRequest))]
+[JsonSerializable(typeof(UnlockRequest))]
+[JsonSerializable(typeof(UnlockResponse))]
+[JsonSerializable(typeof(OfflineSessionRequest))]
+[JsonSerializable(typeof(OfflineSessionResponse))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
 internal static class Json

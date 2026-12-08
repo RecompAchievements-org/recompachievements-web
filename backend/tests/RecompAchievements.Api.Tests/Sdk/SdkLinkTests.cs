@@ -17,108 +17,13 @@ using static RecompAchievements.Api.Tests.Accounts.AccountTestKit;
 
 namespace RecompAchievements.Api.Tests.Sdk;
 
-public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class SdkLinkTests(ApiFactory factory) : SdkTestBase(factory), IClassFixture<ApiFactory>
 {
-    private const string UserAgent = "librecompachievements/1.0.0-alpha.2 (linux; x86_64) game/1.0";
-
-    // A game with an active key, signed requests made the way the SDK makes them.
-    private sealed record TestGame(Guid Id, string Slug, byte[] Key, string KeyId);
-
-    private async Task<TestGame> NewGame()
-    {
-        var slug = $"sdk-{Guid.NewGuid():N}"[..20];
-        var vault = factory.Services.GetRequiredService<GameKeyVault>();
-        TestGame? created = null;
-        await WithDb(factory, async db =>
-        {
-            var game = new Game
-            {
-                Slug = slug,
-                Title = "Linked Game",
-                OriginalPlatform = "ps2",
-                OriginalGame = "Linked Game Original",
-                Platforms = ["windows"],
-                Summary = new LocalizedText("Summary"),
-                Art = new GameArt(),
-            };
-            db.Games.Add(game);
-            var (text, record) = vault.Issue(game.Id, Guid.Empty, DateTimeOffset.UtcNow);
-            db.GameKeys.Add(record);
-            await db.SaveChangesAsync(Ct);
-            created = new TestGame(game.Id, slug, Base64Url.DecodeFromChars(text.AsSpan("rca_gk_".Length)), record.KeyId);
-        });
-        return created!;
-    }
-
-    private static HttpRequestMessage Signed(
-        TestGame game, HttpMethod method, string path, object? body = null, long? timestamp = null, string? nonce = null, string? playerToken = null)
-    {
-        var bytes = body is null ? [] : JsonSerializer.SerializeToUtf8Bytes(body);
-        var time = (timestamp ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ToString(CultureInfo.InvariantCulture);
-        nonce ??= Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16));
-        var signature = SdkSignature.Compute(game.Key, SdkSignature.CanonicalString(method.Method, path, time, nonce, bytes));
-        var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("X-RCA-Key-Id", game.KeyId);
-        request.Headers.Add("X-RCA-Timestamp", time);
-        request.Headers.Add("X-RCA-Nonce", nonce);
-        request.Headers.Add("X-RCA-Signature", Base64Url.EncodeToString(signature));
-        request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-        if (playerToken is not null)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", playerToken);
-        }
-
-        if (body is not null)
-        {
-            request.Content = new ByteArrayContent(bytes);
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        }
-
-        return request;
-    }
-
-    /** Each call comes from its own random client IP (CreateWebsiteClient), so per-IP limits don't
-     *  leak between tests; the internal key it carries plays no part in SDK requests.
-    **/
-    private async Task<HttpResponseMessage> SendSigned(TestGame game, HttpMethod method, string path, object? body = null, string? playerToken = null)
-    {
-        using var client = factory.CreateWebsiteClient();
-        using var request = Signed(game, method, path, body, playerToken: playerToken);
-        return await client.SendAsync(request, Ct);
-    }
-
-    private async Task<JsonElement> StartLink(TestGame game, string deviceName = "Steam Deck")
-    {
-        using var response = await SendSigned(game, HttpMethod.Post, "/api/sdk/v1/link/start", new { gameId = game.Id, deviceName });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-    }
-
-    private Task<HttpResponseMessage> Poll(TestGame game, string deviceCode) =>
-        SendSigned(game, HttpMethod.Post, "/api/sdk/v1/link/poll", new { deviceCode });
-
     // Forgets the last poll, so the next one isn't answered slow_down.
     private Task Rewind(string userCode) =>
-        WithDb(factory, db => db.SdkLinkRequests
+        WithDb(Factory, db => db.SdkLinkRequests
             .Where(l => l.UserCode == userCode.Replace("-", "", StringComparison.Ordinal))
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.LastPolledAt, (DateTimeOffset?)null), Ct));
-
-    private async Task<(string Session, HttpClient Website)> NewPlayer(string? username = null)
-    {
-        var website = factory.CreateWebsiteClient();
-        return (await CreateConfirmedAccount(factory, website, NewEmail(), username), website);
-    }
-
-    private async Task<string> LinkPlayer(TestGame game, string session, HttpClient website, string deviceName = "Steam Deck")
-    {
-        var link = await StartLink(game, deviceName);
-        var userCode = link.GetProperty("userCode").GetString()!;
-        using var approved = await Send(website, HttpMethod.Post, $"/api/v1/link/{userCode}/approve", session);
-        Assert.Equal(HttpStatusCode.NoContent, approved.StatusCode);
-        using var polled = await Poll(game, link.GetProperty("deviceCode").GetString()!);
-        Assert.Equal(HttpStatusCode.OK, polled.StatusCode);
-        return (await polled.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("playerToken").GetString()!;
-    }
 
     [Fact]
     public void Worked_example_from_the_protocol_signs_as_documented()
@@ -188,7 +93,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.Equal("expired_token", await ProblemCode(again));
         }
 
-        await WithDb(factory, async db =>
+        await WithDb(Factory, async db =>
         {
             var stored = await db.SdkTokens.SingleAsync(t => t.GameId == game.Id, Ct);
             Assert.Equal(SHA256.HashData(Base64Url.DecodeFromChars(token.AsSpan("rca_pt_".Length))), stored.TokenHash);
@@ -214,7 +119,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
 
         var code = link.GetProperty("userCode").GetString()!.Replace("-", "", StringComparison.Ordinal);
-        await WithDb(factory, async db =>
+        await WithDb(Factory, async db =>
             Assert.Equal(10, (await db.SdkLinkRequests.SingleAsync(l => l.UserCode == code, Ct)).IntervalSeconds));
     }
 
@@ -239,7 +144,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var expired = await StartLink(game);
         var expiredCode = expired.GetProperty("userCode").GetString()!;
-        await WithDb(factory, db => db.SdkLinkRequests
+        await WithDb(Factory, db => db.SdkLinkRequests
             .Where(l => l.UserCode == expiredCode.Replace("-", "", StringComparison.Ordinal))
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Ct));
         using (var shown = await Send(website, HttpMethod.Get, $"/api/v1/link/{expiredCode}", session))
@@ -274,7 +179,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var game = await NewGame();
         var link = await StartLink(game);
-        using var website = factory.CreateWebsiteClient();
+        using var website = Factory.CreateWebsiteClient();
         using var response = await Send(website, HttpMethod.Post, $"/api/v1/link/{link.GetProperty("userCode").GetString()}/approve", null);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("not_signed_in", await ProblemCode(response));
@@ -300,7 +205,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
             response.Dispose();
         }
 
-        await WithDb(factory, async db => Assert.Equal(1, await db.SdkTokens.CountAsync(t => t.GameId == game.Id, Ct)));
+        await WithDb(Factory, async db => Assert.Equal(1, await db.SdkTokens.CountAsync(t => t.GameId == game.Id, Ct)));
     }
 
     [Fact]
@@ -332,7 +237,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var game = await NewGame();
         var body = new { gameId = game.Id, deviceName = "PC" };
-        using var client = factory.CreateWebsiteClient();
+        using var client = Factory.CreateWebsiteClient();
 
         async Task<string?> CodeOf(HttpRequestMessage request)
         {
@@ -350,38 +255,38 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.Equal("invalid_signature", await ProblemCode(response));
         }
 
-        var tampered = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", body);
+        var tampered = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", body);
         tampered.Content = JsonContent.Create(new { gameId = game.Id, deviceName = "Other" });
         Assert.Equal("invalid_signature", await CodeOf(tampered));
 
-        var otherPath = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", body);
+        var otherPath = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", body);
         otherPath.RequestUri = new Uri("/api/sdk/v1/link/start?x=1", UriKind.Relative);
         Assert.Equal("invalid_signature", await CodeOf(otherPath));
 
-        var unknownKey = Signed(game with { KeyId = "0123456789abcdef" }, HttpMethod.Post, "/api/sdk/v1/link/start", body);
+        var unknownKey = SignedRequest(game with { KeyId = "0123456789abcdef" }, HttpMethod.Post, "/api/sdk/v1/link/start", body);
         Assert.Equal("invalid_signature", await CodeOf(unknownKey));
 
-        var wrongKey = Signed(game with { Key = RandomNumberGenerator.GetBytes(32) }, HttpMethod.Post, "/api/sdk/v1/link/start", body);
+        var wrongKey = SignedRequest(game with { Key = RandomNumberGenerator.GetBytes(32) }, HttpMethod.Post, "/api/sdk/v1/link/start", body);
         Assert.Equal("invalid_signature", await CodeOf(wrongKey));
 
-        var old = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, timestamp: DateTimeOffset.UtcNow.AddMinutes(-6).ToUnixTimeSeconds());
+        var old = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, timestamp: DateTimeOffset.UtcNow.AddMinutes(-6).ToUnixTimeSeconds());
         Assert.Equal("stale_request", await CodeOf(old));
 
         var nonce = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16));
-        using (var first = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, nonce: nonce))
+        using (var first = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, nonce: nonce))
         {
             using var response = await client.SendAsync(first, Ct);
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
 
-        Assert.Equal("stale_request", await CodeOf(Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, nonce: nonce)));
+        Assert.Equal("stale_request", await CodeOf(SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", body, nonce: nonce)));
     }
 
     [Fact]
     public async Task A_retired_key_is_answered_key_revoked()
     {
         var game = await NewGame();
-        await WithDb(factory, db => db.GameKeys
+        await WithDb(Factory, db => db.GameKeys
             .Where(k => k.KeyId == game.KeyId)
             .ExecuteUpdateAsync(set => set.SetProperty(k => k.RetiredAt, DateTimeOffset.UtcNow), Ct));
 
@@ -456,7 +361,7 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var me = await Me(website, session);
         var username = me.GetProperty("username").GetString();
-        await WithDb(factory, db => db.Users.Where(u => u.Username == username).ExecuteUpdateAsync(set => set.SetProperty(u => u.IsEnabled, false), Ct));
+        await WithDb(Factory, db => db.Users.Where(u => u.Username == username).ExecuteUpdateAsync(set => set.SetProperty(u => u.IsEnabled, false), Ct));
         using var disabled = await SendSigned(game, HttpMethod.Delete, "/api/sdk/v1/token", playerToken: second);
         Assert.Equal("invalid_token", await ProblemCode(disabled));
     }
@@ -465,9 +370,9 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Sdk_versions_below_the_minimum_are_answered_sdk_outdated()
     {
         var game = await NewGame();
-        using var gated = factory.WithWebHostBuilder(builder => builder.UseSetting("SdkApi:MinimumSdkVersion", "1.0.0-alpha.3"));
+        using var gated = Factory.WithWebHostBuilder(builder => builder.UseSetting("SdkApi:MinimumSdkVersion", "1.0.0-alpha.3"));
         using var client = gated.CreateWebsiteClient();
-        using var request = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", new { gameId = game.Id, deviceName = "PC" });
+        using var request = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", new { gameId = game.Id, deviceName = "PC" });
         using var response = await client.SendAsync(request, Ct);
         Assert.Equal(HttpStatusCode.UpgradeRequired, response.StatusCode);
         Assert.Equal("sdk_outdated", await ProblemCode(response));
@@ -477,11 +382,11 @@ public sealed class SdkLinkTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Starting_links_is_rate_limited_per_address()
     {
         var game = await NewGame();
-        using var client = factory.CreateWebsiteClient();
+        using var client = Factory.CreateWebsiteClient();
         HttpStatusCode last = default;
         for (var i = 0; i < 25 && last != HttpStatusCode.TooManyRequests; i++)
         {
-            using var request = Signed(game, HttpMethod.Post, "/api/sdk/v1/link/start", new { gameId = game.Id, deviceName = "PC" });
+            using var request = SignedRequest(game, HttpMethod.Post, "/api/sdk/v1/link/start", new { gameId = game.Id, deviceName = "PC" });
             using var response = await client.SendAsync(request, Ct);
             last = response.StatusCode;
             if (last == HttpStatusCode.TooManyRequests)

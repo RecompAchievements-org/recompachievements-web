@@ -55,6 +55,18 @@ internal static class RateLimiting
     public const string SdkTokenPolicy = "sdk-token";
     private const int SdkTokenWritesPerWindow = 30;
 
+    /** Session writes per player token (or client IP without one): starts per minute; updates,
+     *  heartbeats, and ends per minute; unlocks per minute; offline syncs per hour.
+    **/
+    public const string SdkSessionStartPolicy = "sdk-session-start";
+    private const int SdkSessionStartsPerMinute = 10;
+    public const string SdkSessionPolicy = "sdk-session";
+    private const int SdkSessionWritesPerMinute = 60;
+    public const string SdkUnlockPolicy = "sdk-unlock";
+    private const int SdkUnlocksPerMinute = 30;
+    public const string SdkOfflinePolicy = "sdk-offline";
+    private const int SdkOfflineSyncsPerHour = 20;
+
     /** Device link codes looked up, approved, or denied, and connected games revoked, per signed-in
      *  session within 15 minutes, so link codes can't be guessed.
     **/
@@ -131,6 +143,10 @@ internal static class RateLimiting
             options.AddPolicy(SdkLinkStartPolicy, context => WindowLimit(context, SdkLinkStartsPerWindow));
             options.AddPolicy(SdkLinkPollPolicy, context => WindowLimit(context, SdkLinkPollsPerWindow));
             options.AddPolicy(SdkTokenPolicy, context => WindowLimit(context, SdkTokenWritesPerWindow));
+            options.AddPolicy(SdkSessionStartPolicy, context => CallerLimit(context, SdkSessionStartsPerMinute, TimeSpan.FromMinutes(1)));
+            options.AddPolicy(SdkSessionPolicy, context => CallerLimit(context, SdkSessionWritesPerMinute, TimeSpan.FromMinutes(1)));
+            options.AddPolicy(SdkUnlockPolicy, context => CallerLimit(context, SdkUnlocksPerMinute, TimeSpan.FromMinutes(1)));
+            options.AddPolicy(SdkOfflinePolicy, context => CallerLimit(context, SdkOfflineSyncsPerHour, TimeSpan.FromHours(1)));
             options.AddPolicy(LinkApprovalPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     SessionPartition(context),
@@ -177,7 +193,17 @@ internal static class RateLimiting
                 QueueLimit = 0,
             });
 
-    // The signed-in session (by a hash of its token, never the token itself), else the client IP.
+    private static RateLimitPartition<string> CallerLimit(HttpContext context, int permits, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            SessionPartition(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permits,
+                Window = window,
+                QueueLimit = 0,
+            });
+
+    // The bearer token (a hash of it, never the token itself): a website session or a player token; else the client IP.
     private static string SessionPartition(HttpContext context)
     {
         var authorization = context.Request.Headers.Authorization.ToString();

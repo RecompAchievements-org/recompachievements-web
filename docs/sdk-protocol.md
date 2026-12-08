@@ -5,8 +5,8 @@ SDK and the platform: how a game links a player's account, starts sessions, send
 offline play, and reports presence. The SDK and the backend are both built from this document; the
 rules it applies (sets, hardcore, scoring) are in [`achievement-system.md`](achievement-system.md).
 
-> **Status:** agreed design, being implemented: request signing, the device link, and player
-> tokens are built; sessions, unlocks, and offline sessions are not yet. During the alpha, `v1` may
+> **Status:** built in the backend: request signing, the device link, player tokens, sessions,
+> unlocks, and offline sessions. The public API host isn't live yet. During the alpha, `v1` may
 > still change and alpha unlocks may be reset. Once an SDK version ships inside a released recomp, `v1` only changes
 > compatibly (see [Versioning](#versioning-and-compatibility)).
 
@@ -222,7 +222,8 @@ toggles, mods) decides whether each unlock is hardcore (see
 ```
 
 - `toggles` lists every toggle the game reports, by the keys its developer registered. The platform
-  knows which ones are assists.
+  knows which ones are assists; a toggle that is on but that the developer hasn't classified counts
+  as an assist.
 - `locale` (`en`, `es`, or `pt`) picks the language of the achievement text; missing translations
   fall back to English.
 
@@ -268,8 +269,9 @@ toggles, mods) decides whether each unlock is hardcore (see
   player already has, so the game can skip unlocks it doesn't need to send.
 - `heartbeatInterval` is in seconds; the SDK sends heartbeats at that pace.
 
-Problems: `403 cannot_collect` (the account has no confirmed email, so the game should ask the
-player to confirm one on the website), `409 set_not_active` (the game's sets are previews and accept
+Problems: `401 invalid_signature` (`gameId` isn't the game of the signing key), `403 cannot_collect`
+(the account has no confirmed email, so the game should ask the player to confirm one on the
+website), `404 unknown_game`, `409 set_not_active` (the game's sets are previews and accept
 no unlocks yet), `426 sdk_outdated` (this SDK version is no longer supported).
 
 ### `PATCH /sessions/{sessionId}`
@@ -306,12 +308,18 @@ Keeps the session alive and updates the player's presence. `presence` may be lef
 ```
 
 `204 No Content`. The developer defines a localized template per presence `key` (for example
-`Exploring {area}`), and the platform shows it on the player's profile.
+`Exploring {area}`), and the platform shows it on the player's profile. A heartbeat after a gap (a
+sleeping computer, a lost connection) reopens a session the server had closed.
 
 ### `POST /sessions/{sessionId}/end`
 
-Sent when the game closes, without a body. `204 No Content`. A session that stops sending
-heartbeats without ending (a crash, a lost connection) is closed by the server.
+Sent when the game closes, without a body. `204 No Content`, also for a session that has already
+expired. A session that stops sending heartbeats without ending (a crash, a lost connection) is
+closed by the server. A closed session still takes late unlocks for a while.
+
+`PATCH`, `heartbeat`, and `end` answer `404 unknown_session` for a session this token didn't start
+(or an offline session), and `PATCH` and `heartbeat` answer `409 session_expired` for one that has
+expired.
 
 ## Unlocks
 
@@ -336,12 +344,18 @@ heartbeats without ending (a crash, a lost connection) is closed by the server.
 
 - `result` is `unlocked` (first time), `upgraded` (a softcore unlock is now hardcore), or `already`
   (nothing changed). All three mean the unlock is recorded, so a retried request is safe.
-- `mode` is how the platform judged the unlock, from the session's state when it was earned.
+- `mode` is how the platform judged the unlock, from the session's state when the unlock arrives.
+  The SDK sends a session's `PATCH` updates and unlocks in the order they happened, so that is the
+  state the session had when the unlock was earned.
 - `earnedAt` is when it happened in the game, with the SDK's clock offset applied. Unlocks that
   couldn't be sent at once (a dropped connection) are sent later to **the same session** with their
   original `earnedAt`, and can still be hardcore.
 
-Problems: `404 unknown_achievement` (the name isn't in any of the session's sets),
+- Each player has one unlock per achievement: a hardcore unlock upgrades a softcore one, and a
+  softcore unlock never replaces a hardcore one.
+
+Problems: `400` (validation) for an `earnedAt` in the future, `403 cannot_collect`,
+`404 unknown_achievement` (the name isn't in any of the session's sets), `404 unknown_session`,
 `409 session_expired` (the session is too old to accept late unlocks: the SDK sends them with an
 offline session instead).
 
@@ -386,7 +400,12 @@ they can be upgraded later in an online hardcore session.
 - An unlock the platform doesn't know comes back as `"result": "unknown_achievement"` in its row,
   without failing the others.
 - Unlocks of an online session that expired before they could be sent use this endpoint too, with
-  that session's state.
+  that session's state and a new `sessionId`.
+- The platform checks the times: `endedAt` can't be in the future or too long ago, and every
+  `earnedAt` must fall within the session. A `sessionId` already used by another session (online,
+  or another player's) is refused as a validation error.
+
+Problems: the same as `POST /sessions`.
 
 ## Co-op
 

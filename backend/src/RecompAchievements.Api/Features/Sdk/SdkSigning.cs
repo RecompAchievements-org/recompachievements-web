@@ -45,7 +45,7 @@ internal static partial class SdkSigning
     public const string BasePath = "/api/sdk/v1";
     private const string CallerKey = "sdk-caller";
     private const int MaxBodyBytes = 65_536;
-    private static readonly TimeSpan TimestampTolerance = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan TimestampTolerance = TimeSpan.FromMinutes(5);
 
     public static SdkCaller Caller(HttpContext context) => (SdkCaller)context.Items[CallerKey]!;
 

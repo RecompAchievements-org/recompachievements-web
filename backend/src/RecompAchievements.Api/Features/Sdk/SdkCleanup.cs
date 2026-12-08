@@ -3,9 +3,11 @@ using RecompAchievements.Api.Data;
 
 namespace RecompAchievements.Api.Features.Sdk;
 
-/** Clears SDK records that no longer do anything, every hour: nonces whose requests can no longer
- *  be replayed (their timestamps are outside the accepted window), expired device links, and player
- *  tokens unused for a year. Hourly like the other cleanup jobs, so it never keeps an idle host awake.
+/** Every hour: closes sessions whose heartbeats stopped (a crash or a lost connection; they still
+ *  take late unlocks), and clears SDK records that no longer do anything: nonces whose requests can
+ *  no longer be replayed (their timestamps are outside the accepted window), expired device links,
+ *  and player tokens unused for a year. Hourly like the other cleanup jobs, so it never keeps an
+ *  idle host awake.
 **/
 internal sealed partial class SdkCleanup(IServiceScopeFactory scopes, TimeProvider time, ILogger<SdkCleanup> logger) : BackgroundService
 {
@@ -20,11 +22,7 @@ internal sealed partial class SdkCleanup(IServiceScopeFactory scopes, TimeProvid
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var now = time.GetUtcNow();
-                await db.SdkRequestNonces.Where(n => n.ReceivedAt < now - NonceRetention).ExecuteDeleteAsync(stoppingToken);
-                await db.SdkLinkRequests.Where(l => l.ExpiresAt < now).ExecuteDeleteAsync(stoppingToken);
-                await db.SdkTokens.Where(t => t.LastUsedAt < now - SdkPlayers.UnusedLifetime).ExecuteDeleteAsync(stoppingToken);
+                await RunOnceAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), time.GetUtcNow(), stoppingToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -32,6 +30,16 @@ internal sealed partial class SdkCleanup(IServiceScopeFactory scopes, TimeProvid
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    public static async Task RunOnceAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await db.GameSessions
+            .Where(s => s.EndedAt == null && s.LastHeartbeatAt < now - SdkSessionEndpoints.IdleClose)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.EndedAt, s => s.LastHeartbeatAt), cancellationToken);
+        await db.SdkRequestNonces.Where(n => n.ReceivedAt < now - NonceRetention).ExecuteDeleteAsync(cancellationToken);
+        await db.SdkLinkRequests.Where(l => l.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
+        await db.SdkTokens.Where(t => t.LastUsedAt < now - SdkPlayers.UnusedLifetime).ExecuteDeleteAsync(cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "SDK cleanup failed; retrying at the next run")]

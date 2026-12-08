@@ -282,6 +282,95 @@ namespace RecompAchievements.Api.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "game_sessions",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    sdk_token_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    game_key_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    game_version = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    platform = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    arch = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    build_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
+                    offline = table.Column<bool>(type: "boolean", nullable: false),
+                    party_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    softcore_reasons = table.Column<string[]>(type: "text[]", nullable: false),
+                    downgraded_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    presence_key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    last_heartbeat_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    ended_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    mods = table.Column<string>(type: "jsonb", nullable: false),
+                    presence_values = table.Column<string>(type: "jsonb", nullable: false),
+                    toggles = table.Column<string>(type: "jsonb", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_game_sessions", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_game_sessions_game_keys_game_key_id",
+                        column: x => x.game_key_id,
+                        principalTable: "game_keys",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_game_sessions_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_game_sessions_sdk_tokens_sdk_token_id",
+                        column: x => x.sdk_token_id,
+                        principalTable: "sdk_tokens",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_game_sessions_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_unlocks",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    achievement_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    softcore_unlocked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    hardcore_unlocked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    session_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    build_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_unlocks", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_user_unlocks_achievements_achievement_id",
+                        column: x => x.achievement_id,
+                        principalTable: "achievements",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_user_unlocks_game_sessions_session_id",
+                        column: x => x.session_id,
+                        principalTable: "game_sessions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
+                        name: "fk_user_unlocks_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "ix_achievement_set_drafts_status",
                 table: "achievement_set_drafts",
@@ -313,6 +402,38 @@ namespace RecompAchievements.Api.Data.Migrations
                 table: "game_keys",
                 column: "key_id",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_game_id",
+                table: "game_sessions",
+                column: "game_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_game_key_id",
+                table: "game_sessions",
+                column: "game_key_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_last_heartbeat_at",
+                table: "game_sessions",
+                column: "last_heartbeat_at",
+                filter: "ended_at IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_party_id",
+                table: "game_sessions",
+                column: "party_id",
+                filter: "party_id IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_sdk_token_id",
+                table: "game_sessions",
+                column: "sdk_token_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_sessions_user_id_game_id",
+                table: "game_sessions",
+                columns: new[] { "user_id", "game_id" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_sdk_link_requests_device_code_hash",
@@ -376,6 +497,22 @@ namespace RecompAchievements.Api.Data.Migrations
                 name: "ix_set_reviews_set_id",
                 table: "set_reviews",
                 column: "set_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_unlocks_achievement_id",
+                table: "user_unlocks",
+                column: "achievement_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_unlocks_session_id",
+                table: "user_unlocks",
+                column: "session_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_unlocks_user_id_achievement_id",
+                table: "user_unlocks",
+                columns: new[] { "user_id", "achievement_id" },
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -406,13 +543,19 @@ namespace RecompAchievements.Api.Data.Migrations
                 name: "sdk_request_nonces");
 
             migrationBuilder.DropTable(
-                name: "sdk_tokens");
-
-            migrationBuilder.DropTable(
                 name: "set_reviews");
 
             migrationBuilder.DropTable(
+                name: "user_unlocks");
+
+            migrationBuilder.DropTable(
+                name: "game_sessions");
+
+            migrationBuilder.DropTable(
                 name: "game_keys");
+
+            migrationBuilder.DropTable(
+                name: "sdk_tokens");
 
             migrationBuilder.DropColumn(
                 name: "revision",

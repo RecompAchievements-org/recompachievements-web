@@ -29,6 +29,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SdkLinkRequest> SdkLinkRequests => Set<SdkLinkRequest>();
     public DbSet<SdkToken> SdkTokens => Set<SdkToken>();
     public DbSet<SdkRequestNonce> SdkRequestNonces => Set<SdkRequestNonce>();
+    public DbSet<GameSession> GameSessions => Set<GameSession>();
+    public DbSet<UserUnlock> UserUnlocks => Set<UserUnlock>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserToken> UserTokens => Set<UserToken>();

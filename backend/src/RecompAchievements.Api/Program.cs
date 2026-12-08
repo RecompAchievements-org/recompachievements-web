@@ -66,7 +66,7 @@ app.MapGroup("/api/v1")
     .MapOAuthEndpoints();
 
 // The SDK API, called by games: outside the internal key, every request signed with a game key.
-app.MapGroup(SdkSigning.BasePath).MapSdkEndpoints();
+app.MapGroup(SdkSigning.BasePath).MapSdkEndpoints().MapSdkSessionEndpoints();
 
 await app.ApplyMigrationsIfEnabledAsync();
 await app.SeedSampleGamesIfEnabledAsync();

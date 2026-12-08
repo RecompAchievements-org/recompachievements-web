@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { isLocale, localizePath } from "@/i18n/config";
+import { isLocale } from "@/i18n/config";
 import { signIn } from "@/lib/api/accounts";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
-import { setSession } from "@/lib/auth/session";
+import { afterSignIn, setSession } from "@/lib/auth/session";
 import { getClientIp } from "@/lib/clientIp";
 
 export type SignInState =
@@ -33,5 +33,5 @@ export async function signInWithEmail(_previous: SignInState, formData: FormData
     return { status: "error", error: "unavailable", email, fieldErrors };
   }
 
-  redirect(localizePath(locale, "/account"));
+  redirect(await afterSignIn(locale));
 }

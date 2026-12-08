@@ -34,7 +34,11 @@ export async function AccountLink() {
         { href: localizePath(locale, `/progress/${account.username}`), label: menu.progress, icon: "progress" },
         { href: localizePath(locale, "/account/messages"), label: menu.messages, icon: "messages" },
         { href: localizePath(locale, "/account/settings"), label: menu.settings, icon: "settings" },
-        ...(account.role === "player" ? [] : [{ href: localizePath(locale, "/moderation"), label: menu.moderation, icon: "moderation" as const, separated: true }]),
+        ...(account.isDeveloper || account.role === "admin" ? [{ href: localizePath(locale, "/dev"), label: menu.developer, icon: "developer" as const, separated: true }] : []),
+        ...(account.role === "player"
+          ? []
+          : [{ href: localizePath(locale, "/moderation"), label: menu.moderation, icon: "moderation" as const, separated: !(account.isDeveloper || account.role === "admin") }]),
+        ...(account.role === "admin" ? [{ href: localizePath(locale, "/admin"), label: menu.admin, icon: "admin" as const }] : []),
       ]}
     />
   );

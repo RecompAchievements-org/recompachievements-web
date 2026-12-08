@@ -63,10 +63,12 @@ src/
 │   │   ├── welcome/          # After a Discord/GitHub sign-up: shows the account email, picks the username
 │   │   ├── account/          # Redirect to own profile; [username]/ public profile and wall;
 │   │   │                     # settings/ (photo, email, platforms, password, sign out); messages/ (placeholder)
-│   │   ├── progress/         # [username]/: public completion progress (labeled sample data for now)
+│   │   ├── progress/         # [username]/: public completion progress
 │   │   ├── auth/             # startPlatform action; callback/[provider]/route.ts receives Discord/GitHub
 │   │   ├── games/            # Game directory; [slug]/ game page, its loading skeleton, and social card
 │   │   ├── moderation/       # Staff only: report queue, reports/[id], users/[username], log, server actions
+│   │   ├── dev/              # Developer portal: games list, games/[slug]/, actions.ts
+│   │   ├── admin/            # Admins only: games list and new game, games/[slug]/, log/, actions.ts
 │   │   ├── rules/            # Public community rules
 │   │   ├── forum/            # Forum home, [category]/ lists, [category]/[slug]/ posts, admin new/ and edit/, actions.ts
 │   │   ├── content-policy/   # What we host, image sources, removal requests
@@ -96,8 +98,8 @@ src/
 │   ├── moderation/           # ReportButton, ModerationControls (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), sampleBadges,
-│   │                         # ProfileSampleSections
-│   ├── progress/             # ProgressRow; sampleProgress: mock data until real unlocks exist
+│   │                         # ProfileSections
+│   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
 │   ├── seo/                  # JsonLd (schema.org structured data)
 │   └── ui/                   # Primitives: Button/ButtonLink, Card, Badge, ExternalLink, Skeleton,
 │                             # HumanCheck (client, human-verification widget)
@@ -149,8 +151,9 @@ locale in the URL.
 Game data comes from `src/lib/api/games.ts` (`getGames`, `getGame`), cached with `"use cache"`
 for hours (`cacheLife("hours")`, tags `games` and `game:<slug>`) and shared by all visitors. The
 build never calls the API: `GameGrid` and the game page load data at request time inside
-`<Suspense>` (with `connection()`), so CI and preview builds work without it. A catalog change
-on the API shows up on the site within the cache lifetime. Game pages are partially prerendered:
+`<Suspense>` (with `connection()`), so CI and preview builds work without it. Details saved in the
+developer portal update both tags at once (`updateTag`); other changes on the API show up within
+the cache lifetime. Game pages are partially prerendered:
 the layout is static and the game content streams in, so an unknown slug renders the not-found
 page with `noindex` (a streamed page can't change its status code).
 
@@ -187,7 +190,9 @@ Signed-in accounts without a confirmed email see a banner under the header
 account pages are `noindex` and left out of the sitemap.
 
 **Public profiles:** `/account/<username>` can be opened by anyone and shows only public data
-(`getPublicPlayer`), labeled sample sections (badges, medals, last achievements earned, subsets earned, completion, last game played), and a
+(`getPublicPlayer`), the player's last achievements earned, completion, and last game played
+(`getPlayerProgress` in `src/lib/api/progress.ts`, per request), labeled sample sections (badges,
+medals, subsets earned), and a
 full-width comment wall. Walls and game pages both use `SavedComments` (built on the shared
 `CommentThread`) with a thread reference, so they share posting, deleting, reports, mute notices,
 and numbered pages (`CommentPagination`, `?commentsPage=` in the URL, one page shown at a time). Every comment
@@ -201,18 +206,39 @@ a Server Action; the API checks it and creates the stored files. `ProfilePhoto` 
 the image optimizer, so a removed photo leaves no copy on the website.
 
 **Moderation:** signed-in players report profiles, photos, and comments with `ReportButton`. Staff
-use `/moderation` for the report queue, report and account reviews, and the audit log. These pages
+use `/moderation` for the report queue, report and account reviews, and the audit log, and
+`/moderation/sets` to review achievement set drafts: each draft achievement is marked new, changed
+(with its live version), or unchanged against the live set, and the reviewer approves it or returns
+it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages
 are `noindex` and show the not-found page to everyone else; the API enforces every permission.
+
+**Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
+and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
+set, then sent for review), verified builds, toggles, allowed mods, and game keys (with the game ID the SDK needs). Data goes
+through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
+`op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
+a refused change keeps what was typed. A new game key is the one secret an action returns: it's
+shown once, kept only in `KeysPanel`'s state, and never stored by the website. The header menu
+offers the portal to developers (`isDeveloper` from `/me`) and admins. The pages are `noindex`;
+anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
+
+**Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
+name, original, placement, and art, chooses its developers (the username field suggests accounts
+as the admin types), and retires any of its keys, and `/admin/log` is the admin log. Data goes
+through `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`);
+the panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`,
+`ConfirmButton`, which can ask for a reason). Game changes call `updateTag` for the game's tags.
+The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to admins only.
 
 ## Featured slider and game images
 
-The home page's slider (`FeaturedSlider`) shows the catalog's `featured` games in the catalog's
-display order (curated, so the launch target stays first), with a **New Release**
+The home page's slider (`FeaturedSlider`) shows the `featured` games in the platform's
+display order (set by admins, so the launch target stays first), with a **New Release**
 badge for releases in the last 30 days. Every slide is rendered on
 the server; `SliderControls` only switches between them (auto-advance every 7 seconds, pause button,
 arrow keys, swipe, and no movement with reduced motion).
 
-Game art comes from SteamGridDB through the catalog's `art` (see the backend README) and is
+Game art comes from SteamGridDB through the game's `art` (see the backend README) and is
 shown by `GameArt`, which falls back to `GeneratedArt`:
 
 | Place | Image | Shape |

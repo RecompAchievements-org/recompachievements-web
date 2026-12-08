@@ -23,8 +23,12 @@ Testcontainers.
   EF entity configuration (`IEntityTypeConfiguration<T>`). No controllers, no MVC.
 - Public endpoints are mapped on the `/api/v1` route group in `Program.cs`. The website's internal
   key is enforced for that whole path by middleware (`app.UseInternalKey("/api/v1")`), so callers
-  without it are rejected before any body is read or validated. SDK endpoints will use
-  `/api/sdk/v1` (create that group with its first endpoint, not before — RULE-005).
+  without it are rejected before any body is read or validated.
+- SDK endpoints are mapped on the `/api/sdk/v1` group (`Features/Sdk/`), outside the internal key.
+  `app.UseSdkSigning()` runs the SDK version gate and checks each request's signature, timestamp,
+  and nonce before the endpoint runs or its body is parsed; endpoints read the signing key's game
+  with `SdkSigning.Caller(context)` and the player with `SdkPlayers.ResolveAsync`. Every SDK
+  endpoint that writes gets a rate-limit policy, and game keys are never logged.
 - Resolve the client's address only with `ClientAddress.Resolve(context)`; never read request
   headers for it directly.
 - Endpoints return `TypedResults` (`Results<Ok<T>, NotFound, …>`) so OpenAPI knows every response.
@@ -67,6 +71,11 @@ Testcontainers.
 - Production holds real user data (alpha sign-ups, accounts), so RULE-005 exception 2 applies: applied
   migrations are never edited or deleted, and every schema change is a new forward migration that
   fills in existing rows. `ApiFactory` applies the full migration chain, so CI tests it.
+- A migration that isn't on `main` yet hasn't reached production, so it isn't followed by another:
+  a change before the next release regenerates it (delete it, restore the snapshot from `main`,
+  `migrations add` again) and keeps one migration per release. Before deleting it, roll local
+  databases back past it (`dotnet ef database update <previous migration>`), then apply the new
+  one; when the schema is unchanged, repointing the `__EFMigrationsHistory` row is enough.
 - No lazy loading. Select only the columns an endpoint needs (`Select` into a response record).
 - Text shown in several languages is a `LocalizedText` (`en` required, `es`/`pt` optional) mapped
   as a JSON complex property (`ComplexProperty(...).ToJson()`, a `jsonb` column); endpoints take a
@@ -74,24 +83,48 @@ Testcontainers.
 - Uniqueness and integrity live in the database (unique indexes, foreign keys), not only in code:
   e.g. the unique `(user_id, achievement_id)` unlock rule from the root guardrails.
 
-## Game catalog
+## Developer portal
 
-- Until the developer portal exists, games, core sets, and achievements come only from
-  `Catalog/Games/<slug>.json`, imported at startup (`Catalog:ImportOnStartup`) by
-  `Features/Games/CatalogImporter.cs`. No endpoint writes game data.
-- Catalog text is **original**: never copy official trophy or achievement names, descriptions, or
-  icons. Game `art` comes only from SteamGridDB, referenced by link with its page and artist
-  (root guardrail); `Catalog.Validate` allows only its CDN and pages. Art for games without
-  catalog art is picked once by `GameArtFiller` through `SteamGridDbClient` (official API only,
-  never crawling the website); catalog art and `{}` opt-outs always win. Every set follows
-  `docs/achievement-system.md` (points 1–10, a `win_condition`, rarity
-  caps); `Catalog.Validate` enforces it and `Shipped_catalog_is_valid` runs it in CI.
-- The import matches by `slug` and `apiKeyName` and deletes entries removed from the catalog. That
-  is safe only while every set is a preview with no unlocks; once unlocks exist, removing an
-  achievement needs its own rule (see the spec's open questions).
-- When the developer portal lands, it replaces the catalog and the importer is deleted (RULE-005).
-  That must happen before the first real unlock is accepted (the bbport launch integration), and
-  the catalog and the portal must never both edit games (README roadmap).
+- Games, sets, and achievements live only in PostgreSQL. Admins create games (the admin area);
+  a game's developers edit them in the developer portal (`Features/Portal/`, `/api/v1/dev/...`).
+  Being a developer isn't a role: it's a `game_developers` link between an account and a game.
+  Every `/dev/games/{slug}` route goes through `RequireDeveloperAsync`, which re-reads the link
+  (or the admin role) from the database and answers 404 to everyone else.
+- Developers change only their project's details (summary, platforms, repository, license, latest
+  version, release date, SteamGridDB id); the title, slug, original game, featured flag, display
+  order, and hand-picked art stay with admins.
+- A set changes only through its draft (`achievement_set_drafts`, one per set, beside the live
+  set): developers save and submit it, a moderator approves or returns it
+  (`Features/Moderation/SetReviewEndpoints.cs`), and approval copies it onto the live set, matching
+  achievements by `apiKeyName` so their IDs (and unlocks) stay. A decision locks the draft row
+  (`FOR UPDATE`) inside its transaction and commits with its `set_reviews` entry; the game's
+  developers and the draft's last editor can't review it. A published `apiKeyName` can never be removed or renamed: players' unlocks
+  point at it. Unlocks are accepted only on published sets.
+- `GameRules` holds every rule from `docs/achievement-system.md` (points 1–10, a
+  `win_condition`, rarity caps, text lengths, art hosts); request records call it from
+  `IValidatableObject`. Achievement text is **original**: never official trophy or achievement
+  names, descriptions, or icons.
+- Game `art` comes only from SteamGridDB, referenced by link with its page and artist (root
+  guardrail); `GameRules.IsAllowedArtImage` allows only its CDN and pages. Games without art get it
+  picked once after startup by `GameArtFiller` through `SteamGridDbClient` (official API only, never
+  crawling the website); hand-picked art and `{}` opt-outs always win, and a new SteamGridDB id
+  drops picked art so it's picked again.
+- **Game keys** are 32 random bytes shown to the developer once (`rca_gk_` + base64url). The
+  database keeps only AES-256-GCM ciphertext (`GameKeyVault`), bound to the game and key id, under
+  a master key from configuration (`SdkKeys`, never in the repository); `MasterKeyId` allows
+  rotating it. Never log, return, or store a key in plain text after it's issued. A game has at
+  most two active keys, so a replacement can ship before the old one is retired.
+- The admin area (`Features/Admin/`, `/api/v1/admin/...`) goes through `RequireAdminAsync`, which
+  re-reads the role and enabled state and answers 404 to everyone else. Every write saves its
+  `admin_actions` entry in the same `SaveChanges`; removing a developer and retiring a key need a
+  reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
+  changes, and the public game list and pages show only games whose core set has achievements
+  (`Listed()`).
+- Each Phase 3 change adds only the tables it uses (RULE-005). Until Phase 3 reaches `main`, its
+  schema lives in one migration, `DeveloperPortal`: a later PR removes it, restores the snapshot
+  from `main`, and adds it again with its own changes (see "Database and migrations").
+- Local development and tests seed invented sample games (`SampleGames`, `SampleGames:SeedOnStartup`)
+  into an empty database, never in Production. Their names and text are original.
 
 ## Accounts
 
@@ -105,19 +138,20 @@ are security rules; keep every one when changing the code:
   (`User.CanCollectAchievements`). A platform
   email is used only when the platform marks it verified and no confirmed account has it; an
   unverified one is never stored. Every other email is confirmed through our own link. The SDK
-  unlock endpoints must check `CanCollectAchievements`.
+  session and unlock endpoints check it (`cannot_collect`) before recording anything.
 - **Passwords.** Email sign-in needs a confirmed email and a set `PasswordHash`; a null hash never
   matches anything. A password is set only through the emailed set-password link
   (`forgot-password` → `reset-password`), never directly by a signed-in request, and setting one
   revokes every session. Every sign-in failure returns the same `invalid_credentials` problem and
   must stay indistinguishable from the others (keep `DummyPassword` in place).
 - **Disabled accounts** (`IsEnabled` false) are kept, never deleted automatically, so their email
-  and platform IDs stay reserved. Every new way in (sign-in, session, emailed link, future SDK
+  and platform IDs stay reserved. Every new way in (sign-in, session, emailed link, SDK player
   token) must refuse them. Email sign-in answers with the usual `invalid_credentials`.
 - **`EditedAt`** is set only by the `UserEditStamp` interceptor on saved changes; don't set it by
   hand. `ExecuteUpdate` bypasses it, so account data is changed through tracked entities.
 - **`LastActivityAt`** is the exception: `Sessions` moves it forward with a direct update, so
-  activity never counts as an edit. Future activity (SDK sessions) updates this same column.
+  activity never counts as an edit. SDK session starts, ends, and offline syncs update this same
+  column the same way.
 - **Sessions.** Read the signed-in user only with `Sessions.ResolveAsync` (bearer token from the
   website). Signed-in endpoints return `AccountProblems.NotSignedIn()` without a valid session.
 - **No enumeration.** Register, resend, and forgot-password always answer `202`; links are sent
@@ -210,7 +244,9 @@ are security rules; keep every one when changing the code:
 - `ForwardedHeaders:TrustAllProxies` is only for hosts where the API is reachable solely through
   their proxy.
 - SDK unlocks follow the root guardrail: signed with a per-game secret, server-side integrity
-  checks, idempotent duplicate handling.
+  checks, idempotent duplicate handling. `user_unlocks` is written only with the atomic upsert in
+  `SdkSessionEndpoints.RecordUnlockAsync` (unique `(user_id, achievement_id)`), which inserts a
+  first unlock, upgrades a softcore one to hardcore, and otherwise changes nothing.
 
 ## Packages
 

@@ -3,9 +3,10 @@ using RecompAchievements.Api.Data;
 
 namespace RecompAchievements.Api.Features.Games;
 
-/** Runs once after startup (the catalog is imported before the host starts): every game whose
- *  catalog file has no art, and that has no picked art yet, gets art from IGameArtSource. A failure
- *  only leaves that game with generated art until the next start; it never stops the API.
+/** Runs once after startup: every game without art (none picked yet, none set by an admin, and no
+ *  empty opt-out) gets art from IGameArtSource. A failure, or a game added or given a new SteamGridDB
+ *  id while the API runs, only leaves that game with generated art until the next start; it never
+ *  stops the API.
 **/
 internal sealed partial class GameArtFiller(IServiceScopeFactory scopes, ILogger<GameArtFiller> logger) : BackgroundService
 {

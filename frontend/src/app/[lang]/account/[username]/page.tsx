@@ -6,7 +6,7 @@ import { SavedComments } from "@/components/comments/SavedComments";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import { ProfileBadges, ProfileBadgesSkeleton } from "@/components/profile/ProfileBadges";
 import { ProfileCard, ProfileCardSkeleton } from "@/components/profile/ProfileCard";
-import { ProfileSampleSections, ProfileSampleSectionsSkeleton } from "@/components/profile/ProfileSampleSections";
+import { ProfileSections, ProfileSectionsSkeleton } from "@/components/profile/ProfileSections";
 import { ButtonLink } from "@/components/ui/Button";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { localizePath } from "@/i18n/config";
@@ -120,7 +120,7 @@ async function ProfilePanel({ params, searchParams }: Pick<Props, "params" | "se
         }
       >
         <ProfileBadges player={player} />
-        <ProfileSampleSections username={player.username} />
+        <ProfileSections username={player.username} />
       </ProfileGrid>
       {/** The wall uses the page's full width, like the comments on a game page. **/}
       {wall ? (
@@ -163,7 +163,7 @@ function ProfileSkeleton({ label }: { label: string }) {
     <div role="status" aria-label={label} className="flex flex-col gap-6">
       <ProfileGrid aside={<ProfileCardSkeleton />}>
         <ProfileBadgesSkeleton />
-        <ProfileSampleSectionsSkeleton />
+        <ProfileSectionsSkeleton />
       </ProfileGrid>
       <SkeletonText widths={["w-24"]} className="font-display text-2xl" />
       <SkeletonText widths={["w-2/3"]} />

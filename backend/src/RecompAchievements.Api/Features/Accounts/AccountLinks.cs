@@ -51,6 +51,19 @@ internal sealed partial class AccountLinks(
             ? TrySendAsync(AccountEmails.Build(kind, user.Email, user.Username, user.Locale, detail: reason, until: until), user.Id, cancellationToken)
             : Task.CompletedTask;
 
+    // A set review's outcome for one of the game's developers, linking to the game in the developer portal.
+    public Task SendSetReviewNoticeAsync(User user, AccountEmailKind kind, string slug, string gameTitle, string? note, CancellationToken cancellationToken)
+    {
+        if (!user.CanCollectAchievements)
+        {
+            return Task.CompletedTask;
+        }
+
+        var prefix = user.Locale is "es" or "pt" ? "/" + user.Locale : string.Empty;
+        var link = new Uri(SiteBaseUrl, $"{prefix}/dev/games/{slug}");
+        return TrySendAsync(AccountEmails.Build(kind, user.Email!, user.Username, user.Locale, link, gameTitle, note: note), user.Id, cancellationToken);
+    }
+
     // True when the email was handed to the sender; false when skipped (throttled, capped, no address) or it failed.
     private async Task<bool> IssueAsync(
         User user,

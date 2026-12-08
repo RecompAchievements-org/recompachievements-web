@@ -1,10 +1,14 @@
 using System.Text.Json.Serialization;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Admin;
 using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
+using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Progress;
+using RecompAchievements.Api.Features.Sdk;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Infrastructure;
@@ -34,6 +38,8 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ConnectResponse))]
 [JsonSerializable(typeof(MeResponse))]
 [JsonSerializable(typeof(PublicPlayerResponse))]
+[JsonSerializable(typeof(PlayerProgressResponse))]
+[JsonSerializable(typeof(PlayerGameUnlockResponse[]))]
 [JsonSerializable(typeof(CreateCommentRequest))]
 [JsonSerializable(typeof(CommentResponse))]
 [JsonSerializable(typeof(CommentPageResponse))]
@@ -46,6 +52,10 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ReportPageResponse))]
 [JsonSerializable(typeof(ReportDetailResponse))]
 [JsonSerializable(typeof(ModerationActionPageResponse))]
+[JsonSerializable(typeof(SetReviewQueueResponse))]
+[JsonSerializable(typeof(SetReviewResponse))]
+[JsonSerializable(typeof(ApproveSetRequest))]
+[JsonSerializable(typeof(ReturnSetRequest))]
 [JsonSerializable(typeof(ModerationUserResponse))]
 [JsonSerializable(typeof(ModerationResultResponse))]
 [JsonSerializable(typeof(MediaPurgeRequest))]
@@ -54,6 +64,40 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ForumPostPageResponse))]
 [JsonSerializable(typeof(ForumPostResponse))]
 [JsonSerializable(typeof(ForumPostSourceResponse))]
+[JsonSerializable(typeof(DevGameSummaryResponse[]))]
+[JsonSerializable(typeof(DevGameResponse))]
+[JsonSerializable(typeof(UpdateGameDetailsRequest))]
+[JsonSerializable(typeof(SaveDraftRequest))]
+[JsonSerializable(typeof(AddBuildRequest))]
+[JsonSerializable(typeof(DevBuildResponse))]
+[JsonSerializable(typeof(ReplaceTogglesRequest))]
+[JsonSerializable(typeof(DevToggle[]))]
+[JsonSerializable(typeof(ReplaceModsRequest))]
+[JsonSerializable(typeof(DevMod[]))]
+[JsonSerializable(typeof(IssuedKeyResponse))]
+[JsonSerializable(typeof(AdminGameSummaryResponse[]))]
+[JsonSerializable(typeof(AdminGameResponse))]
+[JsonSerializable(typeof(AdminUserResponse[]))]
+[JsonSerializable(typeof(AdminActionPageResponse))]
+[JsonSerializable(typeof(CreateGameRequest))]
+[JsonSerializable(typeof(UpdateGameRequest))]
+[JsonSerializable(typeof(AddDeveloperRequest))]
+[JsonSerializable(typeof(AdminReasonRequest))]
+[JsonSerializable(typeof(LinkStartRequest))]
+[JsonSerializable(typeof(LinkStartResponse))]
+[JsonSerializable(typeof(LinkPollRequest))]
+[JsonSerializable(typeof(LinkPollResponse))]
+[JsonSerializable(typeof(DeviceLinkResponse))]
+[JsonSerializable(typeof(ConnectedGameResponse[]))]
+[JsonSerializable(typeof(StartSessionRequest))]
+[JsonSerializable(typeof(StartSessionResponse))]
+[JsonSerializable(typeof(UpdateSessionRequest))]
+[JsonSerializable(typeof(SessionStateResponse))]
+[JsonSerializable(typeof(HeartbeatRequest))]
+[JsonSerializable(typeof(UnlockRequest))]
+[JsonSerializable(typeof(UnlockResponse))]
+[JsonSerializable(typeof(OfflineSessionRequest))]
+[JsonSerializable(typeof(OfflineSessionResponse))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
 internal static class Json

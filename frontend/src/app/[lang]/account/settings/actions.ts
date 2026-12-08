@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
 import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { revokeConnectedGame } from "@/lib/api/deviceLinks";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
 import { clearEmailOffer, clearSession, getCurrentAccount, visitor } from "@/lib/auth/session";
 
@@ -100,6 +101,26 @@ export async function disconnectAction(formData: FormData): Promise<void> {
     if (!result.ok) error = errorFrom(result);
   } catch (caught) {
     console.error("Disconnecting a platform failed", caught);
+    error = "unavailable";
+  }
+
+  redirect(error ? `${settings}?error=${error}` : settings);
+}
+
+const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Signs a linked game out on its device. One that's already gone simply disappears from the list.
+export async function revokeGameAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const settings = localizePath(localeFrom(formData), "/account/settings");
+  if (!idPattern.test(id)) redirect(settings);
+
+  let error: AuthError | null = null;
+  try {
+    const result = await revokeConnectedGame(id, await visitor());
+    if (!result.ok && result.status !== 404) error = errorFrom(result);
+  } catch (caught) {
+    console.error("Disconnecting a game failed", caught);
     error = "unavailable";
   }
 

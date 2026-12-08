@@ -10,7 +10,7 @@ RecompAchievements.org is a community achievement-tracking platform (like RetroA
 native executables, not inside emulators, so they integrate through a C/C++ SDK
 (`librecompachievements`, separate repo) that calls this platform's API.
 
-**Launch target: bbport** (Bloodborne, `bbport-pc` in the catalog) is the first recomp the platform
+**Launch target: bbport** (Bloodborne, `bbport-pc` on the platform) is the first recomp the platform
 will support and the SDK's reference integration. Check every SDK, API, and scoring decision
 against it: a C++ project on Windows, Linux, and Steam Deck, licensed GPL-2.0 (the SDK must stay
 usable from it), with online co-op. See README "Launch target".
@@ -20,7 +20,7 @@ This repo contains the public web platform:
 | Path | Purpose | Status |
 |---|---|---|
 | `frontend/` | Next.js 16 App Router site (React, TypeScript, Tailwind CSS v4) | Active; live at recompachievements.org (Vercel, deploys from `main`) |
-| `backend/` | .NET 10 Minimal APIs + EF Core: public `/api/v1/...` and game-client `/api/sdk/v1/...` | Active: health checks, the alpha sign-up, the game directory, accounts, public profiles with walls and photos, and moderation; live, deploys from `main` |
+| `backend/` | .NET 10 Minimal APIs + EF Core: public `/api/v1/...` and game-client `/api/sdk/v1/...` | Active: health checks, the alpha sign-up, the game directory, accounts, public profiles with walls, photos, and achievement progress, moderation, the developer portal and admin area, and the SDK API's signing, device link, sessions, and unlocks; live, deploys from `main` |
 | `docker-compose.yml` | Local PostgreSQL 17 for development | Active |
 | `.github/workflows/ci.yml` | CI on PRs into `develop`/`main` (and manual runs): backend build/tests, frontend lint/build, summarized by the `CI result` check | Active |
 
@@ -30,7 +30,7 @@ Read `README.md` for the full architecture and data model.
 
 - **No copyrighted game content in the repo.** Never add game binaries, ROMs, recompiled
   executables, ripped assets, game logos, or official trophy/achievement icons. Game art (covers,
-  backgrounds, icons) comes **only from SteamGridDB**: curated in the catalog or picked through its
+  backgrounds, icons) comes **only from SteamGridDB**: hand-picked by an admin or picked through its
   official API (never by crawling its website), referenced by link on its CDN (never downloaded or
   committed), shown only to identify the game, and credited
   per image (artist + SteamGridDB page) in the game page's credits. Images are removed within 5
@@ -53,7 +53,10 @@ Read `README.md` for the full architecture and data model.
   thresholds, time windows, quotas, header names, bot-detection or anti-cheat methods, or anomaly
   heuristics. Say only that a feature is protected (e.g. "rate limited", "signed"); the details
   live in code and private notes. Don't weaken existing protections when changing code, and give
-  new endpoints that write data or send email protection comparable to the existing ones.
+  new endpoints that write data or send email protection comparable to the existing ones. The SDK
+  protocol's request signing (`docs/sdk-protocol.md`: algorithm, signed string, and its headers) is
+  protocol, not a defense detail, and is documented in full; how stale or repeated requests are
+  judged, and every limit, stays undocumented. Security never relies on the format being secret.
 - **One unlock per user per achievement.** Enforced by a unique constraint on
   `(user_id, achievement_id)`; code must tolerate duplicate submissions idempotently.
 - **License is AGPL-3.0.** Don't add dependencies with incompatible licenses (e.g. proprietary or
@@ -210,6 +213,8 @@ document the change affects is updated on the same branch, so the docs land with
 - `SECURITY.md`: scope, API surfaces, signing and timestamp rules
 - `docs/achievement-system.md`: sets, hardcore rules, scoring and Elo, medals, titles, integrity,
   data model, and SDK operations
+- `docs/sdk-protocol.md`: SDK endpoints, request and response fields, signing, error codes, and
+  versioning (also report contract changes to the SDK repository)
 - `.env.example` files: every new, renamed, or removed environment variable (except abuse-protection
   tuning settings, which have safe defaults in code and stay undocumented per the "No defense
   details in docs" guardrail)
@@ -424,10 +429,12 @@ fixing a desktop-only layout for phones usually means rebuilding it.
 - **Set** — a group of a game's achievements: one **core set** (the base game) plus **subsets**
   (`dlc`, `mod`, `randomizer`, `challenge`). A **preview** set is shown but accepts no unlocks
   until the recomp integrates the SDK.
-- **Featured** — a catalog flag that puts a game in the homepage slider; "New Release" is shown
+- **Featured** — a flag admins set to put a game in the homepage slider; "New Release" is shown
   when its `releasedAt` is within the last 30 days.
-- **Catalog** — the curated JSON files (`backend/.../Catalog/Games/`) that define games and preview
-  sets until the developer portal exists.
+- **Developer** — an account linked to a game (`game_developers`), not a role: it edits that game
+  in the developer portal (`/dev`). Admins add and remove developers.
+- **Set draft** — a set's next version, edited beside the live set and reviewed before it goes
+  live. Published achievements can't be removed or renamed.
 - **Achievement** — belongs to a set; `api_key_name` (e.g. `BOSS_GASCOIGNE`) is the identifier the
   SDK sends. Has developer-set **points** (1–10) and a fixed **rarity tier** (Common → Legendary).
 - **Hardcore / softcore** — an unlock is hardcore only when its session started online and has had
@@ -450,6 +457,15 @@ fixing a desktop-only layout for phones usually means rebuilding it.
   earn achievements. It ends on its own; the indefinite block is disabling the account.
 - **Profile** — a player's public page at `/account/<username>`; shows only public fields (and a
   moderator or admin role for staff, never a player's role), never an email or sign-in details. **Wall** — the plain-text comments on a profile.
+- **Device link** — how a player connects a game to their account: the game shows a short code,
+  and the player approves it on the website at `/link`. The game then holds a **player token**
+  for that game only (`sdk_tokens`), listed in Settings as a connected game and revocable there.
+- **Game key** — a game's secret signing key (`rca_gk_…`), compiled only into its release builds;
+  every SDK request is signed with it. Keys can be replaced: the old and new keys both work until
+  the old one is retired (`game_keys`). The SDK identifies a game by its permanent `id`, never by
+  its slug.
+- **Party** — the co-op sessions of one run, grouped by a `party_id` the host game generates; each
+  player's unlocks are still judged from their own session.
 - **Unlock** — a user earning an achievement, in softcore and/or hardcore (a softcore unlock can be
   upgraded); records `build_hash` (SHA-256 of the executable).
 - **Session** — one player playing one game, started by the SDK; records the build, toggles, and

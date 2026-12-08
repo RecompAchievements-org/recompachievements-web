@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type MenuIconName = "profile" | "progress" | "messages" | "settings" | "moderation" | "signOut" | "games" | "forum";
+export type MenuIconName = "profile" | "progress" | "messages" | "settings" | "developer" | "moderation" | "admin" | "signOut" | "games" | "forum";
 
 const paths: Record<MenuIconName, ReactNode> = {
   profile: (
@@ -28,10 +28,22 @@ const paths: Record<MenuIconName, ReactNode> = {
       <circle cx="8" cy="14" r="2" />
     </>
   ),
+  developer: (
+    <>
+      <path d="m7 6-4 4 4 4M13 6l4 4-4 4" />
+      <path d="m11 4-2 12" />
+    </>
+  ),
   moderation: (
     <>
       <path d="m10 2.5 6 2v5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8v-5z" />
       <path d="m7.3 10 2 2 3.5-4" />
+    </>
+  ),
+  admin: (
+    <>
+      <circle cx="7" cy="10" r="3.5" />
+      <path d="M10.5 10H17.5M15 10v3M17.5 10v2" />
     </>
   ),
   games: (

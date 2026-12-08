@@ -22,7 +22,9 @@
       "progress": "Progreso de compleción",
       "messages": "Mensajes",
       "settings": "Ajustes",
-      "moderation": "Moderación"
+      "moderation": "Moderación",
+      "developer": "Portal de desarrolladores",
+      "admin": "Administración"
     }
   },
   "localeSwitcher": {
@@ -89,6 +91,9 @@
     "platforms": "Disponible en",
     "sourceCode": "Código fuente",
     "achievementsHeading": "Logros",
+    "yourProgress": "Has desbloqueado {unlocked} de {total} logros.",
+    "unlockedOn": "Desbloqueado el {date}",
+    "hardcore": "Hardcore",
     "previewTitle": "Set en vista previa",
     "previewText": "Un borrador de la comunidad que aún no está activo: estos logros no se pueden conseguir hasta que el recomp integre el SDK de RecompAchievements. Sin afiliación ni respaldo de los desarrolladores del recomp.",
     "kind": {
@@ -200,8 +205,12 @@
         "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
       },
       {
+        "title": "Juegos vinculados",
+        "body": "Si vinculas un juego a tu cuenta, guardamos qué juego es, el nombre del dispositivo que indica el juego (como «Steam Deck»), cuándo lo vinculaste y lo usaste por última vez, y solo un hash seguro del token de acceso del juego. Puedes ver tus juegos vinculados en Ajustes y desconectar cualquiera de ellos. Mientras una vinculación espera tu aprobación, guardamos el juego, el nombre del dispositivo y el código que mostró. Mientras juegas a un juego vinculado, este nos indica lo necesario para valorar tus logros: la versión del juego, la compilación (un hash del ejecutable), la plataforma, qué opciones del juego y mods están activos, qué haces en el juego (como la zona actual), cuándo jugaste y los logros que consigues y cuándo. Lo guardamos con tu cuenta."
+      },
+      {
         "title": "Para qué",
-        "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y, más adelante, registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
+        "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
       },
       {
         "title": "Dónde se guardan",
@@ -213,11 +222,11 @@
       },
       {
         "title": "Durante cuánto tiempo",
-        "body": "Los registros sin confirmar de la lista anterior de la alfa se eliminan automáticamente 7 días después de enviar el enlace. Los confirmados se migran a cuentas de jugador: creamos una cuenta con el correo de tu registro y te enviamos por correo tu nombre de usuario y un enlace para crear tu contraseña. Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso."
+        "body": "Los registros sin confirmar de la lista anterior de la alfa se eliminan automáticamente 7 días después de enviar el enlace. Los confirmados se migran a cuentas de jugador: creamos una cuenta con el correo de tu registro y te enviamos por correo tu nombre de usuario y un enlace para crear tu contraseña. Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso. Las vinculaciones no aprobadas se eliminan cuando caduca su código, y un juego vinculado se elimina cuando lo desconectas o tras un año sin uso."
       },
       {
         "title": "Cookies",
-        "body": "Sin cookies de seguimiento ni de publicidad. Solo cookies funcionales: NEXT_LOCALE recuerda el idioma que elegiste; al iniciar sesión, una cookie mantiene tu sesión; y otras de corta duración (15 minutos) guardan un inicio de sesión con Discord o GitHub mientras está en curso."
+        "body": "Sin cookies de seguimiento ni de publicidad. Solo cookies funcionales: NEXT_LOCALE recuerda el idioma que elegiste; al iniciar sesión, una cookie mantiene tu sesión; y otras de corta duración (15 minutos) guardan un inicio de sesión con Discord o GitHub mientras está en curso, o el código de un juego que estás vinculando mientras inicias sesión."
       },
       {
         "title": "Tus derechos",
@@ -432,6 +441,15 @@
       "disconnectBody": "No podrás iniciar sesión con {platform} hasta que vuelvas a conectarlo.",
       "disconnectConfirm": "Desconectar {platform}",
       "disconnectCancel": "Cancelar",
+      "gamesHeading": "Juegos conectados",
+      "gamesIntro": "Juegos que registran logros en tu cuenta, uno por dispositivo. Al desconectar un juego, se cierra su sesión en ese dispositivo.",
+      "gamesEmpty": "Aún no tienes juegos vinculados. Cuando un juego te muestre un código, introdúcelo en la {link}.",
+      "gamesLinkPage": "página para vincular un juego",
+      "gamesUnavailable": "No pudimos cargar tus juegos conectados. Inténtalo de nuevo en un momento.",
+      "gamesLastUsed": "Último uso: {date}",
+      "disconnectGameTitle": "¿Desconectar {game}?",
+      "disconnectGameBody": "{game} en {device} dejará de registrar logros hasta que lo vuelvas a vincular.",
+      "disconnectGameConfirm": "Desconectar juego",
       "signOut": "Cerrar sesión",
       "signingOut": "Cerrando sesión…"
     },
@@ -486,6 +504,41 @@
       "needsEmail": "Añade y confirma un correo para subir una foto."
     }
   },
+  "link": {
+    "metaTitle": "Vincular un juego",
+    "title": "Vincular un juego",
+    "intro": "Conecta un juego de tu ordenador o Steam Deck a tu cuenta para que registre tus logros.",
+    "signInBody": "Inicia sesión para vincular un juego a tu cuenta. Después volverás aquí.",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear una cuenta",
+    "codeLabel": "Código que muestra el juego",
+    "codeHint": "8 letras, como BDFH-KLMN. En mayúsculas o minúsculas, con o sin guion.",
+    "codeSubmit": "Continuar",
+    "confirmHeading": "¿Vincular este juego?",
+    "gameLabel": "Juego",
+    "deviceLabel": "Dispositivo",
+    "expiresLabel": "El código caduca",
+    "expiresIn": {
+      "one": "En {count} minuto",
+      "other": "En {count} minutos"
+    },
+    "confirmBody": "Aprueba solo un código que hayas iniciado desde tu propio juego. El juego registrará logros en la cuenta {username}.",
+    "approve": "Vincular juego",
+    "deny": "Rechazar",
+    "working": "Enviando…",
+    "approvedTitle": "Juego vinculado",
+    "approvedBody": "Vuelve al juego: terminará de vincularse en unos segundos. Puedes desconectarlo cuando quieras en {settings}.",
+    "settingsLink": "Ajustes",
+    "deniedTitle": "Vinculación rechazada",
+    "deniedBody": "El juego no se vinculará. Si no lo iniciaste tú, no tienes que hacer nada más.",
+    "errors": {
+      "link_invalid": "Ningún juego espera este código. Revísalo o vuelve a iniciar la vinculación en el juego.",
+      "link_expired": "Este código caducó. Vuelve a iniciar la vinculación en el juego para obtener uno nuevo.",
+      "not_signed_in": "Tu sesión terminó. Vuelve a iniciar sesión para continuar.",
+      "rateLimited": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "unavailable": "No pudimos conectar con la plataforma. Inténtalo de nuevo en un momento."
+    }
+  },
   "progress": {
     "metaTitle": "Progreso de compleción",
     "title": "Progreso de compleción de {username}",
@@ -493,11 +546,11 @@
     "unavailable": "No pudimos cargar este progreso. Inténtalo de nuevo en unos minutos.",
     "photoAlt": "Foto de perfil predeterminada",
     "sampleTitle": "Datos de ejemplo",
-    "sampleText": "Esta página es una vista previa. Estos números son ejemplos, no el progreso real de esta persona. El progreso real aparecerá cuando los recomps puedan desbloquear logros.",
     "averageCompletion": "Compleción media",
     "achievementsUnlocked": "Logros desbloqueados",
     "pointsEarned": "Puntos obtenidos",
     "gamesHeading": "Juegos",
+    "noGames": "Aún no hay juegos jugados.",
     "gameLine": "{unlocked} de {total} logros · {points}"
   },
   "profile": {
@@ -506,7 +559,7 @@
     "unavailable": "No pudimos cargar este perfil. Inténtalo de nuevo en unos minutos.",
     "progressLink": "Progreso de compleción",
     "settingsLink": "Ajustes de la cuenta",
-    "sampleText": "Las insignias, medallas, subsets, logros, la compleción y el último juego de esta página son ejemplos, no el progreso real de esta persona. Los datos reales aparecerán cuando los recomps puedan desbloquear logros.",
+    "sampleText": "Las insignias, medallas y subsets de esta página son ejemplos, no el progreso real de esta persona. Los reales llegarán con las puntuaciones.",
     "sectionsUnavailable": "No pudimos cargar esta sección. Inténtalo de nuevo en unos minutos.",
     "medalsHeading": "Medallas obtenidas",
     "medalTiers": {
@@ -743,6 +796,67 @@
           "submit": "Aplicar retención legal"
         }
       }
+    },
+    "sets": {
+      "tab": "Revisión de conjuntos",
+      "title": "Revisión de conjuntos",
+      "intro": "Los conjuntos de logros nuevos, y cada cambio en un conjunto, solo se publican cuando un moderador los aprueba. No puedes revisar un juego que desarrollas ni un borrador que editaste.",
+      "pending": "Pendientes de revisión",
+      "none": "No hay conjuntos pendientes de revisión.",
+      "recent": "Decisiones recientes",
+      "noRecent": "Aún no hay decisiones.",
+      "review": "Revisar",
+      "notYours": "Lo revisa otra persona",
+      "counts": "Publicados: {live} · Borrador: {draft}",
+      "submitted": "Enviado por {username} el {date}",
+      "submittedUnknown": "Enviado el {date}",
+      "revision": "Revisión {revision}",
+      "setStatus": {
+        "preview": "Vista previa",
+        "published": "Publicado"
+      },
+      "decisions": {
+        "approved": "Aprobado",
+        "returned": "Devuelto"
+      },
+      "allSets": "Todas las revisiones",
+      "originalGame": "Juego original: {game}",
+      "developers": "Desarrolladores",
+      "platformTeam": "Sin desarrolladores: el equipo de RecompAchievements gestiona este juego.",
+      "draftHeading": "Borrador",
+      "draftIntro": "Cada logro se compara con el conjunto publicado por su nombre de API. Comprueba que el texto sea original: nunca nombres ni descripciones oficiales de trofeos o logros.",
+      "noDraft": "Este conjunto no tiene un borrador pendiente de revisión.",
+      "returnedDraft": "Este borrador se devolvió a sus desarrolladores.",
+      "changes": {
+        "added": "Nuevo",
+        "changed": "Cambiado",
+        "unchanged": "Sin cambios",
+        "removed": "Eliminado"
+      },
+      "before": "Antes",
+      "step": "Paso {step}",
+      "history": "Decisiones sobre este conjunto",
+      "approve": "Aprobar",
+      "approveTitle": "¿Aprobar este borrador?",
+      "approveBody": "El borrador pasa a ser el conjunto publicado y se envía un correo a sus desarrolladores.",
+      "approveNote": "Nota (opcional, queda en el registro)",
+      "return": "Devolver",
+      "returnTitle": "¿Devolver este borrador?",
+      "returnBody": "Los desarrolladores reciben tu nota por correo y pueden cambiar el borrador y volver a enviarlo. El conjunto publicado no cambia.",
+      "returnNote": "Nota para los desarrolladores",
+      "cancel": "Cancelar",
+      "decided": "Listo. La decisión queda registrada.",
+      "cannotReview": "No puedes revisar este conjunto porque desarrollas este juego o editaste el borrador. Lo revisará otro moderador.",
+      "errors": {
+        "invalid": "Revisa la nota e inténtalo de nuevo.",
+        "review_forbidden": "No puedes revisar un conjunto que desarrollas o editaste.",
+        "not_in_review": "Este borrador ya no está pendiente de revisión.",
+        "draft_invalid": "El borrador incumple las reglas del conjunto. Devuélvelo con una nota.",
+        "published_achievement_removed": "El borrador elimina logros publicados. Devuélvelo con una nota.",
+        "not_found": "Este juego ya no existe.",
+        "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
+        "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
+      }
     }
   },
   "rules": {
@@ -848,5 +962,308 @@
     "recent": "Publicaciones recientes",
     "noPinned": "No hay publicaciones fijadas.",
     "pinnedBadge": "Fijada"
+  },
+  "dev": {
+    "metaTitle": "Portal de desarrolladores",
+    "title": "Portal de desarrolladores",
+    "intro": "Gestiona los recomps que desarrollas: detalles, set de logros, builds verificadas, opciones, mods y claves del juego.",
+    "loading": "Cargando el portal de desarrolladores…",
+    "unavailable": "No pudimos cargar esto ahora. Vuelve a intentarlo en unos minutos.",
+    "noGames": "Aún no desarrollas ningún juego en RecompAchievements. El equipo de RecompAchievements da el acceso de desarrollador: escribe a {email} con el repositorio de tu recomp.",
+    "manage": "Gestionar",
+    "allGames": "Todos tus juegos",
+    "viewPublic": "Ver página pública",
+    "developersLabel": "Desarrolladores",
+    "platformTeam": "Lo gestiona el equipo de RecompAchievements hasta que se asigne un desarrollador.",
+    "sections": "Secciones",
+    "keyActive": "Clave activa",
+    "noKey": "Sin clave",
+    "setStatus": {
+      "preview": "Vista previa",
+      "published": "Publicado"
+    },
+    "draftStatus": {
+      "editing": "Borrador",
+      "in_review": "En revisión",
+      "returned": "Cambios solicitados"
+    },
+    "saved": "Guardado.",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "fieldError": "Revisa este campo.",
+    "errors": {
+      "invalid": "Algunos campos necesitan cambios. Están marcados abajo.",
+      "draft_in_review": "El borrador está en revisión, así que no puede cambiar hasta que termine.",
+      "published_achievement_removed": "Los logros publicados no se pueden quitar ni renombrar: puede que algunos jugadores ya los hayan conseguido.",
+      "no_draft": "No hay ningún borrador que enviar.",
+      "build_exists": "Esta build ya está registrada.",
+      "too_many_keys": "Un juego puede tener dos claves activas. Retira una antes de emitir otra.",
+      "keys_unavailable": "Ahora no se pueden emitir claves del juego. Vuelve a intentarlo más tarde.",
+      "not_found": "Este juego ya no está disponible para ti.",
+      "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
+      "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
+    },
+    "languages": {
+      "en": "Inglés",
+      "es": "Español",
+      "pt": "Portugués (Brasil)"
+    },
+    "details": {
+      "heading": "Detalles",
+      "intro": "Lo que los jugadores ven en la página del juego. El equipo de RecompAchievements gestiona el título, la dirección, el juego original y el arte.",
+      "summary": "Resumen",
+      "summaryHint": "Hasta 300 caracteres. El inglés es obligatorio; el español y el portugués son opcionales.",
+      "platforms": "Plataformas",
+      "repoUrl": "URL del repositorio",
+      "repoUrlHint": "Una dirección https://.",
+      "license": "Licencia",
+      "licenseHint": "Un identificador SPDX, como MIT o GPL-2.0-only.",
+      "latestVersion": "Última versión",
+      "releasedAt": "Fecha de lanzamiento",
+      "steamGridDbId": "ID del juego en SteamGridDB",
+      "steamGridDbIdHint": "El número de la dirección del juego en SteamGridDB. Al cambiarlo, el arte del juego se vuelve a elegir.",
+      "save": "Guardar detalles"
+    },
+    "set": {
+      "heading": "Set de logros",
+      "intro": "Edita un borrador junto al set publicado. Los jugadores siguen viendo el set actual hasta que un moderador apruebe el borrador.",
+      "live": "Set actual",
+      "revision": "Revisión {revision}",
+      "draft": "Borrador",
+      "noDraft": "Aún no hay borrador. Empieza uno a partir del set actual de abajo.",
+      "inReview": "Enviado a revisión el {date}. Podrás editarlo de nuevo cuando termine la revisión.",
+      "returned": "Un moderador pidió cambios:",
+      "rules": "Cada set necesita al menos una condición de victoria, nombres únicos, de 1 a 10 puntos por logro y como máximo un 10 % de logros legendarios, un 20 % de épicos y un 30 % de raros.",
+      "publishedLocked": "Los logros publicados se pueden editar, pero no quitar ni renombrar.",
+      "summary": "Logros: {count} · Puntos: {points}",
+      "achievement": "Logro {number}",
+      "apiKeyName": "Nombre de API",
+      "apiKeyNameHint": "En MAYÚSCULAS_CON_GUIONES_BAJOS, lo envía el SDK. No puede cambiar una vez publicado.",
+      "title": "Título",
+      "description": "Descripción",
+      "translations": "Traducciones",
+      "points": "Puntos",
+      "rarity": "Rareza",
+      "kind": "Tipo",
+      "kinds": {
+        "progression": "Progresión",
+        "win_condition": "Condición de victoria",
+        "standard": "Estándar"
+      },
+      "progressionStep": "Paso de progresión",
+      "progressionStepHint": "Opcional. El orden de los logros de progresión.",
+      "published": "Publicado",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "remove": "Quitar",
+      "add": "Añadir logro",
+      "setError": "El set incumple una regla. Revisa las reglas de arriba.",
+      "save": "Guardar borrador",
+      "submit": "Enviar a revisión",
+      "submitting": "Enviando…",
+      "discard": "Descartar borrador",
+      "discardTitle": "¿Descartar el borrador?",
+      "discardBody": "Se pierden todos los cambios del borrador. El set actual se queda como está.",
+      "saveFirst": "Guarda tus cambios antes de enviar el borrador a revisión."
+    },
+    "builds": {
+      "heading": "Builds verificadas",
+      "intro": "Builds oficiales, identificadas por el SHA-256 de su ejecutable. Solo las sesiones iniciadas desde una build verificada pueden conseguir logros en hardcore.",
+      "none": "Aún no hay builds.",
+      "platform": "Plataforma",
+      "arch": "Arquitectura",
+      "sha256": "SHA-256",
+      "sha256Hint": "64 caracteres hexadecimales, el hash del ejecutable del juego.",
+      "label": "Etiqueta",
+      "labelHint": "Una versión o un nombre, como 1.2.0.",
+      "add": "Añadir build",
+      "added": "Añadida el {date}",
+      "retired": "Retirada",
+      "retire": "Retirar",
+      "retireTitle": "¿Retirar esta build?",
+      "retireBody": "Las nuevas sesiones de esta build dejan de contar como verificadas. Los logros ya conseguidos conservan su estado."
+    },
+    "toggles": {
+      "heading": "Opciones",
+      "intro": "Ajustes que el juego comunica al SDK. Una opción de asistencia activada hace que la sesión sea softcore; las permitidas no.",
+      "none": "No hay opciones.",
+      "key": "Clave",
+      "keyHint": "Minúsculas, dígitos y guiones bajos, tal como la envía el juego.",
+      "classification": "Clasificación",
+      "classifications": {
+        "assist": "Asistencia",
+        "allowed": "Permitida"
+      },
+      "add": "Añadir opción",
+      "remove": "Quitar",
+      "save": "Guardar opciones"
+    },
+    "mods": {
+      "heading": "Mods permitidos",
+      "intro": "Mods que mantienen una sesión en hardcore, como los cosméticos o de calidad de vida. Cualquier otro mod hace que la sesión sea softcore.",
+      "none": "No hay mods permitidos.",
+      "modId": "ID del mod",
+      "version": "Versión",
+      "add": "Añadir mod",
+      "remove": "Quitar",
+      "save": "Guardar mods"
+    },
+    "keys": {
+      "heading": "Claves del juego",
+      "intro": "El SDK firma cada petición con la clave del juego. Inclúyela solo en las builds de lanzamiento y nunca la subas al repositorio; las builds de desarrollo usan una clave de desarrollo.",
+      "gameId": "ID del juego",
+      "gameIdHint": "Pásalo al SDK como rca_config.game_id. Nunca cambia y no es secreto.",
+      "none": "Aún no hay claves.",
+      "issue": "Emitir clave",
+      "issuing": "Emitiendo…",
+      "issueTitle": "¿Emitir una nueva clave del juego?",
+      "issueBody": "La clave se muestra una sola vez. Un juego puede tener dos claves activas, así que puedes publicar una clave nueva antes de retirar la anterior.",
+      "newKey": "Tu nueva clave del juego",
+      "newKeyWarning": "Cópiala ahora y guárdala en un lugar seguro: no se volverá a mostrar.",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "keyId": "ID de clave {keyId}",
+      "created": "Creada el {date}",
+      "active": "Activa",
+      "retired": "Retirada el {date}",
+      "retire": "Retirar",
+      "retireTitle": "¿Retirar esta clave?",
+      "retireBody": "Las builds que la usan dejan de poder enviar logros. Publica antes una build con una clave nueva."
+    }
+  },
+  "admin": {
+    "metaTitle": "Administración",
+    "title": "Administración",
+    "intro": "Añade juegos, decide quién los desarrolla y actúa sobre las claves de cualquier juego. Cada cambio queda en el registro de administración.",
+    "loading": "Cargando la administración…",
+    "unavailable": "No pudimos cargar esto ahora. Vuelve a intentarlo en unos minutos.",
+    "nav": {
+      "label": "Secciones de administración",
+      "games": "Juegos",
+      "log": "Registro de administración"
+    },
+    "games": {
+      "heading": "Juegos",
+      "none": "Aún no hay juegos.",
+      "developers": "Desarrolladores",
+      "noDevelopers": "Sin desarrolladores",
+      "featured": "Destacado",
+      "hidden": "Oculto hasta que su conjunto tenga logros",
+      "order": "Orden {order}",
+      "manage": "Gestionar"
+    },
+    "setStatus": {
+      "preview": "Vista previa",
+      "draft": "Borrador",
+      "in_review": "En revisión",
+      "published": "Publicado"
+    },
+    "create": {
+      "heading": "Añadir un juego",
+      "intro": "El juego empieza con un conjunto de logros vacío y no aparece en el sitio público hasta que su conjunto tenga logros. Asigna sus desarrolladores después.",
+      "slug": "Slug",
+      "slugHint": "De 3 a 64 letras minúsculas, dígitos y guiones sueltos, como “my-game-pc”. Está en cada enlace al juego y no puede cambiar después.",
+      "title": "Título",
+      "originalPlatform": "Consola original",
+      "originalGame": "Juego original",
+      "platforms": "Plataformas",
+      "summary": "Resumen",
+      "summaryHint": "Hasta 300 caracteres. El inglés es obligatorio.",
+      "submit": "Añadir juego",
+      "submitting": "Añadiendo…"
+    },
+    "game": {
+      "allGames": "Todos los juegos",
+      "viewPublic": "Ver página pública",
+      "openPortal": "Abrir en el portal de desarrolladores",
+      "sections": "Secciones",
+      "hiddenNote": "Este juego aún no está en el sitio público: su conjunto de logros no tiene logros."
+    },
+    "identity": {
+      "heading": "Juego",
+      "intro": "Campos que solo cambian los administradores: el nombre del juego y su original, su lugar en el sitio y su arte.",
+      "title": "Título",
+      "originalPlatform": "Consola original",
+      "originalGame": "Juego original",
+      "featured": "Destacado en la página de inicio",
+      "displayOrder": "Orden de presentación",
+      "displayOrderHint": "Los números más bajos van primero, de 0 a 10000.",
+      "art": "Arte",
+      "artModes": {
+        "auto": "Automático: elegido de SteamGridDB",
+        "none": "Ninguno: mostrar el marcador de posición",
+        "custom": "Personalizado: las imágenes de abajo"
+      },
+      "images": {
+        "cover": "Portada",
+        "hero": "Cabecera",
+        "icon": "Icono"
+      },
+      "imagesHint": "Cada imagen es un enlace en cdn2.steamgriddb.com, su página en www.steamgriddb.com y su artista. Deja una imagen vacía para omitirla.",
+      "imageUrl": "Enlace de la imagen",
+      "sourceUrl": "Página en SteamGridDB",
+      "author": "Artista",
+      "save": "Guardar juego"
+    },
+    "developers": {
+      "heading": "Desarrolladores",
+      "intro": "Los desarrolladores gestionan el juego en el portal de desarrolladores: sus datos, su conjunto de logros, sus compilaciones y sus claves.",
+      "none": "Aún no hay desarrolladores. El equipo de RecompAchievements gestiona el juego hasta que se añada uno.",
+      "added": "Añadido el {date}",
+      "addedBy": "Añadido el {date} por {username}",
+      "username": "Nombre de usuario",
+      "usernameHint": "Escribe al menos dos caracteres para buscar cuentas.",
+      "add": "Añadir desarrollador",
+      "adding": "Añadiendo…",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar a este desarrollador?",
+      "removeBody": "{username} perderá el acceso a este juego en el portal de desarrolladores. Sus cambios anteriores se mantienen.",
+      "reason": "Motivo (queda en el registro de administración)"
+    },
+    "keys": {
+      "heading": "Claves del juego",
+      "intro": "Los desarrolladores emiten claves en el portal de desarrolladores. Aquí puedes retirar cualquier clave al instante, por ejemplo tras una filtración.",
+      "none": "Este juego no tiene claves.",
+      "keyId": "Clave {keyId}",
+      "active": "Activa",
+      "retired": "Retirada el {date}",
+      "created": "Emitida el {date}",
+      "createdBy": "Emitida el {date} por {username}",
+      "retiredBy": "Retirada por {username}",
+      "retire": "Retirar clave",
+      "retireTitle": "¿Retirar esta clave ahora?",
+      "retireBody": "Las compilaciones firmadas con esta clave dejan de funcionar con RecompAchievements de inmediato. No se puede deshacer.",
+      "reason": "Motivo (queda en el registro de administración)"
+    },
+    "log": {
+      "heading": "Registro de administración",
+      "recent": "Cambios recientes",
+      "intro": "Cada cambio hecho en la administración, del más reciente al más antiguo.",
+      "empty": "Aún no hay cambios.",
+      "older": "Cambios anteriores",
+      "unknownAdmin": "Una cuenta eliminada",
+      "reason": "Motivo",
+      "actions": {
+        "create_game": "añadió el juego",
+        "update_game": "editó el juego",
+        "add_developer": "añadió a un desarrollador",
+        "remove_developer": "quitó a un desarrollador",
+        "retire_key": "retiró una clave"
+      }
+    },
+    "errors": {
+      "invalid": "Algunos campos necesitan cambios. Están marcados abajo.",
+      "slug_taken": "Otro juego ya usa este slug.",
+      "user_not_found": "No hay ninguna cuenta activa con este nombre de usuario.",
+      "already_developer": "Esta cuenta ya desarrolla este juego.",
+      "key_retired": "Esta clave ya estaba retirada.",
+      "not_found": "Este juego o esta cuenta ya no existe.",
+      "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
+      "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
+    },
+    "saved": "Guardado.",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "fieldError": "Revisa este campo."
   }
 }

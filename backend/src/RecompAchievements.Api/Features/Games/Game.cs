@@ -33,6 +33,7 @@ public sealed class AchievementSet
     public Guid GameId { get; init; }
     public string Kind { get; init; } = AchievementSetKind.Core;
     public required string Status { get; set; }
+    public int Revision { get; set; }
     public List<Achievement> Achievements { get; init; } = [];
 }
 
@@ -66,7 +67,7 @@ public sealed record LocalizedText(string En, string? Es = null, string? Pt = nu
 /** A game's art from SteamGridDB: a 2:3 cover, a wide hero background, and a square icon, each
  *  optional. Images are referenced on SteamGridDB's CDN, never copied into this repository, and
  *  every one is credited on the game page. Game logos are never used. AutoPicked marks art the API
- *  chose (GameArtFiller); art from the catalog is curated, and an empty catalog object opts out.
+ *  chose (GameArtFiller); other art was hand-picked by an admin, and an empty object opts out.
 **/
 public sealed record GameArt
 {
@@ -89,10 +90,13 @@ internal static class AchievementSetKind
     public const string Core = "core";
 }
 
-// A preview set is shown on the site but not active: no unlocks are accepted for it yet.
+/** A preview set is shown on the site but not active: no unlocks are accepted for it yet. A
+ *  published set passed review and accepts unlocks; its Revision counts the approved versions.
+**/
 internal static class AchievementSetStatus
 {
     public const string Preview = "preview";
+    public const string Published = "published";
 }
 
 internal static class GameVocabulary

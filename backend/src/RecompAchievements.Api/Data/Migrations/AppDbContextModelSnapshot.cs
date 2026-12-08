@@ -234,6 +234,54 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Admin.AdminAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("AdminId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("detail");
+
+                    b.Property<Guid?>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_admin_actions");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_admin_actions_game_id");
+
+                    b.ToTable("admin_actions", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.AlphaSignups.AlphaSignup", b =>
                 {
                     b.Property<Guid>("Id")
@@ -644,6 +692,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("kind");
 
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -949,6 +1001,699 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("moderation_reports", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.SetReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AchievementCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("achievement_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("decision");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid>("SetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_id");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("SubmittedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_set_reviews");
+
+                    b.HasIndex("SetId")
+                        .HasDatabaseName("ix_set_reviews_set_id");
+
+                    b.ToTable("set_reviews", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>
+                {
+                    b.Property<Guid>("SetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_id");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("review_note");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Achievements", "RecompAchievements.Api.Features.Portal.AchievementSetDraft.Achievements#DraftAchievement", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("ApiKeyName")
+                                .IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired();
+
+                            b1.Property<int>("Points");
+
+                            b1.Property<int?>("ProgressionStep");
+
+                            b1.Property<string>("RarityTier")
+                                .IsRequired();
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Description", "RecompAchievements.Api.Features.Portal.AchievementSetDraft.Achievements#DraftAchievement.Description#LocalizedText", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("En")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Es");
+
+                                    b2.Property<string>("Pt");
+                                });
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Title", "RecompAchievements.Api.Features.Portal.AchievementSetDraft.Achievements#DraftAchievement.Title#LocalizedText", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("En")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Es");
+
+                                    b2.Property<string>("Pt");
+                                });
+
+                            b1
+                                .ToJson("achievements")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("SetId")
+                        .HasName("pk_achievement_set_drafts");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_achievement_set_drafts_status");
+
+                    b.ToTable("achievement_set_drafts", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AllowedMod", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("ModId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("mod_id");
+
+                    b.Property<string>("Version")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("version");
+
+                    b.HasKey("GameId", "ModId", "Version")
+                        .HasName("pk_mod_allowlist");
+
+                    b.ToTable("mod_allowlist", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameBuild", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Arch")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("arch");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("platform");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.HasKey("Id")
+                        .HasName("pk_game_builds");
+
+                    b.HasIndex("GameId", "Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ix_game_builds_game_id_sha256");
+
+                    b.ToTable("game_builds", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameDeveloper", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid?>("AddedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_id");
+
+                    b.HasKey("GameId", "UserId")
+                        .HasName("pk_game_developers");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_game_developers_user_id");
+
+                    b.ToTable("game_developers", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("KeyId")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character(16)")
+                        .HasColumnName("key_id")
+                        .IsFixedLength();
+
+                    b.Property<string>("MasterKeyId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("master_key_id");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<Guid?>("RetiredById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retired_by_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_game_keys");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_game_keys_game_id");
+
+                    b.HasIndex("KeyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_game_keys_key_id");
+
+                    b.ToTable("game_keys", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameToggle", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("classification");
+
+                    b.HasKey("GameId", "Key")
+                        .HasName("pk_game_toggles");
+
+                    b.ToTable("game_toggles", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.GameSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Arch")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("arch");
+
+                    b.Property<string>("BuildHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("build_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("DowngradedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("downgraded_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<Guid?>("GameKeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_key_id");
+
+                    b.Property<string>("GameVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("game_version");
+
+                    b.Property<DateTimeOffset>("LastHeartbeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_heartbeat_at");
+
+                    b.Property<bool>("Offline")
+                        .HasColumnType("boolean")
+                        .HasColumnName("offline");
+
+                    b.Property<Guid?>("PartyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("party_id");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("platform");
+
+                    b.Property<string>("PresenceKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("presence_key");
+
+                    b.Property<Guid?>("SdkTokenId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sdk_token_id");
+
+                    b.PrimitiveCollection<string[]>("SoftcoreReasons")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("softcore_reasons");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Mods", "RecompAchievements.Api.Features.Sdk.GameSession.Mods#SessionMod", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Id")
+                                .IsRequired();
+
+                            b1.Property<string>("Version")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("mods")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "PresenceValues", "RecompAchievements.Api.Features.Sdk.GameSession.PresenceValues#PresenceValue", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("Value")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("presence_values")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Toggles", "RecompAchievements.Api.Features.Sdk.GameSession.Toggles#SessionToggle", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Enabled");
+
+                            b1.Property<string>("Key")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("toggles")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_game_sessions");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_game_sessions_game_id");
+
+                    b.HasIndex("GameKeyId")
+                        .HasDatabaseName("ix_game_sessions_game_key_id");
+
+                    b.HasIndex("LastHeartbeatAt")
+                        .HasDatabaseName("ix_game_sessions_last_heartbeat_at")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("PartyId")
+                        .HasDatabaseName("ix_game_sessions_party_id")
+                        .HasFilter("party_id IS NOT NULL");
+
+                    b.HasIndex("SdkTokenId")
+                        .HasDatabaseName("ix_game_sessions_sdk_token_id");
+
+                    b.HasIndex("UserId", "GameId")
+                        .HasDatabaseName("ix_game_sessions_user_id_game_id");
+
+                    b.ToTable("game_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkLinkRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("DeviceCodeHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("device_code_hash");
+
+                    b.Property<string>("DeviceName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("device_name");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<Guid>("GameKeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_key_id");
+
+                    b.Property<int>("IntervalSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_seconds");
+
+                    b.Property<DateTimeOffset?>("LastPolledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_polled_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("UserCode")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character(8)")
+                        .HasColumnName("user_code")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sdk_link_requests");
+
+                    b.HasIndex("DeviceCodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sdk_link_requests_device_code_hash");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_sdk_link_requests_expires_at");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_sdk_link_requests_game_id");
+
+                    b.HasIndex("GameKeyId")
+                        .HasDatabaseName("ix_sdk_link_requests_game_key_id");
+
+                    b.HasIndex("UserCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sdk_link_requests_user_code");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_sdk_link_requests_user_id");
+
+                    b.ToTable("sdk_link_requests", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkRequestNonce", b =>
+                {
+                    b.Property<Guid>("GameKeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_key_id");
+
+                    b.Property<byte[]>("Nonce")
+                        .HasMaxLength(16)
+                        .HasColumnType("bytea")
+                        .HasColumnName("nonce");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.HasKey("GameKeyId", "Nonce")
+                        .HasName("pk_sdk_request_nonces");
+
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("ix_sdk_request_nonces_received_at");
+
+                    b.ToTable("sdk_request_nonces", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("device_name");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<DateTimeOffset>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sdk_tokens");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_sdk_tokens_game_id");
+
+                    b.HasIndex("LastUsedAt")
+                        .HasDatabaseName("ix_sdk_tokens_last_used_at");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sdk_tokens_token_hash");
+
+                    b.HasIndex("UserId", "GameId")
+                        .HasDatabaseName("ix_sdk_tokens_user_id_game_id");
+
+                    b.ToTable("sdk_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.UserUnlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AchievementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<string>("BuildHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("build_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("HardcoreUnlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hardcore_unlocked_at");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("SoftcoreUnlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("softcore_unlocked_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_unlocks");
+
+                    b.HasIndex("AchievementId")
+                        .HasDatabaseName("ix_user_unlocks_achievement_id");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_user_unlocks_session_id");
+
+                    b.HasIndex("UserId", "AchievementId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_unlocks_user_id_achievement_id");
+
+                    b.ToTable("user_unlocks", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Accounts.UserSession", b =>
                 {
                     b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
@@ -1034,6 +1779,175 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_achievement_sets_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.AchievementSet", null)
+                        .WithOne()
+                        .HasForeignKey("RecompAchievements.Api.Features.Portal.AchievementSetDraft", "SetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_achievement_set_drafts_achievement_sets_set_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AllowedMod", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mod_allowlist_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameBuild", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_builds_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameDeveloper", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_developers_games_game_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_developers_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameKey", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_keys_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameToggle", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_toggles_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.GameSession", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_sessions_games_game_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Portal.GameKey", null)
+                        .WithMany()
+                        .HasForeignKey("GameKeyId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_game_sessions_game_keys_game_key_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Sdk.SdkToken", null)
+                        .WithMany()
+                        .HasForeignKey("SdkTokenId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_game_sessions_sdk_tokens_sdk_token_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_sessions_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkLinkRequest", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sdk_link_requests_games_game_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Portal.GameKey", null)
+                        .WithMany()
+                        .HasForeignKey("GameKeyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sdk_link_requests_game_keys_game_key_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_sdk_link_requests_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkRequestNonce", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Portal.GameKey", null)
+                        .WithMany()
+                        .HasForeignKey("GameKeyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sdk_request_nonces_game_keys_game_key_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.SdkToken", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sdk_tokens_games_game_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sdk_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Sdk.UserUnlock", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Achievement", null)
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_unlocks_achievements_achievement_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Sdk.GameSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_unlocks_game_sessions_session_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_unlocks_users_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Games.AchievementSet", b =>

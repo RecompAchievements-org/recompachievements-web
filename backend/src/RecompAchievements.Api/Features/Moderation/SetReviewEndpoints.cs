@@ -1,0 +1,281 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Portal;
+
+namespace RecompAchievements.Api.Features.Moderation;
+
+/** Review of achievement set drafts, behind the same staff filter as the rest of moderation. Nobody
+ *  reviews a game they develop, or a draft they edited last. A decision locks the draft row, so two
+ *  reviewers can't act on the same draft; it commits with its set_reviews entry, and the game's
+ *  developers are emailed after the commit.
+**/
+internal static partial class ModerationEndpoints
+{
+    private const int RecentReviewCount = 10;
+    private const int HistoryCount = 20;
+
+    private static void MapSetReviewEndpoints(RouteGroupBuilder staff, RouteGroupBuilder writes)
+    {
+        staff.MapGet("/set-reviews", ListSetReviewsAsync).WithSummary("Set drafts waiting for review, and recent decisions");
+        staff.MapGet("/set-reviews/{slug}", GetSetReviewAsync).WithSummary("A game's live set beside its draft");
+        writes.MapPost("/set-reviews/{slug}/approve", ApproveSetAsync).WithSummary("Make the draft the live set");
+        writes.MapPost("/set-reviews/{slug}/return", ReturnSetAsync).WithSummary("Send the draft back with a note");
+    }
+
+    private static async Task<Ok<SetReviewQueueResponse>> ListSetReviewsAsync(HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var staffId = Staff(context).Id;
+        var developed = await DevelopedGamesAsync(db, staffId, cancellationToken);
+        var pending = await (
+            from draft in db.AchievementSetDrafts
+            where draft.Status == DraftStatuses.InReview
+            join set in db.AchievementSets on draft.SetId equals set.Id
+            join game in db.Games on set.GameId equals game.Id
+            orderby draft.SubmittedAt
+            select new
+            {
+                GameId = game.Id,
+                game.Slug,
+                game.Title,
+                set.Status,
+                set.Revision,
+                LiveCount = set.Achievements.Count,
+                draft.Achievements,
+                draft.UpdatedById,
+                draft.SubmittedAt,
+                SubmittedBy = db.Users.Where(u => u.Id == draft.UpdatedById).Select(u => u.Username).FirstOrDefault(),
+            }).ToListAsync(cancellationToken);
+        var recent = await ReviewEntries(db, db.SetReviews.OrderByDescending(r => r.Id).Take(RecentReviewCount)).ToArrayAsync(cancellationToken);
+
+        return TypedResults.Ok(new SetReviewQueueResponse(
+            [.. pending.Select(p => new SetReviewQueueItem(
+                p.Slug,
+                p.Title,
+                p.Status,
+                p.Revision,
+                p.LiveCount,
+                p.Achievements.Count,
+                p.SubmittedBy,
+                p.SubmittedAt ?? default,
+                !developed.Contains(p.GameId) && p.UpdatedById != staffId))],
+            recent));
+    }
+
+    private static async Task<Results<Ok<SetReviewResponse>, NotFound>> GetSetReviewAsync(
+        string slug, HttpContext context, AppDbContext db, CancellationToken cancellationToken) =>
+        await LoadSetReviewAsync(db, slug, Staff(context).Id, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<SetReviewResponse>, NotFound, ProblemHttpResult>> ApproveSetAsync(
+        string slug, ApproveSetRequest request, HttpContext context, AppDbContext db, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var staffId = Staff(context).Id;
+        var game = await db.Games.AsTracking().FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
+        if (game is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var setId = await CoreSetIdAsync(db, game.Id, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await ClaimDraftAsync(db, setId, cancellationToken) is not { } draft)
+        {
+            return NotInReview();
+        }
+
+        if (!await CanReviewAsync(db, game.Id, draft.UpdatedById, staffId, cancellationToken))
+        {
+            return ReviewForbidden();
+        }
+
+        // Read under the draft's lock: another approval can't change the live set meanwhile.
+        var set = await db.AchievementSets.AsTracking().Include(s => s.Achievements).FirstAsync(s => s.Id == setId, cancellationToken);
+        var inputs = draft.Achievements.Select(a => a.ToInput()).ToArray();
+        var problems = GameRules.Achievements(inputs, "achievements").Select(e => e.ErrorMessage).ToArray();
+        if (problems.Length > 0)
+        {
+            return AccountProblems.Create(StatusCodes.Status409Conflict, "draft_invalid", $"The draft breaks the set rules: {string.Join(" ", problems)}");
+        }
+
+        var kept = inputs.Select(a => a.ApiKeyName).ToHashSet(StringComparer.Ordinal);
+        var removed = set.Achievements.Where(a => !kept.Contains(a.ApiKeyName)).ToList();
+        if (set.Status == AchievementSetStatus.Published && removed.Count > 0)
+        {
+            return AccountProblems.Create(StatusCodes.Status409Conflict, "published_achievement_removed", "Published achievements can't be removed or renamed");
+        }
+
+        // Achievements keep their IDs by apiKeyName, so unlocks stay attached to them.
+        var live = set.Achievements.ToDictionary(a => a.ApiKeyName, StringComparer.Ordinal);
+        db.Achievements.RemoveRange(removed);
+
+        for (var order = 0; order < inputs.Length; order++)
+        {
+            var input = inputs[order];
+            if (!live.TryGetValue(input.ApiKeyName, out var achievement))
+            {
+                achievement = new Achievement
+                {
+                    SetId = set.Id,
+                    ApiKeyName = input.ApiKeyName,
+                    Title = input.Title,
+                    Description = input.Description,
+                    RarityTier = input.RarityTier,
+                    Kind = input.Kind,
+                };
+                db.Achievements.Add(achievement);
+            }
+
+            achievement.Title = input.Title;
+            achievement.Description = input.Description;
+            achievement.Points = input.Points;
+            achievement.RarityTier = input.RarityTier;
+            achievement.Kind = input.Kind;
+            achievement.ProgressionStep = input.ProgressionStep;
+            achievement.DisplayOrder = order;
+        }
+
+        var now = time.GetUtcNow();
+        set.Status = AchievementSetStatus.Published;
+        set.Revision++;
+        game.UpdatedAt = now;
+        db.AchievementSetDrafts.Remove(draft);
+        db.SetReviews.Add(NewReview(game.Id, set.Id, set.Revision, draft, staffId, SetReviewDecisions.Approved, ModerationText.Clean(request.Note), inputs.Length, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetApproved, null, cancellationToken);
+        return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<Ok<SetReviewResponse>, NotFound, ProblemHttpResult>> ReturnSetAsync(
+        string slug, ReturnSetRequest request, HttpContext context, AppDbContext db, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var staffId = Staff(context).Id;
+        var game = await db.Games.FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
+        if (game is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var setId = await CoreSetIdAsync(db, game.Id, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await ClaimDraftAsync(db, setId, cancellationToken) is not { } draft)
+        {
+            return NotInReview();
+        }
+
+        if (!await CanReviewAsync(db, game.Id, draft.UpdatedById, staffId, cancellationToken))
+        {
+            return ReviewForbidden();
+        }
+
+        var note = ModerationText.Clean(request.Note)!;
+        var now = time.GetUtcNow();
+        draft.Status = DraftStatuses.Returned;
+        draft.ReviewNote = note;
+        var revision = await db.AchievementSets.Where(s => s.Id == setId).Select(s => s.Revision).FirstAsync(cancellationToken);
+        db.SetReviews.Add(NewReview(game.Id, setId, revision, draft, staffId, SetReviewDecisions.Returned, note, draft.Achievements.Count, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetReturned, note, cancellationToken);
+        return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+    }
+
+    // Locks the set's draft until the transaction ends and returns it only while it's in review.
+    private static async Task<AchievementSetDraft?> ClaimDraftAsync(AppDbContext db, Guid setId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM achievement_set_drafts WHERE set_id = {setId} FOR UPDATE", cancellationToken);
+        var draft = await db.AchievementSetDrafts.AsTracking().FirstOrDefaultAsync(d => d.SetId == setId, cancellationToken);
+        return draft?.Status == DraftStatuses.InReview ? draft : null;
+    }
+
+    private static async Task<bool> CanReviewAsync(AppDbContext db, Guid gameId, Guid lastEditorId, Guid staffId, CancellationToken cancellationToken) =>
+        lastEditorId != staffId && !await db.GameDevelopers.AnyAsync(d => d.GameId == gameId && d.UserId == staffId, cancellationToken);
+
+    private static async Task<HashSet<Guid>> DevelopedGamesAsync(AppDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        [.. await db.GameDevelopers.Where(d => d.UserId == userId).Select(d => d.GameId).ToListAsync(cancellationToken)];
+
+    private static Task<Guid> CoreSetIdAsync(AppDbContext db, Guid gameId, CancellationToken cancellationToken) =>
+        db.AchievementSets.Where(s => s.GameId == gameId && s.Kind == AchievementSetKind.Core).Select(s => s.Id).FirstAsync(cancellationToken);
+
+    private static SetReview NewReview(
+        Guid gameId, Guid setId, int revision, AchievementSetDraft draft, Guid reviewerId, string decision, string? note, int count, DateTimeOffset now) => new()
+        {
+            GameId = gameId,
+            SetId = setId,
+            ReviewerId = reviewerId,
+            Decision = decision,
+            Note = note,
+            Revision = revision,
+            AchievementCount = count,
+            SubmittedById = draft.UpdatedById,
+            SubmittedAt = draft.SubmittedAt ?? now,
+            CreatedAt = now,
+        };
+
+    private static ProblemHttpResult NotInReview() =>
+        AccountProblems.Create(StatusCodes.Status409Conflict, "not_in_review", "This set has no draft waiting for review");
+
+    private static ProblemHttpResult ReviewForbidden() =>
+        AccountProblems.Create(StatusCodes.Status403Forbidden, "review_forbidden", "You can't review a set you develop or edited");
+
+    private static async Task<SetReviewResponse?> LoadSetReviewAsync(AppDbContext db, string slug, Guid staffId, CancellationToken cancellationToken)
+    {
+        var game = await db.Games.Where(g => g.Slug == slug).Select(g => new { g.Id, g.Slug, g.Title, g.OriginalGame }).FirstOrDefaultAsync(cancellationToken);
+        if (game is null)
+        {
+            return null;
+        }
+
+        var set = await db.AchievementSets.Include(s => s.Achievements)
+            .FirstAsync(s => s.GameId == game.Id && s.Kind == AchievementSetKind.Core, cancellationToken);
+        var draft = await db.AchievementSetDrafts.FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
+        var submittedBy = draft is null ? null
+            : await db.Users.Where(u => u.Id == draft.UpdatedById).Select(u => u.Username).FirstOrDefaultAsync(cancellationToken);
+        var developers = await db.GameDevelopers.Where(d => d.GameId == game.Id)
+            .Join(db.Users, d => d.UserId, u => u.Id, (d, u) => u.Username)
+            .OrderBy(name => name).ToArrayAsync(cancellationToken);
+        var history = await ReviewEntries(db, db.SetReviews.Where(r => r.SetId == set.Id).OrderByDescending(r => r.Id).Take(HistoryCount))
+            .ToArrayAsync(cancellationToken);
+        var canReview = draft?.Status == DraftStatuses.InReview && await CanReviewAsync(db, game.Id, draft.UpdatedById, staffId, cancellationToken);
+
+        return new SetReviewResponse(
+            game.Slug,
+            game.Title,
+            game.OriginalGame,
+            set.Status,
+            set.Revision,
+            [.. set.Achievements.OrderBy(a => a.DisplayOrder)
+                .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))],
+            draft is null ? null : new SetReviewDraft(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], submittedBy, draft.SubmittedAt),
+            developers,
+            canReview,
+            history);
+    }
+
+    private static IQueryable<SetReviewEntry> ReviewEntries(AppDbContext db, IQueryable<SetReview> reviews) =>
+        reviews.Select(r => new SetReviewEntry(
+            r.Id,
+            db.Games.Where(g => g.Id == r.GameId).Select(g => g.Slug).FirstOrDefault(),
+            db.Games.Where(g => g.Id == r.GameId).Select(g => g.Title).FirstOrDefault(),
+            db.Users.Where(u => u.Id == r.ReviewerId).Select(u => u.Username).FirstOrDefault(),
+            r.Decision,
+            r.Note,
+            r.Revision,
+            r.AchievementCount,
+            r.CreatedAt));
+
+    private static async Task NotifyDevelopersAsync(AppDbContext db, AccountLinks links, Game game, AccountEmailKind kind, string? note, CancellationToken cancellationToken)
+    {
+        var developers = await db.GameDevelopers.Where(d => d.GameId == game.Id)
+            .Join(db.Users, d => d.UserId, u => u.Id, (d, u) => u)
+            .ToListAsync(cancellationToken);
+        foreach (var developer in developers)
+        {
+            await links.SendSetReviewNoticeAsync(developer, kind, game.Slug, game.Title, note, cancellationToken);
+        }
+    }
+}

@@ -22,7 +22,9 @@
       "progress": "Completion Progress",
       "messages": "Messages",
       "settings": "Settings",
-      "moderation": "Moderation"
+      "moderation": "Moderation",
+      "developer": "Developer Portal",
+      "admin": "Admin"
     }
   },
   "localeSwitcher": {
@@ -89,6 +91,9 @@
     "platforms": "Runs on",
     "sourceCode": "Source Code",
     "achievementsHeading": "Achievements",
+    "yourProgress": "You’ve unlocked {unlocked} of {total} achievements.",
+    "unlockedOn": "Unlocked {date}",
+    "hardcore": "Hardcore",
     "previewTitle": "Preview Set",
     "previewText": "A community draft that isn’t active yet: these achievements can’t be earned until the recomp integrates the RecompAchievements SDK. Not affiliated with or endorsed by the recomp’s developers.",
     "kind": {
@@ -200,8 +205,12 @@
         "body": "If you upload a profile photo, it’s public. We store only a resized copy without its metadata, such as location, and we record when you confirmed you may use it. Your photo is deleted when you remove or replace it, when moderators remove it, or when your account is disabled. If you report content, we keep your report and share it only with moderators. We also keep a record of moderation decisions; text kept as evidence is erased after 90 days, except where the law requires us to keep it, such as serious illegal content."
       },
       {
+        "title": "Linked Games",
+        "body": "If you link a game to your account, we store which game it is, the device name the game reports (such as “Steam Deck”), when you linked it and last used it, and only a secure hash of the game’s access token. You can see your linked games in Settings and disconnect any of them. While a link waits for your approval, we keep the game, the device name, and the code it showed. While you play a linked game, it reports what we need to judge your achievements: the game version, the build (a hash of the executable), the platform, which game options and mods are on, what you’re doing in the game (such as the current area), when you played, and the achievements you earn and when. We keep this with your account."
+      },
+      {
         "title": "Why",
-        "body": "To run your account and the earlier alpha sign-up list: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and, later, track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
+        "body": "To run your account and the earlier alpha sign-up list: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
       },
       {
         "title": "Where It’s Kept",
@@ -213,11 +222,11 @@
       },
       {
         "title": "How Long",
-        "body": "Unconfirmed sign-ups from the earlier alpha list are deleted automatically 7 days after the link is sent. Confirmed ones are migrated to player accounts: we create an account with your sign-up email and email you your username and a link to set your password. Accounts are kept until you ask us to delete them. Registrations never confirmed are deleted once their link expires (24 hours), and sign-in sessions end after 30 days without use."
+        "body": "Unconfirmed sign-ups from the earlier alpha list are deleted automatically 7 days after the link is sent. Confirmed ones are migrated to player accounts: we create an account with your sign-up email and email you your username and a link to set your password. Accounts are kept until you ask us to delete them. Registrations never confirmed are deleted once their link expires (24 hours), and sign-in sessions end after 30 days without use. Device links not approved are deleted once their code expires, and a linked game is removed when you disconnect it or after a year without use."
       },
       {
         "title": "Cookies",
-        "body": "No tracking or advertising cookies. Functional cookies only: NEXT_LOCALE remembers the language you chose; when you sign in, one cookie keeps you signed in; and short-lived ones (15 minutes) hold a Discord or GitHub sign-in while it’s in progress."
+        "body": "No tracking or advertising cookies. Functional cookies only: NEXT_LOCALE remembers the language you chose; when you sign in, one cookie keeps you signed in; and short-lived ones (15 minutes) hold a Discord or GitHub sign-in while it’s in progress, or the code of a game you’re linking while you sign in."
       },
       {
         "title": "Your Rights",
@@ -432,6 +441,15 @@
       "disconnectBody": "You won’t be able to sign in with {platform} until you connect it again.",
       "disconnectConfirm": "Disconnect {platform}",
       "disconnectCancel": "Cancel",
+      "gamesHeading": "Connected Games",
+      "gamesIntro": "Games that record achievements to your account, one entry per device. Disconnecting a game signs it out on that device.",
+      "gamesEmpty": "No games are linked yet. When a game shows you a code, enter it on the {link}.",
+      "gamesLinkPage": "Link a Game page",
+      "gamesUnavailable": "We couldn’t load your connected games. Try again in a moment.",
+      "gamesLastUsed": "Last used {date}",
+      "disconnectGameTitle": "Disconnect {game}?",
+      "disconnectGameBody": "{game} on {device} will stop recording achievements until you link it again.",
+      "disconnectGameConfirm": "Disconnect Game",
       "signOut": "Sign Out",
       "signingOut": "Signing out…"
     },
@@ -486,6 +504,41 @@
       "needsEmail": "Add and confirm an email to upload a photo."
     }
   },
+  "link": {
+    "metaTitle": "Link a Game",
+    "title": "Link a Game",
+    "intro": "Connect a game on your computer or Steam Deck to your account, so it can record your achievements.",
+    "signInBody": "Sign in to link a game to your account. You’ll come back here afterwards.",
+    "signIn": "Sign In",
+    "signUp": "Create an Account",
+    "codeLabel": "Code shown in the game",
+    "codeHint": "8 letters, like BDFH-KLMN. Upper or lower case, with or without the dash.",
+    "codeSubmit": "Continue",
+    "confirmHeading": "Link This Game?",
+    "gameLabel": "Game",
+    "deviceLabel": "Device",
+    "expiresLabel": "Code expires",
+    "expiresIn": {
+      "one": "In {count} minute",
+      "other": "In {count} minutes"
+    },
+    "confirmBody": "Only approve a code you started from your own game. The game will record achievements to the account {username}.",
+    "approve": "Link Game",
+    "deny": "Deny",
+    "working": "Sending…",
+    "approvedTitle": "Game Linked",
+    "approvedBody": "Go back to the game: it finishes linking in a few seconds. You can disconnect it anytime in {settings}.",
+    "settingsLink": "Settings",
+    "deniedTitle": "Link Denied",
+    "deniedBody": "The game won’t be linked. If you didn’t start this, you don’t need to do anything else.",
+    "errors": {
+      "link_invalid": "No game is waiting for this code. Check it, or start linking again in the game.",
+      "link_expired": "This code expired. Start linking again in the game to get a new one.",
+      "not_signed_in": "Your session ended. Sign in again to continue.",
+      "rateLimited": "Too many attempts. Wait a few minutes, then try again.",
+      "unavailable": "We couldn’t reach the platform. Try again in a moment."
+    }
+  },
   "progress": {
     "metaTitle": "Completion Progress",
     "title": "{username}’s Completion Progress",
@@ -493,11 +546,11 @@
     "unavailable": "We couldn’t load this progress right now. Please try again in a few minutes.",
     "photoAlt": "Default profile photo",
     "sampleTitle": "Sample Data",
-    "sampleText": "This page is a preview. These numbers are examples, not this player’s real progress. Real progress will appear once recomps can unlock achievements.",
     "averageCompletion": "Average Completion",
     "achievementsUnlocked": "Achievements Unlocked",
     "pointsEarned": "Points Earned",
     "gamesHeading": "Games",
+    "noGames": "No games played yet.",
     "gameLine": "{unlocked} of {total} achievements · {points}"
   },
   "profile": {
@@ -506,7 +559,7 @@
     "unavailable": "We couldn’t load this profile right now. Please try again in a few minutes.",
     "progressLink": "Completion Progress",
     "settingsLink": "Account Settings",
-    "sampleText": "Badges, medals, subsets, achievements, completion, and last game on this page are examples, not this player’s real progress. Real data will appear once recomps can unlock achievements.",
+    "sampleText": "Badges, medals, and subsets on this page are examples, not this player’s real progress. Real ones will come with scoring.",
     "sectionsUnavailable": "We couldn’t load this section right now. Please try again in a few minutes.",
     "medalsHeading": "Medals Earned",
     "medalTiers": {
@@ -743,6 +796,67 @@
           "submit": "Apply Legal Hold"
         }
       }
+    },
+    "sets": {
+      "tab": "Set Reviews",
+      "title": "Set Reviews",
+      "intro": "New achievement sets, and every change to a set, go live only after a moderator approves them. You can’t review a game you develop or a draft you edited.",
+      "pending": "Waiting for Review",
+      "none": "No sets are waiting for review.",
+      "recent": "Recent Decisions",
+      "noRecent": "No decisions yet.",
+      "review": "Review",
+      "notYours": "Someone else reviews this one",
+      "counts": "Live: {live} · Draft: {draft}",
+      "submitted": "Sent by {username} on {date}",
+      "submittedUnknown": "Sent on {date}",
+      "revision": "Revision {revision}",
+      "setStatus": {
+        "preview": "Preview",
+        "published": "Published"
+      },
+      "decisions": {
+        "approved": "Approved",
+        "returned": "Returned"
+      },
+      "allSets": "All Set Reviews",
+      "originalGame": "Original game: {game}",
+      "developers": "Developers",
+      "platformTeam": "No developers: the RecompAchievements team manages this game.",
+      "draftHeading": "Draft",
+      "draftIntro": "Each achievement is compared with the live set by its API name. Check that the text is original: never official trophy or achievement names or descriptions.",
+      "noDraft": "This set has no draft waiting for review.",
+      "returnedDraft": "This draft was returned to its developers.",
+      "changes": {
+        "added": "New",
+        "changed": "Changed",
+        "unchanged": "Unchanged",
+        "removed": "Removed"
+      },
+      "before": "Before",
+      "step": "Step {step}",
+      "history": "Decisions on This Set",
+      "approve": "Approve",
+      "approveTitle": "Approve this draft?",
+      "approveBody": "The draft becomes the live set, the set is published, and its developers are emailed.",
+      "approveNote": "Note (optional, kept in the record)",
+      "return": "Return",
+      "returnTitle": "Return this draft?",
+      "returnBody": "The developers are emailed your note and can change the draft and send it again. The live set doesn’t change.",
+      "returnNote": "Note for the developers",
+      "cancel": "Cancel",
+      "decided": "Done. The decision is recorded.",
+      "cannotReview": "You can’t review this set because you develop this game or edited the draft. Another moderator will review it.",
+      "errors": {
+        "invalid": "Check the note and try again.",
+        "review_forbidden": "You can’t review a set you develop or edited.",
+        "not_in_review": "This draft isn’t waiting for review anymore.",
+        "draft_invalid": "The draft breaks the set rules. Return it with a note.",
+        "published_achievement_removed": "The draft removes published achievements. Return it with a note.",
+        "not_found": "This game no longer exists.",
+        "rateLimited": "Too many changes in a short time. Please wait a moment.",
+        "unavailable": "Something went wrong. Please try again in a few minutes."
+      }
     }
   },
   "rules": {
@@ -848,5 +962,308 @@
     "recent": "Recent Posts",
     "noPinned": "No pinned posts.",
     "pinnedBadge": "Pinned"
+  },
+  "dev": {
+    "metaTitle": "Developer Portal",
+    "title": "Developer Portal",
+    "intro": "Manage the recomps you develop: details, achievement set, verified builds, toggles, mods, and game keys.",
+    "loading": "Loading the developer portal…",
+    "unavailable": "We couldn’t load this right now. Please try again in a few minutes.",
+    "noGames": "You don’t develop any games on RecompAchievements yet. Developer access is given by the RecompAchievements team: write to {email} with your recomp’s repository.",
+    "manage": "Manage",
+    "allGames": "All Your Games",
+    "viewPublic": "View Public Page",
+    "developersLabel": "Developers",
+    "platformTeam": "Managed by the RecompAchievements team until a developer is assigned.",
+    "sections": "Sections",
+    "keyActive": "Key active",
+    "noKey": "No key",
+    "setStatus": {
+      "preview": "Preview",
+      "published": "Published"
+    },
+    "draftStatus": {
+      "editing": "Draft",
+      "in_review": "In Review",
+      "returned": "Changes Requested"
+    },
+    "saved": "Saved.",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "fieldError": "Check this field.",
+    "errors": {
+      "invalid": "Some fields need changes. They’re marked below.",
+      "draft_in_review": "The draft is being reviewed, so it can’t change until the review ends.",
+      "published_achievement_removed": "Published achievements can’t be removed or renamed: players may have earned them.",
+      "no_draft": "There’s no draft to send.",
+      "build_exists": "This build is already registered.",
+      "too_many_keys": "A game can have two active keys. Retire one before issuing another.",
+      "keys_unavailable": "Game keys can’t be issued right now. Please try again later.",
+      "not_found": "This game isn’t available to you anymore.",
+      "rateLimited": "Too many changes in a short time. Please wait a moment.",
+      "unavailable": "Something went wrong. Please try again in a few minutes."
+    },
+    "languages": {
+      "en": "English",
+      "es": "Spanish",
+      "pt": "Portuguese (Brazil)"
+    },
+    "details": {
+      "heading": "Details",
+      "intro": "What players see on the game page. The title, address, original game, and art are managed by the RecompAchievements team.",
+      "summary": "Summary",
+      "summaryHint": "Up to 300 characters. English is required; Spanish and Portuguese are optional.",
+      "platforms": "Platforms",
+      "repoUrl": "Repository URL",
+      "repoUrlHint": "An https:// address.",
+      "license": "License",
+      "licenseHint": "An SPDX identifier, such as MIT or GPL-2.0-only.",
+      "latestVersion": "Latest Version",
+      "releasedAt": "Release Date",
+      "steamGridDbId": "SteamGridDB Game ID",
+      "steamGridDbIdHint": "The number in the game’s SteamGridDB address. Changing it picks the game’s art again.",
+      "save": "Save Details"
+    },
+    "set": {
+      "heading": "Achievement Set",
+      "intro": "Edit a draft next to the live set. Players keep seeing the live set until a moderator approves the draft.",
+      "live": "Live Set",
+      "revision": "Revision {revision}",
+      "draft": "Draft",
+      "noDraft": "No draft yet. Start one from the live set below.",
+      "inReview": "Sent for review on {date}. You can edit it again once the review ends.",
+      "returned": "A moderator asked for changes:",
+      "rules": "Every set needs at least one Win Condition, unique names, 1–10 points per achievement, and at most 10% Legendary, 20% Epic, and 30% Rare achievements.",
+      "publishedLocked": "Published achievements can be edited but not removed or renamed.",
+      "summary": "Achievements: {count} · Points: {points}",
+      "achievement": "Achievement {number}",
+      "apiKeyName": "API Name",
+      "apiKeyNameHint": "UPPER_SNAKE_CASE, sent by the SDK. It can’t change once published.",
+      "title": "Title",
+      "description": "Description",
+      "translations": "Translations",
+      "points": "Points",
+      "rarity": "Rarity",
+      "kind": "Kind",
+      "kinds": {
+        "progression": "Progression",
+        "win_condition": "Win Condition",
+        "standard": "Standard"
+      },
+      "progressionStep": "Progression Step",
+      "progressionStepHint": "Optional. The order of progression achievements.",
+      "published": "Published",
+      "moveUp": "Move Up",
+      "moveDown": "Move Down",
+      "remove": "Remove",
+      "add": "Add Achievement",
+      "setError": "The set breaks a rule. Check the rules above.",
+      "save": "Save Draft",
+      "submit": "Send for Review",
+      "submitting": "Sending…",
+      "discard": "Discard Draft",
+      "discardTitle": "Discard the draft?",
+      "discardBody": "Every change in the draft is lost. The live set stays as it is.",
+      "saveFirst": "Save your changes before sending the draft for review."
+    },
+    "builds": {
+      "heading": "Verified Builds",
+      "intro": "Official builds, identified by the SHA-256 of their executable. Only sessions started from a verified build can earn hardcore unlocks.",
+      "none": "No builds yet.",
+      "platform": "Platform",
+      "arch": "Architecture",
+      "sha256": "SHA-256",
+      "sha256Hint": "64 hexadecimal characters, the hash of the game’s executable.",
+      "label": "Label",
+      "labelHint": "A version or name, such as 1.2.0.",
+      "add": "Add Build",
+      "added": "Added {date}",
+      "retired": "Retired",
+      "retire": "Retire",
+      "retireTitle": "Retire this build?",
+      "retireBody": "New sessions from this build no longer count as verified. Unlocks already earned keep their status."
+    },
+    "toggles": {
+      "heading": "Toggles",
+      "intro": "Settings the game reports to the SDK. An assist toggle that’s on makes the session softcore; allowed toggles don’t.",
+      "none": "No toggles.",
+      "key": "Key",
+      "keyHint": "Lowercase letters, digits, and underscores, as the game sends it.",
+      "classification": "Classification",
+      "classifications": {
+        "assist": "Assist",
+        "allowed": "Allowed"
+      },
+      "add": "Add Toggle",
+      "remove": "Remove",
+      "save": "Save Toggles"
+    },
+    "mods": {
+      "heading": "Allowed Mods",
+      "intro": "Mods that keep a session hardcore, such as cosmetic or quality-of-life mods. Any other mod makes the session softcore.",
+      "none": "No allowed mods.",
+      "modId": "Mod ID",
+      "version": "Version",
+      "add": "Add Mod",
+      "remove": "Remove",
+      "save": "Save Mods"
+    },
+    "keys": {
+      "heading": "Game Keys",
+      "intro": "The SDK signs every request with the game key. Compile it only into release builds and never commit it; development builds use a development key.",
+      "gameId": "Game ID",
+      "gameIdHint": "Pass it to the SDK as rca_config.game_id. It never changes, and it isn't secret.",
+      "none": "No keys yet.",
+      "issue": "Issue Key",
+      "issuing": "Issuing…",
+      "issueTitle": "Issue a new game key?",
+      "issueBody": "The key is shown once. A game can have two active keys, so a new key can ship before the old one is retired.",
+      "newKey": "Your new game key",
+      "newKeyWarning": "Copy it now and store it somewhere safe: it won’t be shown again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "keyId": "Key ID {keyId}",
+      "created": "Created {date}",
+      "active": "Active",
+      "retired": "Retired {date}",
+      "retire": "Retire",
+      "retireTitle": "Retire this key?",
+      "retireBody": "Builds that use it stop being able to send unlocks. Ship a build with a new key first."
+    }
+  },
+  "admin": {
+    "metaTitle": "Admin",
+    "title": "Admin",
+    "intro": "Add games, decide who develops them, and act on any game's keys. Every change is recorded in the admin log.",
+    "loading": "Loading the admin area…",
+    "unavailable": "We couldn’t load this right now. Please try again in a few minutes.",
+    "nav": {
+      "label": "Admin sections",
+      "games": "Games",
+      "log": "Admin Log"
+    },
+    "games": {
+      "heading": "Games",
+      "none": "There are no games yet.",
+      "developers": "Developers",
+      "noDevelopers": "No developers yet",
+      "featured": "Featured",
+      "hidden": "Hidden until its set has achievements",
+      "order": "Order {order}",
+      "manage": "Manage"
+    },
+    "setStatus": {
+      "preview": "Preview",
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published"
+    },
+    "create": {
+      "heading": "Add a Game",
+      "intro": "The game starts with an empty achievement set and stays off the public site until its set has achievements. Assign its developers afterwards.",
+      "slug": "Slug",
+      "slugHint": "3–64 lowercase letters, digits, and single hyphens, such as “my-game-pc”. It’s in every link to the game and can’t change later.",
+      "title": "Title",
+      "originalPlatform": "Original console",
+      "originalGame": "Original game",
+      "platforms": "Platforms",
+      "summary": "Summary",
+      "summaryHint": "Up to 300 characters. English is required.",
+      "submit": "Add Game",
+      "submitting": "Adding…"
+    },
+    "game": {
+      "allGames": "All Games",
+      "viewPublic": "View Public Page",
+      "openPortal": "Open in Developer Portal",
+      "sections": "Sections",
+      "hiddenNote": "This game isn’t on the public site yet: its achievement set has no achievements."
+    },
+    "identity": {
+      "heading": "Game",
+      "intro": "Fields only admins change: the game’s name and original, its place on the site, and its art.",
+      "title": "Title",
+      "originalPlatform": "Original console",
+      "originalGame": "Original game",
+      "featured": "Featured on the home page",
+      "displayOrder": "Display order",
+      "displayOrderHint": "Lower numbers come first, from 0 to 10000.",
+      "art": "Art",
+      "artModes": {
+        "auto": "Automatic: picked from SteamGridDB",
+        "none": "None: show the placeholder",
+        "custom": "Custom: the images below"
+      },
+      "images": {
+        "cover": "Cover",
+        "hero": "Hero",
+        "icon": "Icon"
+      },
+      "imagesHint": "Each image is a link on cdn2.steamgriddb.com, its page on www.steamgriddb.com, and its artist. Leave an image empty to skip it.",
+      "imageUrl": "Image link",
+      "sourceUrl": "SteamGridDB page",
+      "author": "Artist",
+      "save": "Save Game"
+    },
+    "developers": {
+      "heading": "Developers",
+      "intro": "Developers manage the game in the Developer Portal: its details, achievement set, builds, and keys.",
+      "none": "No developers yet. The RecompAchievements team manages the game until one is added.",
+      "added": "Added {date}",
+      "addedBy": "Added {date} by {username}",
+      "username": "Username",
+      "usernameHint": "Type at least two characters to search accounts.",
+      "add": "Add Developer",
+      "adding": "Adding…",
+      "remove": "Remove",
+      "removeTitle": "Remove this developer?",
+      "removeBody": "{username} will lose access to this game in the Developer Portal. Their past changes stay.",
+      "reason": "Reason (recorded in the admin log)"
+    },
+    "keys": {
+      "heading": "Game Keys",
+      "intro": "Developers issue keys in the Developer Portal. Here, retire any key at once, for example after a leak.",
+      "none": "This game has no keys.",
+      "keyId": "Key {keyId}",
+      "active": "Active",
+      "retired": "Retired {date}",
+      "created": "Issued {date}",
+      "createdBy": "Issued {date} by {username}",
+      "retiredBy": "Retired by {username}",
+      "retire": "Retire Key",
+      "retireTitle": "Retire this key now?",
+      "retireBody": "Builds signed with this key stop working with RecompAchievements right away. This can’t be undone.",
+      "reason": "Reason (recorded in the admin log)"
+    },
+    "log": {
+      "heading": "Admin Log",
+      "recent": "Recent Changes",
+      "intro": "Every change made in the admin area, newest first.",
+      "empty": "No changes yet.",
+      "older": "Older Changes",
+      "unknownAdmin": "A removed account",
+      "reason": "Reason",
+      "actions": {
+        "create_game": "added the game",
+        "update_game": "edited the game",
+        "add_developer": "added a developer",
+        "remove_developer": "removed a developer",
+        "retire_key": "retired a key"
+      }
+    },
+    "errors": {
+      "invalid": "Some fields need changes. They’re marked below.",
+      "slug_taken": "Another game already uses this slug.",
+      "user_not_found": "There’s no active account with this username.",
+      "already_developer": "This account already develops this game.",
+      "key_retired": "This key was already retired.",
+      "not_found": "This game or account no longer exists.",
+      "rateLimited": "Too many changes in a short time. Please wait a moment.",
+      "unavailable": "Something went wrong. Please try again in a few minutes."
+    },
+    "saved": "Saved.",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "fieldError": "Check this field."
   }
 }

@@ -1,14 +1,15 @@
 # RecompAchievements — Backend
 
 The REST API behind [recompachievements.org](https://recompachievements.org/): the public web API
-(`/api/v1`) used by the website and community tools, and later the game-client API
-(`/api/sdk/v1`) used by `librecompachievements`. For the project overview see the
+(`/api/v1`) used by the website and community tools, and the game-client API (`/api/sdk/v1`)
+used by `librecompachievements`. For the project overview see the
 [root README](../README.md); coding rules for this folder live in [`AGENTS.md`](AGENTS.md).
 
 > **Status:** live in production with health checks, the alpha tester sign-up (with double
-> opt-in email), the game directory (preview achievement sets from the catalog), and player
-> accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. SDK
-> endpoints come next.
+> opt-in email), the game directory (preview achievement sets), the developer portal, and player
+> accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. The SDK
+> API (request signing, the device link, sessions, unlocks, and offline sessions) is live at
+> `https://api.recompachievements.org`, and the website shows players' unlocks and progress.
 
 ## Stack
 
@@ -27,7 +28,8 @@ Requirements: **.NET 10 SDK** (pinned in `global.json`) and **Docker**.
 # From the repository root: start PostgreSQL 17 (local-only credentials)
 docker compose up -d
 
-# Run the API; restarts by itself after any code or catalog change
+# Run the API; restarts by itself after any code change. An empty local database gets a few
+# invented sample games (SampleGames:SeedOnStartup in appsettings.Development.json)
 dotnet watch --no-hot-reload --project backend/src/RecompAchievements.Api   # http://localhost:5080
 ```
 
@@ -67,15 +69,18 @@ backend/
 │   ├── Infrastructure/Email/         # IEmailSender: transactional email API (hosted) or console logging (Development)
 │   ├── Infrastructure/Media/         # IMediaStore: S3-compatible storage and CDN purge, or a local folder (Development)
 │   ├── Data/                         # AppDbContext and Migrations/
-│   ├── Catalog/Games/                # Curated game catalog: one JSON file per game, imported at startup
 │   └── Features/<Feature>/           # One folder per feature: endpoints, contracts, entity config
 │       ├── Accounts/                 # Users, sessions, email links, Discord/GitHub sign-in, profile photos, account emails, cleanup
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
-│       ├── Moderation/               # Reports, staff actions, and the audit log
+│       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
+│       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
+│       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
+│       ├── Progress/                 # Players' public achievement progress, read from their unlocks
+│       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
 │       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
 │       │                             # AlphaSignupMigration (alpha list to accounts)
-│       └── Games/                    # Games, sets, achievements; catalog import; SteamGridDB art picking
+│       └── Games/                    # Games, sets, achievements; GameRules; sample games; SteamGridDB art picking
 └── tests/RecompAchievements.Api.Tests/
     ├── ApiFactory.cs                 # In-memory API + throwaway PostgreSQL container
     └── <Area>/…Tests.cs
@@ -93,20 +98,21 @@ environments set these (see `.env.example`):
 | `ASPNETCORE_HTTP_PORTS` | Listening port inside the container (`8080`) |
 | `ForwardedHeaders__TrustAllProxies` | `true` only where the API is reachable solely through the host's proxy |
 | `Database__ApplyMigrationsOnStartup` | `true` to apply pending migrations at startup |
-| `Catalog__ImportOnStartup` | `true` to import the game catalog at startup (after migrations) |
+| `SdkKeys__CurrentMasterKeyId`, `SdkKeys__MasterKeys__<id>` | The master keys that encrypt game keys at rest: each is 32 random bytes in base64 under an id, and the current id encrypts new keys. Keep an old master key listed until every game key encrypted with it is retired. Without one, the portal can't issue game keys (`503 keys_unavailable`). Never reuse the development value |
 | `InternalApi__Key` | Shared secret between the website and the API; required for `/api/v1` (long random value). Also the base of the key that signs pending Discord/GitHub sign-ups, so changing it cancels sign-ups in progress |
 | `Brevo__ApiKey` | Transactional email API key. Required outside Development; without it, Development logs emails to the console instead |
 | `Email__FromAddress`, `Email__FromName` | Sender of outgoing email (`contact@recompachievements.org`, `RecompAchievements`) |
 | `Discord__ClientId`, `Discord__ClientSecret` | Optional. The Discord application used for "Continue with Discord"; without both, Discord isn't offered |
 | `GitHub__ClientId`, `GitHub__ClientSecret` | Optional. The GitHub OAuth app used for "Continue with GitHub"; without both, GitHub isn't offered |
-| `SteamGridDb__ApiKey` | Optional. SteamGridDB API key: games whose catalog file has no `art` get art picked once after startup. Empty: nothing is fetched |
+| `SteamGridDb__ApiKey` | Optional. SteamGridDB API key: games without `art` get it picked once after startup. Empty: nothing is fetched |
 | `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
 | `MediaStorage__PurgeUrl`, `MediaStorage__PurgeToken` | CDN purge endpoint and token; required with a bucket outside Development, so removed images leave the CDN |
 | `MediaStorage__EvidenceBucketName` | Optional private bucket for evidence kept under a legal hold |
 | `AlphaPhase__EndsAt` | Optional. When the alpha phase ends (ISO 8601). Empty while the alpha runs; accounts created before it are alpha testers (`isAlphaTester`) |
 | `AlphaMigration__Enabled` | `true` for the release that migrates the earlier alpha list: confirmed sign-ups become accounts and get a welcome email with a set-password link. Runs at startup and then hourly until everyone is migrated; safe to leave on |
 | `AlphaMigration__DryRun` | With `Enabled`, only logs what a run would do (accounts to create, existing accounts, adjusted usernames, welcomes waiting) |
-| `Site__BaseUrl` | Website address used in email links (`https://recompachievements.org`; `http://localhost:3000` locally) |
+| `Site__BaseUrl` | Website address used in email links and the device link page the SDK shows (`https://recompachievements.org`; `http://localhost:3000` locally) |
+| `SdkApi__MinimumSdkVersion` | Optional. The oldest SDK version (e.g. `1.0.0-alpha.2`) the SDK API still serves; older versions get `426 sdk_outdated`. Empty: every version is served |
 
 `appsettings.Development.json` holds local-only values (database credentials matching
 `docker-compose.yml`, a development internal key); real secrets never go in the repository.
@@ -130,8 +136,8 @@ with PKCE; client secrets stay on the API.
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
 | `POST /api/v1/alpha-signups` | Sign up for the alpha; stores a pending sign-up and emails a confirmation link. Always `202` with the same body, so it can't reveal who signed up. Rate limited |
 | `POST /api/v1/alpha-signups/confirm` | Confirms with the emailed token: `200` (also if already confirmed), `410` expired (links last 7 days), `404` unknown |
-| `GET /api/v1/games?lang=en` | Games in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
-| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown |
+| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
+| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown or not listed yet |
 
 **Accounts** (`/api/v1/auth`). Signed-in requests send the session token as
 `Authorization: Bearer <token>`; errors carry a machine-readable `code` (e.g. `username_taken`)
@@ -144,7 +150,7 @@ next to the ProblemDetails fields.
 | `POST /resend-confirmation` | Sends the confirmation link again for an unconfirmed registration. Always `202` |
 | `POST /sign-in` | Email and password; returns `{ token, expiresAt }`. Every failure is the same `401 invalid_credentials` (unknown email, wrong password, no password set, unconfirmed email). Rate limited |
 | `POST /sign-out` | Ends the current session (`204`) |
-| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, and `avatar` |
+| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, and `isDeveloper` (develops at least one game) |
 | `POST /forgot-password` | Emails a single-use link (1 hour) to set or reset the password, only to a confirmed email. Always `202`. This is also how platform-created accounts set their first password |
 | `POST /reset-password` | Sets the password with that link; signs out every session and sends a notice. `404`, `410` |
 | `GET /usernames/available?username=` | Whether a username can be chosen (`available`), and whether it's `reserved` (never available, as opposed to taken by someone) |
@@ -174,12 +180,13 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
+| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
+| `GET /games/{slug}/unlocks` | The player's unlocks in one game: `apiKeyName`, `unlockedOn`, and `hardcoreOn` (`null` while softcore only). `404` for an unknown game |
 
 **Game comments** (`/api/v1/games/{slug}/comments`; `404` for unknown games) share the wall's
 rules and response shape, including `?page=<n>`: anyone reads, posting needs a confirmed email and no active mute, and the
 posting limit is shared with walls. `DELETE /{id}` is for the comment's author only (anyone else
-gets `404`); staff remove others through moderation. Removing a game from the catalog deletes its
-comments.
+gets `404`); staff remove others through moderation. Deleting a game deletes its comments.
 
 **Forum.** Anyone reads published posts; text uses `lang` and falls back to English. Posts are
 Markdown source: the API never renders HTML. Admin endpoints answer `404` to everyone else, read
@@ -195,6 +202,36 @@ the role from the database on every request, and are rate limited.
 
 The `AddAccountsAndCommunity` migration creates the **news** category, titled "Latest News" (admins only, comments off), and publishes the
 Alpha v1.0 announcement, shown as written by the RecompAchievements Team.
+
+**Developer portal** (`/api/v1/dev`). Signed in. `GET /games` lists the games the account
+develops (every game for admins), with each core set's status, draft status, and whether a game
+key is active. Everything under `/games/{slug}` is for the game's developers and admins: anyone
+else gets `404`, and access is read from the database on every request. Writes are rate limited.
+
+| Route | Purpose |
+|---|---|
+| `GET /games/{slug}` | The game as its developers see it: editable details, the live set and its draft, builds, toggles, allowed mods, key ids, and developers |
+| `PUT /games/{slug}/details` | Summary, platforms, repository, license, latest version, release date, SteamGridDB id (a new id drops picked art). The title, slug, original game, featured flag, order, and hand-picked art stay with admins |
+| `PUT /games/{slug}/set/draft`, `DELETE …` | Saves the whole draft (validated by the set rules) or discards it. `409 draft_in_review` while it's reviewed; `409 published_achievement_removed` when a published `apiKeyName` is missing |
+| `POST /games/{slug}/set/draft/submit` | Sends the draft for review. `409 no_draft`, `409 draft_in_review` |
+| `POST /games/{slug}/builds`, `POST …/builds/{id}/retire` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`) or retires one |
+| `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
+| `POST /games/{slug}/keys`, `POST …/keys/{keyId}/retire` | Issues a game key, returned once as `rca_gk_…` with its key id (`409 too_many_keys` at two active keys, `503 keys_unavailable` without a master key), or retires one |
+
+**Admin area** (`/api/v1/admin`). Admins only: anyone else gets `404`, and the role is read from
+the database on every request. Every write is rate limited and saved together with its entry in
+the admin log (`admin_actions`); removing a developer and retiring a key need a reason.
+
+| Route | Purpose |
+|---|---|
+| `GET /games`, `GET /games/{slug}` | Every game with its set status, achievement count, and developers; one game with its admin fields, art mode (`auto`, `none`, `custom`), developers, keys, and recent log entries |
+| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last. It stays off the public list until its set has achievements. `409 slug_taken` |
+| `PUT /games/{slug}` | Title, original console and game, featured flag, display order, and art: `auto` (picked from SteamGridDB), `none`, or `custom` images. The slug never changes |
+| `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
+| `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |
+| `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
+| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, for the developer search |
+| `GET /log?before=` | The admin log, newest first, 25 entries a page |
 
 **Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`, or
 `comment` (`202`, also for a repeated open report; `400 cannot_report_self`; rate limited).
@@ -214,6 +251,52 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `POST /users/{username}/disable`, `/enable` | Disables an account (ends its sessions and removes its photo) or enables it |
 | `PUT /users/{username}/role` | Admin only: changes a role |
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
+| `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
+| `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
+| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; an optional `note` is kept. `409 draft_invalid` when the draft breaks the set rules |
+| `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
+
+Set reviews answer `403 review_forbidden` to the game's developers and to the draft's last editor,
+and `409 not_in_review` when no draft is waiting (also when another reviewer decided first). Each
+decision is saved with its `set_reviews` entry, and the game's developers are emailed in their
+language.
+
+**Device link and connected games** (website side). Signed in (`401 not_signed_in` otherwise). The
+link routes are rate limited per session, so codes can't be guessed.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/v1/link/{code}` | A pending device link by the code the game shows (any case, with or without the dash): the game's slug and title, the device name, and when the code expires. `404 link_invalid`, `410 link_expired` |
+| `POST /api/v1/link/{code}/approve`, `/deny` | Approves the link for the signed-in account, or denies it (`204`); the game's next poll gets the player token or `access_denied`. `404 link_invalid`, `410 link_expired` |
+| `GET /api/v1/auth/connected-games` | The games linked to the account, one entry per device: game, device name, linked and last used dates |
+| `DELETE /api/v1/auth/connected-games/{id}` | Revokes that player token (`204`); the game must be linked again. `404` for anyone else's |
+
+**SDK API** (`/api/sdk/v1`). Called by games through `librecompachievements`, never by the website,
+and outside the internal key. [`docs/sdk-protocol.md`](../docs/sdk-protocol.md) is the contract:
+every request is signed with the game's key, and the signature, timestamp, and nonce are checked
+before the body is read by the endpoint (`401 invalid_signature`, `401 stale_request`,
+`401 key_revoked`). SDK versions older than `SdkApi__MinimumSdkVersion` get `426 sdk_outdated`.
+
+| Route | Purpose |
+|---|---|
+| `POST /link/start` | Starts a device link for `gameId` and `deviceName`: returns the device code, the user code, the link page (`{Site__BaseUrl}/link`), its lifetime, and the poll interval. `404 unknown_game`; a key of another game is `401 invalid_signature`. Rate limited |
+| `POST /link/poll` | `200` with `playerToken` (`rca_pt_…`) and the player's username once approved (only once per device code); otherwise `400 authorization_pending`, `400 slow_down`, `400 expired_token`, or `403 access_denied` |
+| `DELETE /token` | Revokes the player token in use (`204`); `401 invalid_token` for revoked, unknown, or disabled accounts' tokens, and for tokens of another game |
+| `POST /sessions` | Starts a session (`201`) from the build, toggles, mods, optional `partyId`, and `locale`: whether it's hardcore and why not (`softcoreReasons`), the published sets with their achievements (localized), and the player's unlocks. `403 cannot_collect`, `404 unknown_game`, `409 set_not_active` |
+| `PATCH /sessions/{id}` | Replaces the reported toggles or mods (`200` with `hardcore` and `softcoreReasons`); hardcore lost is never regained in the session |
+| `POST /sessions/{id}/heartbeat` | Keeps the session open and stores its presence (`204`); reopens a session the server closed |
+| `POST /sessions/{id}/end` | Ends the session (`204`) |
+| `POST /sessions/{id}/unlocks` | Records one unlock (`200`): `result` `unlocked`, `upgraded`, or `already`, and `mode` `hardcore` or `softcore` from the session's state. `404 unknown_achievement`, `404 unknown_session`, `409 session_expired` |
+| `POST /offline-sessions` | Records a session played offline and its unlocks as softcore (`200`, one result per unlock); sending the same `sessionId` again records nothing new |
+
+Player tokens are stored only as hashes and belong to one player, one game, and one device:
+linking the same game again on the same device replaces the earlier token. A session is hardcore
+only from a verified build with no assists on (toggles not classified as allowed count as assists)
+and only allowed mods. `user_unlocks` holds one row per player and achievement, written with one
+atomic upsert, so retries and concurrent requests never duplicate or downgrade an unlock. Every
+session and unlock endpoint needs a player who can collect achievements. Sessions whose heartbeats
+stopped are closed automatically; expired device links, used nonces, and tokens left unused for a
+long time are deleted automatically.
 
 Pending alpha sign-ups whose link expired are deleted automatically (confirmed ones are migrated
 to accounts when `AlphaMigration__Enabled` is on), and so are expired sessions
@@ -223,7 +306,7 @@ moderation text evidence after 90 days (except legal holds). `lang` is `en`, `es
 
 ### Conventions for all endpoints
 
-- Public endpoints live under `/api/v1`; the game-client SDK will use `/api/sdk/v1`.
+- Public endpoints live under `/api/v1`; the game-client SDK uses `/api/sdk/v1`.
 - `/api/v1` is called only by the website's server code and requires the shared internal key
   (`401` otherwise).
 - Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) ProblemDetails
@@ -233,45 +316,31 @@ moderation text evidence after 90 days (except legal holds). `lang` is `en`, `es
   `Referrer-Policy: no-referrer`.
 - Logs are structured JSON outside Development.
 
-## Game catalog
+## Games and achievement sets
 
-Until the developer portal exists, games come from `src/RecompAchievements.Api/Catalog/Games/`,
-one `<slug>.json` file per game (see an existing file for the format). At startup the API
-validates every file and makes the database match the catalog in one transaction: games and
-achievements are matched by `slug` and `apiKeyName` (ids stay stable), new ones are added, and
-ones removed from the catalog are deleted. An invalid catalog stops startup with a list of every
-problem.
+Games, sets, and achievements live only in the database: admins create games, and each game's
+developers edit it through the developer portal (above). Production keeps the games imported by
+the former JSON catalog, managed by the platform until an admin assigns developers. Locally and in
+tests, an empty database gets a few **invented** sample games (`SampleGames`); they're never
+seeded in Production.
 
-Every game names its `originalGame` (the game players need their own copy of, shown on its page).
-Optional fields: `license` (the project's SPDX id; leave it out when the repository has none),
-`featured` (shown in the homepage slider), `latestVersion` and
-`releasedAt` (the recomp's latest release; the date can't be in the future), `art` with an
-optional `cover` (2:3 grid), `hero` (wide background), and `icon` from SteamGridDB, each as
-`{ url, sourceUrl, author }`, and `steamGridDbId` (the game's SteamGridDB id, when searching by
-`originalGame` would find the wrong game).
+Sets follow [`docs/achievement-system.md`](../docs/achievement-system.md) (`GameRules`): points
+1–10, at least one `win_condition`, rarity caps per set, and `progressionStep` on story milestones.
+Achievement text is **original**: never official trophy lists or icons. A set changes only through
+its draft, which goes live after review; a published `apiKeyName` can't be removed or renamed.
 
 **Where a game's art comes from:**
 
-| `art` in the catalog file | Result |
+| `art` on the game | Result |
 |---|---|
-| With images | Curated: used as is, never fetched |
+| With images | Hand-picked: used as is, never fetched |
 | `{}` (empty) | Opted out: generated art, never fetched (use it for takedowns or wrong matches) |
-| Missing | Picked automatically once after startup through SteamGridDB's API (needs `SteamGridDb__ApiKey`): the best-rated static, safe-for-work cover, hero (3840×1240 when available, since the slider enlarges it), and icon; kept across restarts, picked again only if `steamGridDbId` changes. Lookups that fail are retried on the next start |
+| Missing | Picked automatically once after startup through SteamGridDB's API (needs `SteamGridDb__ApiKey`): the best-rated static, safe-for-work cover, hero (3840×1240 when available, since the slider enlarges it), and icon; kept across restarts. A developer setting a new `steamGridDbId` drops picked art, so it's picked again on the next start. Lookups that fail are retried on the next start |
 
-**Adding or editing a game:**
-
-1. Add or edit `Catalog/Games/<slug>.json`. Write **original** achievement text in English (Spanish
-   and Portuguese optional but expected); never copy official trophy lists or icons.
-2. Follow the rules in [`docs/achievement-system.md`](../docs/achievement-system.md): points 1–10,
-   at least one `win_condition`, rarity caps per set, and `progressionStep` on story milestones.
-3. Run `dotnet test`: `Shipped_catalog_is_valid` checks every file. With the API running under
-   `dotnet watch --no-hot-reload`, saving the file restarts it and re-imports the catalog.
-4. **Art:** leave `art` out to have it picked automatically, or curate it: on SteamGridDB, open
-   the game and pick a 600×900 grid (`cover`), a hero (`hero`), and optionally an icon. For each, copy the image link (on `cdn2.steamgriddb.com`) as `url`, the
-   asset's page (`https://www.steamgriddb.com/grid/…`, `/hero/…`, `/icon/…`) as `sourceUrl`, and
-   the uploader's name as `author`. Never download the files into the repository, and never use
-   logos.
-5. After the change is deployed, the website shows it within a few hours (its cache lifetime).
+Hand-picked art is a SteamGridDB 600×900 grid (`cover`), a hero (`hero`), and optionally an icon,
+each as `{ url, sourceUrl, author }`: the image link on `cdn2.steamgriddb.com`, the asset's page
+(`https://www.steamgriddb.com/grid/…`, `/hero/…`, `/icon/…`), and the uploader's name. Images are
+never copied into the repository, and logos are never used.
 
 ## Performance notes
 

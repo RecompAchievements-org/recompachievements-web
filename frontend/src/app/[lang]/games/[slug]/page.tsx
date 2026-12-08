@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AchievementRow } from "@/components/game/AchievementRow";
+import { AchievementList, ViewerAchievementList } from "@/components/game/AchievementList";
 import { CommentsSkeleton } from "@/components/comments/CommentsSkeleton";
 import { ConsolePill } from "@/components/game/ConsolePill";
 import { GameCommentsSection } from "@/components/game/GameCommentsSection";
@@ -124,11 +124,13 @@ async function GameDetails({ params, searchParams }: Pick<Props, "params" | "sea
             <h2 id="achievements-heading" className="font-display text-2xl font-semibold">
               {text.achievementsHeading}
             </h2>
-            <ul className="flex flex-col gap-3">
-              {coreSet.achievements.map((item) => (
-                <AchievementRow key={item.apiKeyName} achievement={item} />
-              ))}
-            </ul>
+            {coreSet.status === "published" ? (
+              <Suspense fallback={<AchievementList achievements={coreSet.achievements} />}>
+                <ViewerAchievementList slug={game.slug} achievements={coreSet.achievements} />
+              </Suspense>
+            ) : (
+              <AchievementList achievements={coreSet.achievements} />
+            )}
           </section>
         </div>
       </div>

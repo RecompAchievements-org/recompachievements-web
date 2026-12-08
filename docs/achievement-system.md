@@ -47,7 +47,7 @@ Game (e.g. Zelda 64: Recompiled)
 
 | Field | Meaning |
 |---|---|
-| Identifier | `api_key_name` (e.g. `BOSS_GASCOIGNE`), the name the SDK sends |
+| Identifier | `api_key_name` (e.g. `BOSS_GASCOIGNE`), the name the SDK sends; it never changes once its set is published, because released games send it |
 | Title, description, icon | Shown on the site in English, Spanish, and Portuguese (English is required; missing translations fall back to it); icons are original or supplied by the developer |
 | **Points** | **1–10**, set by the developer: 1 = easiest, 10 = hardest |
 | **Rarity tier** | Set by the developer and fixed: Common, Uncommon, Rare, Epic, Legendary |
@@ -80,7 +80,9 @@ the developer portal:
 | Uncommon, Common | No limit |
 
 Every new set, and every change to a published set, is **reviewed by a moderator** before it goes
-live.
+live. Nobody reviews a game they develop or a draft they edited last. The moderator approves the
+draft, which becomes the live set (published, with its revision raised), or returns it with a note;
+either way the game's developers are emailed.
 
 ### Preview sets
 
@@ -89,9 +91,12 @@ original achievement text, labeled on the site as not active and not endorsed by
 developers. Preview sets show points and rarity tiers but accept no unlocks, so they have no
 shares, Elo bonus, or medals.
 
-Until the developer portal exists, games and preview sets come from a curated **catalog** in the
-repository (one file per game, reviewed through pull requests and checked against the rules
-above, including the rarity caps). The portal replaces it.
+Admins create games with an empty preview set; a game stays off the public site until its set
+has achievements. A game's developers edit its set in the **developer portal** as a **draft**
+beside the live set, checked against the rules above (including the rarity caps), and send it for
+review; players keep seeing the live set until a moderator approves the draft. Once a set is
+published, its achievements can be edited but never removed or renamed, since players may have
+earned them.
 
 ## Hardcore and softcore
 
@@ -105,7 +110,8 @@ unlock is **hardcore** only if the session **started online** (see
    by its developer (per platform: Windows, Linux, macOS).
 2. **No assists:** every game toggle the developer classified as an **assist** (infinite health,
    save anywhere, slow motion, level select, cheats) is off. Toggles classified as **allowed**
-   (60 fps, widescreen, UI options) don't matter.
+   (60 fps, widescreen, UI options) don't matter. A toggle the developer hasn't classified counts
+   as an assist while it's on.
 3. **Allowed mods only:** every active mod (identified by mod ID and version) is on the game's
    **allowlist** of cosmetic and quality-of-life mods, or is required by the subset the achievement
    belongs to.
@@ -220,8 +226,7 @@ Beaten becomes Mastered once the remaining unlocks are upgraded.
 - **Removed achievements can be earned again** through legitimate play, under the normal rules.
   For repeat or serious cheating, a moderator **disables the account**, which blocks all further
   use while keeping its records.
-- **Set changes don't take a medal away.** A player keeps it if achievements are added or removed
-  later. When achievements are added after a medal was earned, the profile can show that new ones
+- **Set changes don't take a medal away.** A player keeps it if achievements are added later. When achievements are added after a medal was earned, the profile can show that new ones
   are available.
 - **Profile counters** show Platinum, Gold, and Silver for core sets. Each set counts once, at its
   current tier. A player chooses the games each card features: **up to three** for Platinum and
@@ -325,19 +330,26 @@ the rest, and fields marked *later*, arrive with their features.
 | `moderation_reports` (*built*) | `reporter_id`, `reported_user_id`, `target_type` (`profile`, `photo`, `comment`), `target_key`, `reason`, `details`, `snapshot`, `status` (`open`, `resolved`, `dismissed`), `resolved_by_id`, `resolved_at`, `resolution_note`, `created_at`; one open report per reporter and target |
 | `forum_categories` (*built*) | `key`, `name` and `description` (localized), `admin_only` (who may start posts), `comments_enabled`, `display_order` |
 | `forum_posts` (*built*) | `category_id`, `slug` (unique per category, fixed once published), `title` and `body` (localized Markdown), `status` (`draft`, `published`), `author_id`, `created_at`, `published_at`, `edited_at`, `pinned_at` (set while pinned) |
+| `set_reviews` (*built*) | `game_id`, `set_id`, `reviewer_id`, `decision` (`approved`, `returned`), `note`, `revision` (the set's revision after the decision), `achievement_count`, `submitted_by_id`, `submitted_at`, `created_at`; append-only log of set review decisions (no foreign keys, so entries outlive what they name) |
 | `moderation_actions` (*built*) | `moderator_id`, `target_user_id`, `action`, `report_id`, `reason`, `evidence`, `expires_at`, `created_at`; append-only audit log of staff actions |
 | `user_sessions` (*built*) | `user_id`, `token_hash`, `last_seen_at`, `expires_at` (website sign-ins, not game sessions) |
 | `user_tokens` (*built*) | `user_id`, `purpose` (`confirm_email`, `set_password`), `email`, `token_hash`, `expires_at` (single-use emailed links) |
-| `games` (*built*) | `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; curated or picked automatically), `steam_grid_db_id`; *later:* `dev_user_id`, `hmac_secret` (encrypted) |
-| `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`; *later:* draft, in review, published); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements`, `revision` (raised when achievements are added or removed) |
+| `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
+| `game_developers` (*built*) | `game_id`, `user_id`, `added_by_id`, `added_at`; the accounts that develop a game (a link, not a role; a game without one is managed by the platform) |
+| `admin_actions` (*built*) | `admin_id`, `action` (`create_game`, `update_game`, `add_developer`, `remove_developer`, `retire_key`), `game_id`, `target_user_id`, `detail`, `reason`, `created_at`; append-only log of the admin area (no foreign keys, so entries outlive what they name) |
+| `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
+| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at` |
 | `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`; *later:* `icon_url` |
-| `game_builds` | `game_id`, `platform`, `sha256`, `label` (verified builds) |
-| `game_toggles` | `game_id`, `key`, `classification` (`allowed` / `assist`) |
-| `mod_allowlist` | `game_id`, `mod_id`, `version` |
-| `game_sessions` | `user_id`, `game_id`, `build_hash`, `state` (JSON snapshot of toggles and active mods), `offline` (played without a connection and synced later; its unlocks are softcore), `downgraded_at`, `started_at`, `last_heartbeat_at` |
-| `user_unlocks` | `user_id`, `achievement_id`, `softcore_unlocked_at`, `hardcore_unlocked_at`, `session_id`, `build_hash`; unique on `(user_id, achievement_id)` |
+| `game_keys` (*built*) | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `ciphertext` (the key, encrypted), `master_key_id`, `created_by_id`, `created_at`, `retired_by_id`, `retired_at`; a game has one active key, or two while one is being replaced |
+| `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify) |
+| `game_toggles` (*built*) | `game_id`, `key`, `classification` (`allowed` / `assist`) |
+| `mod_allowlist` (*built*) | `game_id`, `mod_id`, `version` |
+| `sdk_link_requests` (*built*) | `device_code_hash`, `user_code`, `game_id`, `game_key_id`, `device_name`, `user_id` (set when the player decides), `status` (`pending`, `approved`, `denied`), `interval_seconds`, `last_polled_at`, `created_at`, `expires_at`; one row per device link in progress, deleted once the game receives the answer or the code expires |
+| `sdk_tokens` (*built*) | `user_id`, `game_id`, `token_hash`, `device_name`, `created_at`, `last_used_at`; one player token per player, game, and device (linking the same game again on that device replaces it), listed in Settings as a connected game; revoking deletes it |
+| `game_sessions` (*built*) | `user_id`, `game_id`, `sdk_token_id`, `game_key_id` (the key that started it, to see how many players still use an old build), `game_version`, `platform`, `arch`, `build_hash`, `toggles` and `mods` (JSON, the latest state the game reported), `offline` (played without a connection and synced later; its unlocks are softcore; its ID is generated by the SDK), `party_id` (groups the sessions of one co-op run), `softcore_reasons` (why it isn't hardcore: `unverified_build`, `assist_on`, `mod_not_allowed`), `downgraded_at` (when it lost hardcore), `presence_key` and `presence_values` (the latest presence), `started_at`, `last_heartbeat_at`, `ended_at` (set when the game ends it, or by the server when heartbeats stop) |
+| `user_unlocks` (*built*) | `user_id`, `achievement_id`, `softcore_unlocked_at` (the first unlock of any kind), `hardcore_unlocked_at` (the first hardcore one), `session_id` and `build_hash` (of the session behind the row's latest change); unique on `(user_id, achievement_id)` |
 | `unlock_removals` | `user_id`, `achievement_id`, `softcore_unlocked_at`, `hardcore_unlocked_at`, `session_id`, `build_hash`, `points_removed`, `moderator_id`, `reason`, `removed_at`; append-only record of each unlock a moderator removed |
-| `sdk_request_nonces` | `nonce` (primary key), `received_at`; signed requests already accepted, recorded in the same transaction as their effect so none can be replayed; old rows are cleaned up |
+| `sdk_request_nonces` (*built*) | `game_key_id` + `nonce` (primary key), `received_at`; nonces of signed requests already accepted, recorded before the request runs so none can be replayed; old rows are cleaned up |
 | `achievement_stats` | `achievement_id`, `hardcore_unlockers`, `share`, `elo_bonus`, `calculated_at` (nightly) |
 | `user_set_medals` | `user_id` + `set_id` (primary key), `kind` (`core` / `subset`), `tier` (core: 1 Silver, 2 Gold, 3 Platinum; subset: 1 Beaten, 2 Mastered; enforced by a check), `tier_1_at`, `tier_2_at`, `tier_3_at` (when each tier was reached; a skipped tier stays empty), `upgraded_at`, `earned_set_revision`, `featured_position` (core sets only; 1–3 for Platinum, 1 for Gold and Silver; unique per user and tier, null when not chosen) |
 | `user_medal_events` | `user_id`, `set_id`, `from_tier`, `to_tier`, `reason` (`earned`, `upgraded`, `moderation`), `session_id`, `actor_id` (the moderator, if any), `created_at`; append-only |
@@ -347,13 +359,15 @@ the rest, and fields marked *later*, arrive with their features.
 
 ## SDK contract (summary)
 
-The `librecompachievements` SDK will expose these operations; exact signatures are defined with the
-SDK. Its first integration, and the launch test of this whole design, is **bbport** (Bloodborne),
-which also has online co-op.
+Recomps integrate through the `librecompachievements` SDK, which calls `/api/sdk/v1`. Its first
+integration, and the launch test of this whole design, is **bbport** (Bloodborne), which also has
+online co-op. The full protocol, with every request, response, and error, is in
+[`sdk-protocol.md`](sdk-protocol.md).
 
 | Operation | Purpose |
 |---|---|
-| Start session | Sends the build hash, toggle states, and active mods; returns the game's achievements and the player's unlocks. Only enabled accounts with a confirmed email can collect achievements |
+| Device link | The player approves the game once on the website with a short code; the game receives a player token for that game only, revocable from Settings |
+| Start session | Sends the build hash, toggle states, and active mods; returns whether the session can be hardcore, the game's achievements, and the player's unlocks. Only enabled accounts with a confirmed email can collect achievements |
 | Report assist / mod change | Updates the session's state; later unlocks in the run are judged against it |
 | Unlock | Signed unlock of one achievement; the server judges it hardcore or softcore from the session's state. Unlocks that can't be sent are queued on disk and retried (see [Offline play and outages](#offline-play-and-outages)) |
 | Sync offline session | Sends a session played without a connection, with its state and unlocks, once online; its unlocks are softcore |
@@ -372,10 +386,10 @@ which also has online co-op.
 
 ## Open questions
 
+To decide when scoring is built:
+
 - **Editing a published set:** if a developer changes an achievement's points or tier (after
   review), are existing unlocks revalued immediately or at the next nightly recalculation?
 - **Collections:** a recomp that bundles several games (e.g. the Uncharted collection port) is one
   game with one core set for now, whose win condition is finishing every game. Should each game in
   a collection get its own set, with its own completion medal?
-- **Removed achievements:** if an achievement is removed from a set, do players keep its points?
-  (Medals already earned are kept.)

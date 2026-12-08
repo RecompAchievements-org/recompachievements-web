@@ -1,0 +1,371 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Infrastructure;
+
+namespace RecompAchievements.Api.Features.Portal;
+
+// The developer making a request, and the game it's about (set by RequireDeveloperAsync).
+internal sealed record PortalAccess(Guid GameId, Guid UserId);
+
+/** The developer portal: a game's developers (and admins) manage its details, achievement set
+ *  draft, verified builds, toggles, allowed mods, and game keys. Every game route re-checks access
+ *  from the database and answers 404 to anyone who isn't a developer of that game or an admin, so
+ *  games and their keys can't be probed.
+**/
+internal static class PortalEndpoints
+{
+    private const string AccessKey = "portal-access";
+    private const int MaxActiveKeys = 2;
+
+    public static RouteGroupBuilder MapPortalEndpoints(this RouteGroupBuilder api)
+    {
+        var dev = api.MapGroup("/dev").WithTags("Developer portal");
+        dev.MapGet("/games", ListGamesAsync).WithSummary("The games the signed-in account develops (all games for admins)");
+
+        var game = dev.MapGroup("/games/{slug}");
+        game.AddEndpointFilter(RequireDeveloperAsync);
+        game.MapGet("/", GetGameAsync).WithSummary("A game as its developers see it");
+
+        var writes = game.MapGroup("/").RequireRateLimiting(RateLimiting.DeveloperPolicy);
+        writes.MapPut("/details", UpdateDetailsAsync).WithSummary("Change the game details developers may edit");
+        writes.MapPut("/set/draft", SaveDraftAsync).WithSummary("Save the set draft");
+        writes.MapDelete("/set/draft", DiscardDraftAsync).WithSummary("Discard the set draft");
+        writes.MapPost("/set/draft/submit", SubmitDraftAsync).WithSummary("Send the set draft for review");
+        writes.MapPost("/builds", AddBuildAsync).WithSummary("Register a verified build");
+        writes.MapPost("/builds/{id:guid}/retire", RetireBuildAsync).WithSummary("Stop verifying a build");
+        writes.MapPut("/toggles", ReplaceTogglesAsync).WithSummary("Replace the game's toggles and their classification");
+        writes.MapPut("/mods", ReplaceModsAsync).WithSummary("Replace the mods allowed in hardcore");
+        writes.MapPost("/keys", IssueKeyAsync).WithSummary("Issue a game key (shown once)");
+        writes.MapPost("/keys/{keyId}/retire", RetireKeyAsync).WithSummary("Retire a game key");
+
+        return api;
+    }
+
+    private static async ValueTask<object?> RequireDeveloperAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var http = invocation.HttpContext;
+        var sessions = http.RequestServices.GetRequiredService<Sessions>();
+        var db = http.RequestServices.GetRequiredService<AppDbContext>();
+        if (await sessions.ResolveAsync(http, http.RequestAborted) is not { } session ||
+            http.GetRouteValue("slug") is not string slug)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var gameId = await db.Games.Where(g => g.Slug == slug).Select(g => (Guid?)g.Id).FirstOrDefaultAsync(http.RequestAborted);
+        if (gameId is null || !await CanDevelopAsync(db, session.UserId, gameId.Value, http.RequestAborted))
+        {
+            return TypedResults.NotFound();
+        }
+
+        http.Items[AccessKey] = new PortalAccess(gameId.Value, session.UserId);
+        return await next(invocation);
+    }
+
+    private static async Task<bool> CanDevelopAsync(AppDbContext db, Guid userId, Guid gameId, CancellationToken cancellationToken) =>
+        await db.GameDevelopers.AnyAsync(d => d.GameId == gameId && d.UserId == userId, cancellationToken) ||
+        await db.Users.AnyAsync(u => u.Id == userId && u.Role == UserRoles.Admin && u.IsEnabled, cancellationToken);
+
+    private static PortalAccess Access(HttpContext context) => (PortalAccess)context.Items[AccessKey]!;
+
+    private static ProblemHttpResult Problem(int status, string code, string title) => AccountProblems.Create(status, code, title);
+
+    private static async Task<Results<Ok<DevGameSummaryResponse[]>, ProblemHttpResult>> ListGamesAsync(
+        HttpContext context, AppDbContext db, Sessions sessions, CancellationToken cancellationToken)
+    {
+        if (await sessions.ResolveAsync(context, cancellationToken) is not { } session)
+        {
+            return AccountProblems.NotSignedIn();
+        }
+
+        var isAdmin = await db.Users.AnyAsync(u => u.Id == session.UserId && u.Role == UserRoles.Admin && u.IsEnabled, cancellationToken);
+        var games = await db.Games
+            .Where(g => isAdmin || db.GameDevelopers.Any(d => d.GameId == g.Id && d.UserId == session.UserId))
+            .OrderBy(g => g.DisplayOrder).ThenBy(g => g.Title)
+            .Select(g => new
+            {
+                g.Slug,
+                g.Title,
+                SetStatus = g.Sets.Where(s => s.Kind == AchievementSetKind.Core).Select(s => s.Status).FirstOrDefault(),
+                DraftStatus = db.AchievementSetDrafts
+                    .Where(d => g.Sets.Any(s => s.Id == d.SetId && s.Kind == AchievementSetKind.Core))
+                    .Select(d => d.Status).FirstOrDefault(),
+                HasActiveKey = db.GameKeys.Any(k => k.GameId == g.Id && k.RetiredAt == null),
+            })
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(games
+            .Select(g => new DevGameSummaryResponse(g.Slug, g.Title, g.SetStatus ?? AchievementSetStatus.Preview, g.DraftStatus, g.HasActiveKey))
+            .ToArray());
+    }
+
+    private static async Task<Results<Ok<DevGameResponse>, NotFound>> GetGameAsync(
+        HttpContext context, AppDbContext db, CancellationToken cancellationToken) =>
+        await LoadAsync(db, Access(context).GameId, cancellationToken) is { } game ? TypedResults.Ok(game) : TypedResults.NotFound();
+
+    private static async Task<DevGameResponse?> LoadAsync(AppDbContext db, Guid gameId, CancellationToken cancellationToken)
+    {
+        var game = await db.Games.AsSplitQuery()
+            .Include(g => g.Sets).ThenInclude(s => s.Achievements)
+            .FirstOrDefaultAsync(g => g.Id == gameId, cancellationToken);
+        if (game is null)
+        {
+            return null;
+        }
+
+        var set = game.Sets.Single(s => s.Kind == AchievementSetKind.Core);
+        var draft = await db.AchievementSetDrafts.FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
+        var builds = await db.GameBuilds.Where(b => b.GameId == gameId).OrderBy(b => b.CreatedAt)
+            .Select(b => new DevBuildResponse(b.Id, b.Platform, b.Arch, b.Sha256, b.Label, b.CreatedAt, b.RetiredAt))
+            .ToArrayAsync(cancellationToken);
+        var toggles = await db.GameToggles.Where(t => t.GameId == gameId).OrderBy(t => t.Key)
+            .Select(t => new DevToggle(t.Key, t.Classification)).ToArrayAsync(cancellationToken);
+        var mods = await db.AllowedMods.Where(m => m.GameId == gameId).OrderBy(m => m.ModId).ThenBy(m => m.Version)
+            .Select(m => new DevMod(m.ModId, m.Version)).ToArrayAsync(cancellationToken);
+        var keys = await db.GameKeys.Where(k => k.GameId == gameId).OrderBy(k => k.CreatedAt)
+            .Select(k => new DevKeyResponse(k.KeyId, k.CreatedAt, k.RetiredAt)).ToArrayAsync(cancellationToken);
+        var developers = await db.GameDevelopers.Where(d => d.GameId == gameId)
+            .Join(db.Users, d => d.UserId, u => u.Id, (d, u) => u.Username)
+            .OrderBy(name => name).ToArrayAsync(cancellationToken);
+
+        var live = set.Achievements.OrderBy(a => a.DisplayOrder)
+            .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))
+            .ToArray();
+        return new DevGameResponse(
+            game.Id,
+            game.Slug,
+            game.Title,
+            new DevGameDetails(game.Summary, game.Platforms, game.RepoUrl, game.License, game.LatestVersion, game.ReleasedAt, game.SteamGridDbId),
+            new DevSetResponse(
+                set.Status,
+                set.Revision,
+                live,
+                draft is null ? null : new DevDraftResponse(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], draft.ReviewNote, draft.UpdatedAt, draft.SubmittedAt)),
+            builds,
+            toggles,
+            mods,
+            keys,
+            developers);
+    }
+
+    private static async Task<Results<Ok<DevGameResponse>, ValidationProblem, NotFound>> UpdateDetailsAsync(
+        UpdateGameDetailsRequest request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var errors = GameRules.Release(request.LatestVersion, request.ReleasedAt, today).ToList();
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors.ToDictionary(e => e.MemberNames.First(), e => new[] { e.ErrorMessage! }));
+        }
+
+        var access = Access(context);
+        var game = await db.Games.AsTracking().FirstAsync(g => g.Id == access.GameId, cancellationToken);
+        game.Summary = request.Summary;
+        game.Platforms = request.Platforms;
+        game.RepoUrl = request.RepoUrl;
+        game.License = request.License;
+        game.LatestVersion = request.LatestVersion;
+        game.ReleasedAt = request.ReleasedAt;
+        if (game.SteamGridDbId != request.SteamGridDbId && game.Art is { AutoPicked: true })
+        {
+            game.Art = null; // The art came from the old SteamGridDB game: pick it again.
+        }
+
+        game.SteamGridDbId = request.SteamGridDbId;
+        game.UpdatedAt = time.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<Ok<DevGameResponse>, ProblemHttpResult, NotFound>> SaveDraftAsync(
+        SaveDraftRequest request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var access = Access(context);
+        var set = await CoreSetAsync(db, access.GameId, cancellationToken);
+        var draft = await db.AchievementSetDrafts.AsTracking().FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
+        if (draft?.Status == DraftStatuses.InReview)
+        {
+            return Problem(StatusCodes.Status409Conflict, "draft_in_review", "The draft is being reviewed and can't change now");
+        }
+
+        // Players' unlocks point at published achievements: they can't disappear or be renamed.
+        if (set.Status == AchievementSetStatus.Published)
+        {
+            var kept = request.Achievements.Select(a => a.ApiKeyName).ToHashSet(StringComparer.Ordinal);
+            var removed = set.Achievements.Select(a => a.ApiKeyName).Where(name => !kept.Contains(name)).Order().ToArray();
+            if (removed.Length > 0)
+            {
+                return Problem(StatusCodes.Status409Conflict, "published_achievement_removed",
+                    $"Published achievements can't be removed or renamed: {string.Join(", ", removed)}");
+            }
+        }
+
+        var now = time.GetUtcNow();
+        if (draft is null)
+        {
+            draft = new AchievementSetDraft { SetId = set.Id, Achievements = [], Status = DraftStatuses.Editing };
+            db.AchievementSetDrafts.Add(draft);
+        }
+
+        draft.Achievements = [.. request.Achievements.Select(DraftAchievement.From)];
+        draft.Status = DraftStatuses.Editing;
+        draft.UpdatedById = access.UserId;
+        draft.UpdatedAt = now;
+        draft.SubmittedAt = null;
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DiscardDraftAsync(
+        HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var set = await CoreSetAsync(db, Access(context).GameId, cancellationToken);
+        var draft = await db.AchievementSetDrafts.AsTracking().FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
+        if (draft?.Status == DraftStatuses.InReview)
+        {
+            return Problem(StatusCodes.Status409Conflict, "draft_in_review", "The draft is being reviewed and can't change now");
+        }
+
+        if (draft is not null)
+        {
+            db.AchievementSetDrafts.Remove(draft);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<Ok<DevGameResponse>, ProblemHttpResult, NotFound>> SubmitDraftAsync(
+        HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var access = Access(context);
+        var set = await CoreSetAsync(db, access.GameId, cancellationToken);
+        var draft = await db.AchievementSetDrafts.AsTracking().FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
+        if (draft is null)
+        {
+            return Problem(StatusCodes.Status409Conflict, "no_draft", "There is no draft to submit");
+        }
+
+        if (draft.Status == DraftStatuses.InReview)
+        {
+            return Problem(StatusCodes.Status409Conflict, "draft_in_review", "The draft is already being reviewed");
+        }
+
+        draft.Status = DraftStatuses.InReview;
+        draft.SubmittedAt = time.GetUtcNow();
+        draft.UpdatedById = access.UserId;
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<Created<DevBuildResponse>, ProblemHttpResult>> AddBuildAsync(
+        AddBuildRequest request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var sha256 = request.Sha256.ToLowerInvariant();
+        if (await db.GameBuilds.AnyAsync(b => b.GameId == gameId && b.Sha256 == sha256, cancellationToken))
+        {
+            return Problem(StatusCodes.Status409Conflict, "build_exists", "This build is already registered");
+        }
+
+        var build = new GameBuild
+        {
+            GameId = gameId,
+            Platform = request.Platform,
+            Arch = request.Arch,
+            Sha256 = sha256,
+            Label = request.Label.Trim(),
+            CreatedAt = time.GetUtcNow(),
+        };
+        db.GameBuilds.Add(build);
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Created(
+            (string?)null,
+            new DevBuildResponse(build.Id, build.Platform, build.Arch, build.Sha256, build.Label, build.CreatedAt, build.RetiredAt));
+    }
+
+    private static async Task<Results<NoContent, NotFound>> RetireBuildAsync(
+        Guid id, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
+        if (build is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        build.RetiredAt ??= time.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Ok<DevToggle[]>> ReplaceTogglesAsync(
+        ReplaceTogglesRequest request, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.GameToggles.Where(t => t.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
+        db.GameToggles.AddRange(request.Toggles.Select(t => new GameToggle { GameId = gameId, Key = t.Key, Classification = t.Classification }));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.Ok(request.Toggles.OrderBy(t => t.Key, StringComparer.Ordinal).ToArray());
+    }
+
+    private static async Task<Ok<DevMod[]>> ReplaceModsAsync(
+        ReplaceModsRequest request, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.AllowedMods.Where(m => m.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
+        db.AllowedMods.AddRange(request.Mods.Select(m => new AllowedMod { GameId = gameId, ModId = m.ModId, Version = m.Version }));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.Ok(request.Mods.OrderBy(m => m.ModId, StringComparer.Ordinal).ThenBy(m => m.Version, StringComparer.Ordinal).ToArray());
+    }
+
+    private static async Task<Results<Created<IssuedKeyResponse>, ProblemHttpResult>> IssueKeyAsync(
+        HttpContext context, AppDbContext db, GameKeyVault vault, TimeProvider time, CancellationToken cancellationToken)
+    {
+        if (!vault.IsConfigured)
+        {
+            return Problem(StatusCodes.Status503ServiceUnavailable, "keys_unavailable", "Game keys can't be issued right now");
+        }
+
+        var access = Access(context);
+        if (await db.GameKeys.CountAsync(k => k.GameId == access.GameId && k.RetiredAt == null, cancellationToken) >= MaxActiveKeys)
+        {
+            return Problem(StatusCodes.Status409Conflict, "too_many_keys", "Retire a key before issuing another (at most two are active)");
+        }
+
+        var (text, record) = vault.Issue(access.GameId, access.UserId, time.GetUtcNow());
+        db.GameKeys.Add(record);
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Created((string?)null, new IssuedKeyResponse(record.KeyId, text));
+    }
+
+    private static async Task<Results<NoContent, NotFound>> RetireKeyAsync(
+        string keyId, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var access = Access(context);
+        var key = await db.GameKeys.AsTracking().FirstOrDefaultAsync(k => k.KeyId == keyId && k.GameId == access.GameId, cancellationToken);
+        if (key is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (key.RetiredAt is null)
+        {
+            key.RetiredAt = time.GetUtcNow();
+            key.RetiredById = access.UserId;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return TypedResults.NoContent();
+    }
+
+    private static Task<AchievementSet> CoreSetAsync(AppDbContext db, Guid gameId, CancellationToken cancellationToken) =>
+        db.AchievementSets.Include(s => s.Achievements).FirstAsync(s => s.GameId == gameId && s.Kind == AchievementSetKind.Core, cancellationToken);
+}

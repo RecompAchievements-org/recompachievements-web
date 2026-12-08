@@ -4,37 +4,40 @@ using RecompAchievements.Api.Features.Games;
 
 namespace RecompAchievements.Api.Tests.Games;
 
-// Runs against the shipped catalog, which ApiFactory imports at startup.
+// Runs against the sample games, which ApiFactory seeds at startup.
 public sealed class GameEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly IReadOnlyList<CatalogGame> Shipped = Catalog.Load(Catalog.DefaultDirectory);
+    private static readonly IReadOnlyList<Game> Samples = SampleGames.Create(DateTimeOffset.UnixEpoch);
+
+    private static AchievementInput[] Inputs(Game game) =>
+        [.. game.Sets[0].Achievements.Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))];
 
     [Fact]
-    public async Task List_returns_every_catalog_game_in_display_order_with_totals()
+    public async Task List_returns_every_game_in_display_order_with_totals()
     {
         using var client = factory.CreateWebsiteClient();
 
         var games = await client.GetFromJsonAsync<GameSummaryResponse[]>("/api/v1/games", Ct);
 
         Assert.NotNull(games);
-        var expected = Shipped.OrderBy(game => game.DisplayOrder).ToArray();
+        var expected = Samples.OrderBy(game => game.DisplayOrder).ToArray();
         Assert.Equal(expected.Select(game => game.Slug), games.Select(game => game.Slug));
         Assert.All(games, game => Assert.Equal("preview", game.SetStatus));
         var first = expected[0];
-        Assert.Equal(first.CoreSet.Achievements.Length, games[0].AchievementCount);
-        Assert.Equal(first.CoreSet.Achievements.Sum(achievement => achievement.Points), games[0].TotalPoints);
+        Assert.Equal(first.Sets[0].Achievements.Count, games[0].AchievementCount);
+        Assert.Equal(first.Sets[0].Achievements.Sum(achievement => achievement.Points), games[0].TotalPoints);
         Assert.Equal(first.Featured, games[0].Featured);
         Assert.Equal(first.LatestVersion, games[0].LatestVersion);
         Assert.Equal(first.ReleasedAt, games[0].ReleasedAt);
     }
 
     [Fact]
-    public async Task Detail_returns_achievements_in_catalog_order()
+    public async Task Detail_returns_achievements_in_display_order()
     {
         using var client = factory.CreateWebsiteClient();
-        var expected = Shipped[0];
+        var expected = Samples[0];
 
         var game = await client.GetFromJsonAsync<GameDetailResponse>($"/api/v1/games/{expected.Slug}", Ct);
 
@@ -42,21 +45,31 @@ public sealed class GameEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(expected.Title, game.Title);
         Assert.Equal(expected.OriginalGame, game.OriginalGame);
         Assert.Equal(expected.License, game.License);
-        Assert.Equal(expected.CoreSet.Achievements.Select(a => a.ApiKeyName), game.CoreSet.Achievements.Select(a => a.ApiKeyName));
-        Assert.Equal(expected.CoreSet.Achievements[0].Title.En, game.CoreSet.Achievements[0].Title);
+        Assert.Equal(expected.Sets[0].Achievements.Select(a => a.ApiKeyName), game.CoreSet.Achievements.Select(a => a.ApiKeyName));
+        Assert.Equal(expected.Sets[0].Achievements[0].Title.En, game.CoreSet.Achievements[0].Title);
     }
 
     [Fact]
     public async Task Detail_is_translated_when_a_language_is_requested()
     {
         using var client = factory.CreateWebsiteClient();
-        var expected = Shipped[0];
+        var expected = Samples[0];
 
         var game = await client.GetFromJsonAsync<GameDetailResponse>($"/api/v1/games/{expected.Slug}?lang=es", Ct);
 
         Assert.NotNull(game);
         Assert.Equal(expected.Summary.Es, game.Summary);
-        Assert.Equal(expected.CoreSet.Achievements[0].Description.Es, game.CoreSet.Achievements[0].Description);
+        Assert.Equal(expected.Sets[0].Achievements[0].Description.Es, game.CoreSet.Achievements[0].Description);
+    }
+
+    [Fact]
+    public void Sample_games_follow_the_set_rules()
+    {
+        Assert.All(Samples, game =>
+        {
+            Assert.Empty(GameRules.Achievements(Inputs(game), "achievements"));
+            Assert.Empty(GameRules.Text(game.Summary, "summary", 300).Concat(GameRules.Platforms(game.Platforms, "platforms")));
+        });
     }
 
     [Fact]

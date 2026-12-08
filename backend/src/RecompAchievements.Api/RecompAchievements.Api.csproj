@@ -3,7 +3,16 @@
   <PropertyGroup>
     <RootNamespace>RecompAchievements.Api</RootNamespace>
     <UserSecretsId>recompachievements-api</UserSecretsId>
+    <!-- Keep the built-in [LoggerMessage] generator; the telemetry one is removed below. -->
+    <DisableMicrosoftExtensionsLoggingSourceGenerator>false</DisableMicrosoftExtensionsLoggingSourceGenerator>
   </PropertyGroup>
+
+  <!-- A second [LoggerMessage] generator makes editors report every logging call as ambiguous. -->
+  <Target Name="RemoveTelemetryLoggingGenerator" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Microsoft.Gen.Logging'" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" />
@@ -19,13 +28,6 @@
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
-  </ItemGroup>
-
-  <!-- The curated game catalog ships with the API and is imported at startup. -->
-  <ItemGroup>
-    <Content Update="Catalog/Games/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <!-- dotnet watch restarts the API when a catalog file changes, so the import runs again. -->
-    <Watch Include="Catalog/Games/*.json" />
   </ItemGroup>
 
   <ItemGroup>

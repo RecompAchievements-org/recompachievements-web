@@ -6,8 +6,8 @@ using RecompAchievements.Api.Features.Games;
 
 namespace RecompAchievements.Api.Tests.Games;
 
-/** Catalog games without art get it once from the art source (a fake here; no API is called),
- *  keep it across imports, and never override curated or opted-out art.
+/** Games without art get it once from the art source (a fake here; no API is called), keep it,
+ *  and never lose hand-picked or opted-out art.
 **/
 public sealed class GameArtFillerTests : IAsyncLifetime
 {
@@ -43,15 +43,21 @@ public sealed class GameArtFillerTests : IAsyncLifetime
 
     private static readonly GameArt Picked = new() { Cover = Image("grid", 1), Hero = Image("hero", 2), AutoPicked = true };
 
-    private static CatalogGame Game(GameArt? art = null, int? steamGridDbId = null) =>
-        new("art-game", "Art Game", "ps2", "Original Art Game", ["windows"], null, 1, new LocalizedText("Summary"),
-            new CatalogSet([new CatalogAchievement("FINISH", new LocalizedText("Finish"), new LocalizedText("Finish it"), 5, "common", "win_condition", null)]),
-            Art: art, SteamGridDbId: steamGridDbId);
-
-    private async Task Import(CatalogGame game)
+    private async Task Add(GameArt? art = null)
     {
         await using var scope = _factory.Services.CreateAsyncScope();
-        await CatalogImporter.ImportAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), [game], TimeProvider.System, Ct);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Games.Add(new Game
+        {
+            Slug = "art-game",
+            Title = "Art Game",
+            OriginalPlatform = "ps2",
+            OriginalGame = "Original Art Game",
+            Platforms = ["windows"],
+            Summary = new LocalizedText("Summary"),
+            Art = art,
+        });
+        await db.SaveChangesAsync(Ct);
     }
 
     private async Task Fill(IGameArtSource source)
@@ -63,17 +69,16 @@ public sealed class GameArtFillerTests : IAsyncLifetime
     private async Task<GameArt?> StoredArt()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
-        return (await scope.ServiceProvider.GetRequiredService<AppDbContext>().Games.SingleAsync(Ct)).Art;
+        return (await scope.ServiceProvider.GetRequiredService<AppDbContext>().Games.SingleAsync(game => game.Slug == "art-game", Ct)).Art;
     }
 
     [Fact]
-    public async Task Game_without_catalog_art_gets_it_once_and_keeps_it()
+    public async Task Game_without_art_gets_it_once_and_keeps_it()
     {
         var source = new FakeArtSource(() => Picked);
 
-        await Import(Game());
+        await Add();
         await Fill(source);
-        await Import(Game());
         await Fill(source);
 
         Assert.Equal([("Original Art Game", (int?)null)], source.Calls);
@@ -83,28 +88,24 @@ public sealed class GameArtFillerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Catalog_art_replaces_picked_art_and_is_never_fetched()
+    public async Task Hand_picked_art_is_never_fetched_again()
     {
         var source = new FakeArtSource(() => Picked);
-        await Import(Game());
-        await Fill(source);
-
         var curated = new GameArt { Cover = Image("grid", 9) };
-        await Import(Game(curated));
+
+        await Add(curated);
         await Fill(source);
 
-        Assert.Single(source.Calls);
-        var art = await StoredArt();
-        Assert.False(art?.AutoPicked);
-        Assert.Equal(curated.Cover, art?.Cover);
+        Assert.Empty(source.Calls);
+        Assert.Equal(curated.Cover, (await StoredArt())?.Cover);
     }
 
     [Fact]
-    public async Task Empty_catalog_art_opts_out_of_picking()
+    public async Task Empty_art_opts_out_of_picking()
     {
         var source = new FakeArtSource(() => Picked);
 
-        await Import(Game(new GameArt()));
+        await Add(new GameArt());
         await Fill(source);
 
         Assert.Empty(source.Calls);
@@ -114,22 +115,9 @@ public sealed class GameArtFillerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Changing_the_SteamGridDB_id_picks_art_again()
-    {
-        var source = new FakeArtSource(() => Picked);
-        await Import(Game());
-        await Fill(source);
-
-        await Import(Game(steamGridDbId: 4242));
-        await Fill(source);
-
-        Assert.Equal([("Original Art Game", (int?)null), ("Original Art Game", (int?)4242)], source.Calls);
-    }
-
-    [Fact]
     public async Task A_failed_lookup_leaves_the_game_without_art()
     {
-        await Import(Game());
+        await Add();
 
         await Fill(new FakeArtSource(() => throw new HttpRequestException("unreachable")));
 
@@ -139,20 +127,11 @@ public sealed class GameArtFillerTests : IAsyncLifetime
     [Fact]
     public async Task Any_lookup_error_is_skipped_instead_of_stopping_the_api()
     {
-        await Import(Game());
+        await Add();
 
         // A timeout from the resilience pipeline or a malformed reply isn't an HttpRequestException.
         await Fill(new FakeArtSource(() => throw new InvalidOperationException("unexpected reply")));
 
         Assert.Null(await StoredArt());
-    }
-
-    [Fact]
-    public void Catalog_cannot_mark_art_as_picked_or_use_a_bad_id()
-    {
-        var errors = Catalog.Validate([Game(new GameArt { AutoPicked = true }, steamGridDbId: 0)], DateOnly.FromDateTime(DateTime.UtcNow));
-
-        Assert.Contains(errors, error => error.Contains("autoPicked is set by the API", StringComparison.Ordinal));
-        Assert.Contains(errors, error => error.Contains("steamGridDbId must be", StringComparison.Ordinal));
     }
 }

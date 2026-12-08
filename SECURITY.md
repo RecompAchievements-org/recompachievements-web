@@ -31,8 +31,12 @@ This is a volunteer-run project, so timelines are best effort.
 
 In scope:
 
-- The website and its APIs (`recompachievements.org`)
+- The website and its APIs (`recompachievements.org` and `api.recompachievements.org`)
 - Forging, replaying, or tampering with achievement unlocks (e.g. bypassing request signing)
+- Getting or using a game's key, or changing a game in the developer portal, without being one
+  of its developers or an admin
+- Linking a game to someone else's account, or getting or using a player token without that
+  player's approval
 - Authentication, session, or API-key weaknesses, including email + password, Discord and GitHub
   sign-in, account linking, and password reset
 - Bypassing who may post or delete comments (profile walls and game pages), or private account data appearing on a public

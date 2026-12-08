@@ -27,7 +27,7 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   backend directly. That layer calls the .NET API (`backend/`) from server code only, using a
   server-only base URL environment variable; the browser never talks to the API. Features are
   built end to end (database → API → page), so there is no mock-data layer. The exceptions, by
-  the owner's request, are `components/progress/sampleProgress.ts` (used by `/progress` and public
+  the owner's request, are `components/progress/sampleProgress.ts` (medals and subsets on public
   profiles) and `components/profile/sampleBadges.ts`: they must stay labeled "sample data" on
   screen, those pages stay `noindex`, and they're deleted when real data exists.
 - `src/lib/api/client.ts` (`apiPost`, typed `ApiResult`, ProblemDetails) is the only place that
@@ -36,6 +36,8 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
 - Forms post to **Server Actions** (`actions.ts` next to the page) and use `useActionState` in a
   small client component. Actions receive the locale as a hidden field (root params aren't
   available there), return error **codes** that the client translates, and never return secrets.
+  The one exception is a newly issued game key, which the developer portal shows once and keeps
+  only in client state; never log it, cache it, or put it in a URL.
   Validate on the server even when the input has native constraints.
 - Mutations triggered by emailed links happen on a button press (POST), never on page load.
 - Forms that send email to a typed address (account sign-up, forgot-password)
@@ -144,7 +146,9 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/content-policy` — what the site hosts, image sources, removal requests; keep it in step with the
   image guardrail
 - `/games` — game directory (`GameGrid`)
-- `/games/[slug]` — game detail: info, preview notice, and achievements on the left; a sticky
+- `/games/[slug]` — game detail: info, preview notice, and achievements on the left (for a
+  published set, `ViewerAchievementList` marks the signed-in player's unlocks in its own
+  `<Suspense>`, with the plain cached list as the fallback); a sticky
   `GameDetailsCard` on the right (download and repository links, what the player must own,
   platforms, version, license); on phones the card follows the header. Below both, saved player
   comments (`GameCommentsSection`) in their own `<Suspense>`, so the cached game details never wait
@@ -163,7 +167,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   trophy icons), last achievements earned, subsets
   earned (Mastered and Beaten counters with a list; medals, achievements, and subsets each
   show a short "none earned" legend when empty), completion, and last game played on the left
-  (`ProfileSampleSections`, labeled sample data); `ProfileCard` on the right (first on phones) with
+  (`ProfileSections`: achievements, completion, and last game come from the player's unlocks;
+  medals and subsets are labeled sample data); `ProfileCard` on the right (first on phones) with
   the username on top, photo (staff accounts get a small `StaffRibbon` tab hanging from the middle of its top edge,
   with a thin line along that edge in the same color: Admin in purple, Moderator in gold, named the
   same in every language; the comment preview card shows the same role as a `StaffTag`), points, Elo, ranking (empty until scoring exists), last
@@ -171,7 +176,12 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   below at full width. `noindex`; other casings redirect to the real username
 - `/account/settings` — private: profile information (username, account type, member since, last
   activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), email (add and confirm one when missing), connected platforms,
+  connected games (one entry per game and device, each disconnected after a confirmation dialog),
   password (worded as "change" or "set" depending on whether one exists), sign out
+- `/link` — Link a Game: a signed-in player enters the code a game shows (or arrives with
+  `?code=` from its QR code), sees the game and device, and approves or denies. Signed-out visitors
+  keep the code in the short-lived `link_code` cookie while they sign in (email or Discord/GitHub),
+  and sign-in brings them back (`afterSignIn`). `noindex`
 - `/rules` — public community rules; keep them in step with moderation behavior and the content policy
 - `/forum` — forum home: each category with its Pinned and Recent Posts sections (skeletons match);
   `/forum/[category]` lists published posts in numbered pages of 25
@@ -181,13 +191,26 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   (`CategoryCard` is shared with the home page's Latest News). The header's `ReleaseBadge` opens
   `siteConfig.releasePost`; point it at the new announcement with each release
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
-  `/moderation/log` review a report, an account, and the audit log
+  `/moderation/log` review a report, an account, and the audit log; `/moderation/sets` lists set
+  drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
+  it or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
-- `/progress/[username]` — public completion progress; only real, active players (`notFound()`
-  otherwise). Sample data, labeled on screen and `noindex`, until real unlocks exist
+- `/progress/[username]` — public completion progress from the player's unlocks (every game
+  played, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
+  the profile
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
-- `/dev` — developer portal: register a recomp, manage achievements and keys
+- `/dev` — developer portal: the games the signed-in account develops (all games for admins);
+  `/dev/games/[slug]` manages one: details, the set draft (sent for review), verified builds,
+  toggles, allowed mods, and game keys (the Game Keys section also shows the game ID to copy into
+  `rca_config.game_id`). `noindex`; it shows the not-found page to anyone the API
+  answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
+  game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
+  change keeps what was typed. The header menu offers it to developers and admins
+- `/admin` — admins only (`requireAdmin`, `noindex`): every game and the new-game form;
+  `/admin/games/[slug]` edits a game's admin fields and art, its developers (with an account
+  search), and retires its keys with a reason; `/admin/log` is the admin log. Forms reuse the
+  portal's `usePanelForm` and `ConfirmButton`; game changes call `updateTag` for the game's tags
 
 `/`, `/privacy`, `/content-policy`, `/games`,
 and `/games/[slug]` are live in production:
@@ -229,7 +252,7 @@ src/
 │   ├── layout/     # site chrome (SiteHeader, SiteFooter, Logo, LocaleSwitcher, SocialLinks)
 │   ├── seo/        # JsonLd for schema.org structured data
 │   ├── ui/         # generic primitives (Button, Card, Badge, ExternalLink, Skeleton, HumanCheck)
-│   └── <feature>/  # feature components (alpha/, auth/, comments/, game/, moderation/, profile/)
+│   └── <feature>/  # feature components (alpha/, auth/, comments/, dev/, game/, moderation/, profile/)
 ├── lib/
 │   ├── api/        # data access layer: server-only calls to the .NET API and their response types
 │   ├── auth/       # session.ts (account cookies, current account); forms.ts (form rules, error codes)

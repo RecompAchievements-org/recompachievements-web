@@ -11,8 +11,10 @@ traditional emulators.
 
 > 🚧 **Status: alpha (v1.0).** The website and the API are live, with a game directory of preview achievement sets, player accounts (email and password,
 > Discord, or GitHub) with public profiles, profile photos, and comments, community moderation,
-> and a forum for project news. Badges, medals, scores, and progress are previews with sample data
-> for now. The developer portal and the C/C++ SDK come next.
+> and a forum for project news. Game pages and profiles show players' real unlocks and completion;
+> badges, medals, subsets, and scores are still previews with sample data. The developer portal is
+> ready, and the SDK API is being built: games can be linked to player accounts and record sessions
+> and unlocks.
 
 ---
 
@@ -30,7 +32,7 @@ routine runs) instead of watching memory addresses.
 ## Goals
 
 1. **A standard for recomp achievements.** One lightweight, open SDK any recomp can drop in:
-   `RA_UnlockAchievement("BOSS_GASCOIGNE")`.
+   `rca_unlock(client, "BOSS_GASCOIGNE")`.
 2. **A home for players.** Profiles, completion percentages, rarity stats, recent unlocks, and
    (later) leaderboards and live "currently playing" presence.
 3. **Tools for recomp developers.** A portal to register a recomp, define achievement sets, and
@@ -66,7 +68,7 @@ What that means for design decisions:
 | Repository | Visibility | Purpose | License |
 |---|---|---|---|
 | **recompachievements-web** (this repo) | Public | Website, REST API, database migrations | AGPL-3.0 |
-| `librecompachievements` | Public (planned) | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps such as bbport) |
+| [`librecompachievements`](https://github.com/RecompAchievements-org/librecompachievements) | Public | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps such as bbport) |
 | `api-docs` | Public (planned) | OpenAPI specs for bots, overlays, Steam Deck plugins | — |
 | `infra` | Private | Deployment configuration | — |
 
@@ -100,11 +102,17 @@ What that means for design decisions:
   signed-in visitors are identified by an opaque session token that the website keeps in an
   HttpOnly cookie (the browser never calls the API). API keys for community tools come later.
   e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`.
-- **Game client / SDK API — `/api/sdk/v1/...`**:
-  - `POST /session/start` — authenticates the player's client token, records the executable's
-    build hash, toggles, and active mods, returns achievement definitions and unlock state.
-  - `POST /unlock` — accepts only requests signed with the game's secret key, then applies
-    server-side integrity checks before recording the unlock.
+- **Game client / SDK API — `/api/sdk/v1/...`** (live at `https://api.recompachievements.org`):
+  called only by the SDK. Every request is signed with the game's key; players link a game once with a short code
+  approved on the website (`/link`), which gives the game a player token for that game only.
+  - `POST /link/start`, `POST /link/poll` — the device link; `DELETE /token` signs the game out.
+  - `POST /sessions` — records the executable's build hash, toggles, and active mods, and returns
+    whether the session can be hardcore, the achievements, and the player's unlocks.
+  - `POST /sessions/{id}/unlocks` — records an unlock after server-side integrity checks;
+    `PATCH /sessions/{id}`, `…/heartbeat`, and `…/end` report changes, presence, and the end.
+  - `POST /offline-sessions` — syncs a session played without a connection (softcore).
+
+  The full contract is in [`docs/sdk-protocol.md`](docs/sdk-protocol.md).
 
 Both APIs are versioned in the path. Once a version is in use by released recomps or community
 tools, breaking changes go to a new version and the old one stays supported until it is retired with
@@ -122,13 +130,16 @@ legitimately earned (forged unlocks, or earned with a hidden hack), a moderator 
 which also removes their points and lowers or removes the medal. Removed achievements can be earned
 again legitimately; repeat or serious cheaters have their accounts disabled.
 
-Until the developer portal exists, games and their **preview sets** (original achievement text,
-not active until a recomp integrates the SDK) come from a curated catalog in
-`backend/src/RecompAchievements.Api/Catalog/Games/`, one JSON file per game. The catalog also
-marks which games are **featured** on the homepage and their latest version and release date.
+Games and their achievement sets live in the platform's database. Admins create games and choose
+which are **featured** on the homepage; each game's developers manage it in the **developer
+portal**: its details (latest version, release date, repository), its achievement set (edited as a
+draft and reviewed by a moderator before it goes live), verified builds, toggles, allowed mods,
+and game keys. A **preview set** (original achievement text) is shown but accepts no unlocks; a
+**published** set accepts them once the recomp integrates the SDK.
 
 The full design, including the data model and the SDK operations, is in
-[`docs/achievement-system.md`](docs/achievement-system.md).
+[`docs/achievement-system.md`](docs/achievement-system.md); the SDK's protocol is in
+[`docs/sdk-protocol.md`](docs/sdk-protocol.md).
 
 ### Accounts
 
@@ -178,6 +189,10 @@ with how to appeal. **Admins** also manage roles. Copyright complaints use notic
 valid requests to `contact@recompachievements.org` are handled within 5 business days, and repeat
 infringers are disabled. The public rules are at `/rules`.
 
+Moderators also **review achievement sets**: a new set, or a change to a published one, goes live
+only once a moderator who doesn't develop the game approves it; otherwise it goes back to its
+developers with a note.
+
 ### Website pages (v1.0)
 
 | Route | Page |
@@ -188,18 +203,19 @@ infringers are disabled. The public rules are at `/rules`.
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
 | `/welcome` | After a Discord/GitHub sign-up: shows the account email (or that there is none yet) and picks the username |
 | `/account` | Sends signed-in players to their own profile |
-| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
+| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (badges, medals, and subsets are labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
 | `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, connected platforms, password, sign out |
 | `/account/messages` | Placeholder for messages between players (future feature) |
-| `/progress/[username]` | Public completion progress of a player; shows labeled sample data until real unlocks exist |
+| `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, points, and every game played, most recent first |
 | `/privacy` | Privacy notice |
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
-| `/moderation` | Staff only: report queue, report and account reviews, and the audit log |
+| `/moderation` | Staff only: report queue, report and account reviews, achievement set reviews (`/moderation/sets`), and the audit log |
+| `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
 | `/games` | Game directory |
-| `/games/[slug]` | Game detail — achievements, points, rarity, and saved player comments |
-| `/dev` | Developer portal — register a recomp, manage achievements and keys |
+| `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks marked), and saved player comments |
+| `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
 Brazil** (`/pt/...`). See [`frontend/README.md`](frontend/README.md#internationalization).
@@ -213,7 +229,7 @@ recompachievements-web/
 ├── frontend/            # Next.js 16 website (see frontend/README.md)
 ├── backend/             # .NET 10 REST API (see backend/README.md)
 ├── docker-compose.yml   # Local PostgreSQL 17 for development
-├── docs/                # Design docs (achievement-system.md)
+├── docs/                # Design docs (achievement-system.md, sdk-protocol.md)
 ├── AGENTS.md            # Rules for AI coding agents
 ├── SECURITY.md          # How to report vulnerabilities
 └── LICENSE              # AGPL-3.0
@@ -268,13 +284,17 @@ Account, DNS, and email configuration are kept outside this repository.
   accounts, an audit log, and public community rules
 - [x] Saved game comments, sharing the wall's rules, reports, and moderation
 - [x] Forum with an admin-only News category and the Alpha v1.0 announcement
-- [ ] Developer portal. It **replaces the JSON game catalog**: games and achievements are then edited
-  only through it and stored only in PostgreSQL, and the catalog importer is deleted.
+- [x] Developer portal: it **replaced the JSON game catalog**, so games and achievements are
+  stored only in PostgreSQL. Developers manage details, set drafts, builds, toggles, mods, and game
+  keys; admins create games, choose their developers, and can retire any game's key, with every
+  change in an admin log; moderators approve or return each set draft before it goes live
+- [x] SDK API (`/api/sdk/v1`, live at `https://api.recompachievements.org`): signed requests, the
+  device link (the Link a Game page, and Connected games in Settings), sessions, unlocks (hardcore
+  and softcore), and offline sessions, with real unlocks on game pages and profiles
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
-  integration (see [Launch target](#launch-target-bbport-bloodborne-)). **Requires the catalog to be
-  replaced first:** its import deletes achievements removed from the files, which would erase
-  players' unlocks once real unlocks exist.
+  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the SDK API first
+  (device link, sessions, and unlocks)
 - [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
   automated bot
 - [ ] Leaderboards, live presence, and the public API docs

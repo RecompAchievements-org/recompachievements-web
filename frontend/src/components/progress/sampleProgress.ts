@@ -1,40 +1,10 @@
-import type { Achievement, GameSummary } from "@/lib/api/games";
+import type { GameSummary } from "@/lib/api/games";
 
-export interface SampleGameProgress {
-  game: GameSummary;
-  unlocked: number;
-  points: number;
-  percent: number;
-}
-
-const sampleCompletion = [1, 0.72, 0.45, 0.18];
-
-/** Mock completion shown on /progress pages and public profiles until real unlocks exist: the same
- *  fixed shares of real catalog games, for everyone, always labeled as sample data. Delete this
- *  file when the API returns real progress.
+/** Sample medals and subsets shown on public profiles until scoring exists: the same real games
+ *  for everyone, always labeled as sample data. Delete this file when the API returns real medals
+ *  and subsets.
 **/
-export function buildSampleProgress(games: GameSummary[]): SampleGameProgress[] {
-  return games
-    .filter((game) => game.achievementCount > 0)
-    .slice(0, sampleCompletion.length)
-    .map((game, index) => {
-      const share = sampleCompletion[index] ?? 0;
-      const unlocked = Math.round(game.achievementCount * share);
-      return {
-        game,
-        unlocked,
-        points: Math.round(game.totalPoints * share),
-        percent: Math.round((unlocked / game.achievementCount) * 100),
-      };
-    });
-}
-
-const sampleAchievementCount = 6;
-
-// The highest-value achievements of a game, shown as sample recent achievements.
-export function sampleAchievements(achievements: Achievement[]): Achievement[] {
-  return [...achievements].sort((a, b) => b.points - a.points).slice(0, sampleAchievementCount);
-}
+const sampleGames = (games: GameSummary[]) => games.filter((game) => game.achievementCount > 0);
 
 export const medalTiers = ["platinum", "gold", "silver"] as const;
 export type MedalTier = (typeof medalTiers)[number];
@@ -55,11 +25,11 @@ export interface SampleMedal {
 /** Sample medals: a game counts once, at its highest tier. Platinum features four games out of a
  *  larger total, to show that the total can be higher, and Silver stays empty to show that state.
 **/
-export function sampleMedals(games: GameSummary[], rows: SampleGameProgress[]): SampleMedal[] {
-  const others = games.filter((game) => game.achievementCount > 0 && !rows.some((row) => row.game.slug === game.slug));
+export function sampleMedals(games: GameSummary[]): SampleMedal[] {
+  const listed = sampleGames(games);
   const earned: Record<MedalTier, GameSummary[]> = {
-    platinum: [...rows.slice(0, 1).map((row) => row.game), ...others.slice(0, 3)],
-    gold: rows.slice(1, 2).map((row) => row.game),
+    platinum: [listed[0], ...listed.slice(2, 5)].filter((game): game is GameSummary => game !== undefined),
+    gold: listed.slice(1, 2),
     silver: [],
   };
   return medalTiers.map((tier) => ({
@@ -78,15 +48,16 @@ export interface SampleSubset {
   status: SubsetStatus;
 }
 
-// Sample subset results; the catalog has no real subsets yet, so they're named by type.
-export function sampleSubsets(rows: SampleGameProgress[]): SampleSubset[] {
-  const samples: { row: number; type: SubsetType; status: SubsetStatus }[] = [
-    { row: 0, type: "challenge", status: "mastered" },
-    { row: 0, type: "dlc", status: "beaten" },
-    { row: 1, type: "randomizer", status: "beaten" },
+// Sample subset results; no game has real subsets yet, so they're named by type.
+export function sampleSubsets(games: GameSummary[]): SampleSubset[] {
+  const listed = sampleGames(games);
+  const samples: { game: number; type: SubsetType; status: SubsetStatus }[] = [
+    { game: 0, type: "challenge", status: "mastered" },
+    { game: 0, type: "dlc", status: "beaten" },
+    { game: 1, type: "randomizer", status: "beaten" },
   ];
-  return samples.flatMap(({ row, type, status }) => {
-    const game = rows[row]?.game;
+  return samples.flatMap(({ game: index, type, status }) => {
+    const game = listed[index];
     return game ? [{ game, type, status }] : [];
   });
 }

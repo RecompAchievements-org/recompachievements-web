@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { FormMessage, SubmitButton } from "@/components/auth/FormParts";
@@ -12,8 +13,9 @@ import { formatDate, interpolate } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getPlatforms, platforms, type Platform } from "@/lib/api/accounts";
+import { getConnectedGames, type ConnectedGame } from "@/lib/api/deviceLinks";
 import { isAuthError } from "@/lib/auth/forms";
-import { getCurrentAccount, getEmailOffer } from "@/lib/auth/session";
+import { getCurrentAccount, getEmailOffer, visitor } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/site";
 import { startPlatform } from "../../auth/actions";
 import { dismissEmailOffer, signOutAction } from "./actions";
@@ -21,6 +23,7 @@ import { DisconnectButton } from "./DisconnectButton";
 import { AddEmailForm } from "./EmailForms";
 import { PasswordLinkForm } from "./PasswordLinkForm";
 import { PhotoForm } from "./PhotoForm";
+import { RevokeGameButton } from "./RevokeGameButton";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { auth } = await getMessages();
@@ -61,6 +64,15 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
   }
   const connected: Record<Platform, boolean> = { discord: account.discordConnected, github: account.githubConnected };
   const shown = platforms.filter((platform) => offered.includes(platform) || connected[platform]);
+
+  // Null when the list couldn't be loaded, so the section says so instead of showing none.
+  let games: ConnectedGame[] | null = null;
+  try {
+    const result = await getConnectedGames(await visitor());
+    if (result.ok) games = result.data;
+  } catch (caught) {
+    console.error("Loading connected games failed", caught);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -193,6 +205,42 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
         </Section>
       )}
 
+      <Section title={copy.gamesHeading} intro={copy.gamesIntro}>
+        {games === null ? (
+          <p className="text-sm text-danger">{copy.gamesUnavailable}</p>
+        ) : games.length === 0 ? (
+          <p className="text-sm text-subtle">
+            {rich(copy.gamesEmpty, {
+              link: (
+                <Link href={localizePath(locale, "/link")} className="text-accent underline hover:text-accent-strong">
+                  {copy.gamesLinkPage}
+                </Link>
+              ),
+            })}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {games.map((game) => (
+              <li key={game.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Link
+                    href={localizePath(locale, `/games/${game.gameSlug}`)}
+                    className="font-semibold wrap-anywhere text-accent underline hover:text-accent-strong"
+                  >
+                    {game.gameTitle}
+                  </Link>
+                  <span className="text-sm wrap-anywhere">{game.deviceName}</span>
+                  <span className="text-sm text-muted">
+                    {interpolate(copy.gamesLastUsed, { date: longDate(locale, game.lastUsedAt) })}
+                  </span>
+                </div>
+                <RevokeGameButton id={game.id} game={game.gameTitle} device={game.deviceName} locale={locale} messages={copy} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
       {/** The wording depends on whether this changes a password or sets the account's first one. **/}
       <Section title={account.hasPassword ? settings.changePasswordHeading : settings.setPasswordHeading}>
         <p className="text-muted">{account.hasPassword ? settings.changePasswordBody : settings.setPasswordBody}</p>
@@ -242,7 +290,7 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 function SettingsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-6">
-      {[4, 1, 3, 2, 3, 2].map((lines, index) => (
+      {[4, 1, 3, 2, 3, 2, 2].map((lines, index) => (
         <Card key={index} className="flex flex-col gap-4 p-5 sm:p-6">
           <SkeletonText widths={["w-32"]} className="font-display text-xl" />
           <SkeletonText widths={Array.from({ length: lines }, (_, line) => (line === lines - 1 ? "w-1/2" : "w-full"))} />

@@ -11,9 +11,10 @@ traditional emulators.
 
 > 🚧 **Status: alpha (v1.0).** The website and the API are live, with a game directory of preview achievement sets, player accounts (email and password,
 > Discord, or GitHub) with public profiles, profile photos, and comments, community moderation,
-> and a forum for project news. Badges, medals, scores, and progress are previews with sample data
-> for now. The developer portal is ready, and the SDK API is being built: games can be linked to
-> player accounts and record sessions and unlocks, which the website doesn't show yet.
+> and a forum for project news. Game pages and profiles show players' real unlocks and completion;
+> badges, medals, subsets, and scores are still previews with sample data. The developer portal is
+> ready, and the SDK API is being built: games can be linked to player accounts and record sessions
+> and unlocks.
 
 ---
 
@@ -202,10 +203,10 @@ developers with a note.
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
 | `/welcome` | After a Discord/GitHub sign-up: shows the account email (or that there is none yet) and picks the username |
 | `/account` | Sends signed-in players to their own profile |
-| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
+| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (badges, medals, and subsets are labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
 | `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, connected platforms, password, sign out |
 | `/account/messages` | Placeholder for messages between players (future feature) |
-| `/progress/[username]` | Public completion progress of a player; shows labeled sample data until real unlocks exist |
+| `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, points, and every game played, most recent first |
 | `/privacy` | Privacy notice |
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
@@ -213,7 +214,7 @@ developers with a note.
 | `/moderation` | Staff only: report queue, report and account reviews, achievement set reviews (`/moderation/sets`), and the audit log |
 | `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
 | `/games` | Game directory |
-| `/games/[slug]` | Game detail — achievements, points, rarity, and saved player comments |
+| `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks marked), and saved player comments |
 | `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
@@ -289,7 +290,7 @@ Account, DNS, and email configuration are kept outside this repository.
   change in an admin log; moderators approve or return each set draft before it goes live
 - [ ] SDK API (`/api/sdk/v1`, in progress). Done: signed requests, the device link (the Link a
   Game page, and Connected games in Settings), sessions, unlocks (hardcore and softcore), and
-  offline sessions. Next: real unlocks on game pages and profiles, and the public API host
+  offline sessions, with real unlocks on game pages and profiles. Next: the public API host
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
   integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the SDK API first

@@ -91,6 +91,9 @@
     "platforms": "Disponível para",
     "sourceCode": "Código-fonte",
     "achievementsHeading": "Conquistas",
+    "yourProgress": "Você desbloqueou {unlocked} de {total} conquistas.",
+    "unlockedOn": "Desbloqueada em {date}",
+    "hardcore": "Hardcore",
     "previewTitle": "Conjunto em prévia",
     "previewText": "Um rascunho da comunidade que ainda não está ativo: estas conquistas não podem ser obtidas até que o recomp integre o SDK do RecompAchievements. Sem afiliação nem apoio dos desenvolvedores do recomp.",
     "kind": {
@@ -543,11 +546,11 @@
     "unavailable": "Não conseguimos carregar este progresso. Tente de novo em alguns minutos.",
     "photoAlt": "Foto de perfil padrão",
     "sampleTitle": "Dados de exemplo",
-    "sampleText": "Esta página é uma prévia. Estes números são exemplos, não o progresso real desta pessoa. O progresso real vai aparecer quando os recomps puderem desbloquear conquistas.",
     "averageCompletion": "Conclusão média",
     "achievementsUnlocked": "Conquistas desbloqueadas",
     "pointsEarned": "Pontos obtidos",
     "gamesHeading": "Jogos",
+    "noGames": "Nenhum jogo jogado ainda.",
     "gameLine": "{unlocked} de {total} conquistas · {points}"
   },
   "profile": {
@@ -556,7 +559,7 @@
     "unavailable": "Não conseguimos carregar este perfil. Tente de novo em alguns minutos.",
     "progressLink": "Progresso de conclusão",
     "settingsLink": "Configurações da conta",
-    "sampleText": "Os emblemas, medalhas, subsets, conquistas, a conclusão e o último jogo desta página são exemplos, não o progresso real desta pessoa. Os dados reais vão aparecer quando os recomps puderem desbloquear conquistas.",
+    "sampleText": "Os emblemas, medalhas e subsets desta página são exemplos, não o progresso real desta pessoa. Os reais virão com as pontuações.",
     "sectionsUnavailable": "Não conseguimos carregar esta seção. Tente de novo em alguns minutos.",
     "medalsHeading": "Medalhas conquistadas",
     "medalTiers": {

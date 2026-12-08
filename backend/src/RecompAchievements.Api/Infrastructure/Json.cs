@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Progress;
 using RecompAchievements.Api.Features.Sdk;
 using RecompAchievements.Api.Infrastructure.Media;
 
@@ -37,6 +38,8 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ConnectResponse))]
 [JsonSerializable(typeof(MeResponse))]
 [JsonSerializable(typeof(PublicPlayerResponse))]
+[JsonSerializable(typeof(PlayerProgressResponse))]
+[JsonSerializable(typeof(PlayerGameUnlockResponse[]))]
 [JsonSerializable(typeof(CreateCommentRequest))]
 [JsonSerializable(typeof(CommentResponse))]
 [JsonSerializable(typeof(CommentPageResponse))]

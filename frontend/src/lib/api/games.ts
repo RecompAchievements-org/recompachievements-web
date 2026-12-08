@@ -5,7 +5,7 @@ import { apiGet } from "./client";
 
 export type RarityTier = "common" | "uncommon" | "rare" | "epic" | "legendary";
 export type AchievementKind = "progression" | "win_condition" | "standard";
-export type SetStatus = "preview";
+export type SetStatus = "preview" | "published";
 
 // One SteamGridDB image: its CDN link, its SteamGridDB page, and the artist to credit.
 export interface ArtImage {

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { localizePath, type Locale } from "@/i18n/config";
 import { formatNumber, interpolate, plural } from "@/i18n/format";
 import type { Messages } from "@/i18n/server";
-import type { SampleGameProgress } from "./sampleProgress";
+import { completionPercent, type GameProgress } from "@/lib/api/progress";
 
 export function ProgressBar({ label, percent }: { label: string; percent: number }) {
   return (
@@ -22,16 +22,17 @@ export function ProgressBar({ label, percent }: { label: string; percent: number
 }
 
 // "9 of 13 achievements · 49 pts", shared by the progress rows and the last game played.
-export function progressLine({ game, unlocked, points }: SampleGameProgress, locale: Locale, messages: Messages) {
+export function progressLine({ unlocked, achievementCount, points }: GameProgress, locale: Locale, messages: Messages) {
   return interpolate(messages.progress.gameLine, {
     unlocked: formatNumber(locale, unlocked),
-    total: formatNumber(locale, game.achievementCount),
+    total: formatNumber(locale, achievementCount),
     points: plural(locale, points, messages.achievement.points),
   });
 }
 
-export function ProgressRow({ row, locale, messages }: { row: SampleGameProgress; locale: Locale; messages: Messages }) {
-  const { game, percent } = row;
+export function ProgressRow({ row, locale, messages }: { row: GameProgress; locale: Locale; messages: Messages }) {
+  const { game } = row;
+  const percent = completionPercent(row);
 
   return (
     <li>

@@ -63,7 +63,7 @@ src/
 │   │   ├── welcome/          # After a Discord/GitHub sign-up: shows the account email, picks the username
 │   │   ├── account/          # Redirect to own profile; [username]/ public profile and wall;
 │   │   │                     # settings/ (photo, email, platforms, password, sign out); messages/ (placeholder)
-│   │   ├── progress/         # [username]/: public completion progress (labeled sample data for now)
+│   │   ├── progress/         # [username]/: public completion progress
 │   │   ├── auth/             # startPlatform action; callback/[provider]/route.ts receives Discord/GitHub
 │   │   ├── games/            # Game directory; [slug]/ game page, its loading skeleton, and social card
 │   │   ├── moderation/       # Staff only: report queue, reports/[id], users/[username], log, server actions
@@ -98,8 +98,8 @@ src/
 │   ├── moderation/           # ReportButton, ModerationControls (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), sampleBadges,
-│   │                         # ProfileSampleSections
-│   ├── progress/             # ProgressRow; sampleProgress: mock data until real unlocks exist
+│   │                         # ProfileSections
+│   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
 │   ├── seo/                  # JsonLd (schema.org structured data)
 │   └── ui/                   # Primitives: Button/ButtonLink, Card, Badge, ExternalLink, Skeleton,
 │                             # HumanCheck (client, human-verification widget)
@@ -190,7 +190,9 @@ Signed-in accounts without a confirmed email see a banner under the header
 account pages are `noindex` and left out of the sitemap.
 
 **Public profiles:** `/account/<username>` can be opened by anyone and shows only public data
-(`getPublicPlayer`), labeled sample sections (badges, medals, last achievements earned, subsets earned, completion, last game played), and a
+(`getPublicPlayer`), the player's last achievements earned, completion, and last game played
+(`getPlayerProgress` in `src/lib/api/progress.ts`, per request), labeled sample sections (badges,
+medals, subsets earned), and a
 full-width comment wall. Walls and game pages both use `SavedComments` (built on the shared
 `CommentThread`) with a thread reference, so they share posting, deleting, reports, mute notices,
 and numbered pages (`CommentPagination`, `?commentsPage=` in the URL, one page shown at a time). Every comment

@@ -1,14 +1,14 @@
 # RecompAchievements — Backend
 
 The REST API behind [recompachievements.org](https://recompachievements.org/): the public web API
-(`/api/v1`) used by the website and community tools, and later the game-client API
-(`/api/sdk/v1`) used by `librecompachievements`. For the project overview see the
+(`/api/v1`) used by the website and community tools, and the game-client API (`/api/sdk/v1`)
+used by `librecompachievements`. For the project overview see the
 [root README](../README.md); coding rules for this folder live in [`AGENTS.md`](AGENTS.md).
 
 > **Status:** live in production with health checks, the alpha tester sign-up (with double
 > opt-in email), the game directory (preview achievement sets), the developer portal, and player
-> accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. SDK
-> endpoints come next.
+> accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. The SDK
+> API has its foundation (request signing) and the device link; sessions and unlocks come next.
 
 ## Stack
 
@@ -74,6 +74,7 @@ backend/
 │       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
+│       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
 │       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
 │       │                             # AlphaSignupMigration (alpha list to accounts)
@@ -108,7 +109,8 @@ environments set these (see `.env.example`):
 | `AlphaPhase__EndsAt` | Optional. When the alpha phase ends (ISO 8601). Empty while the alpha runs; accounts created before it are alpha testers (`isAlphaTester`) |
 | `AlphaMigration__Enabled` | `true` for the release that migrates the earlier alpha list: confirmed sign-ups become accounts and get a welcome email with a set-password link. Runs at startup and then hourly until everyone is migrated; safe to leave on |
 | `AlphaMigration__DryRun` | With `Enabled`, only logs what a run would do (accounts to create, existing accounts, adjusted usernames, welcomes waiting) |
-| `Site__BaseUrl` | Website address used in email links (`https://recompachievements.org`; `http://localhost:3000` locally) |
+| `Site__BaseUrl` | Website address used in email links and the device link page the SDK shows (`https://recompachievements.org`; `http://localhost:3000` locally) |
+| `SdkApi__MinimumSdkVersion` | Optional. The oldest SDK version (e.g. `1.0.0-alpha.2`) the SDK API still serves; older versions get `426 sdk_outdated`. Empty: every version is served |
 
 `appsettings.Development.json` holds local-only values (database credentials matching
 `docker-compose.yml`, a development internal key); real secrets never go in the repository.
@@ -255,6 +257,32 @@ and `409 not_in_review` when no draft is waiting (also when another reviewer dec
 decision is saved with its `set_reviews` entry, and the game's developers are emailed in their
 language.
 
+**Device link and connected games** (website side). Signed in (`401 not_signed_in` otherwise). The
+link routes are rate limited per session, so codes can't be guessed.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/v1/link/{code}` | A pending device link by the code the game shows (any case, with or without the dash): the game's slug and title, the device name, and when the code expires. `404 link_invalid`, `410 link_expired` |
+| `POST /api/v1/link/{code}/approve`, `/deny` | Approves the link for the signed-in account, or denies it (`204`); the game's next poll gets the player token or `access_denied`. `404 link_invalid`, `410 link_expired` |
+| `GET /api/v1/auth/connected-games` | The games linked to the account, one entry per device: game, device name, linked and last used dates |
+| `DELETE /api/v1/auth/connected-games/{id}` | Revokes that player token (`204`); the game must be linked again. `404` for anyone else's |
+
+**SDK API** (`/api/sdk/v1`). Called by games through `librecompachievements`, never by the website,
+and outside the internal key. [`docs/sdk-protocol.md`](../docs/sdk-protocol.md) is the contract:
+every request is signed with the game's key, and the signature, timestamp, and nonce are checked
+before the body is read by the endpoint (`401 invalid_signature`, `401 stale_request`,
+`401 key_revoked`). SDK versions older than `SdkApi__MinimumSdkVersion` get `426 sdk_outdated`.
+
+| Route | Purpose |
+|---|---|
+| `POST /link/start` | Starts a device link for `gameId` and `deviceName`: returns the device code, the user code, the link page (`{Site__BaseUrl}/link`), its lifetime, and the poll interval. `404 unknown_game`; a key of another game is `401 invalid_signature`. Rate limited |
+| `POST /link/poll` | `200` with `playerToken` (`rca_pt_…`) and the player's username once approved (only once per device code); otherwise `400 authorization_pending`, `400 slow_down`, `400 expired_token`, or `403 access_denied` |
+| `DELETE /token` | Revokes the player token in use (`204`); `401 invalid_token` for revoked, unknown, or disabled accounts' tokens, and for tokens of another game |
+
+Player tokens are stored only as hashes and belong to one player, one game, and one device:
+linking the same game again on the same device replaces the earlier token. Expired device links,
+used nonces, and tokens left unused for a long time are deleted automatically.
+
 Pending alpha sign-ups whose link expired are deleted automatically (confirmed ones are migrated
 to accounts when `AlphaMigration__Enabled` is on), and so are expired sessions
 and email links, email + password registrations never confirmed before their link expired, and
@@ -263,7 +291,7 @@ moderation text evidence after 90 days (except legal holds). `lang` is `en`, `es
 
 ### Conventions for all endpoints
 
-- Public endpoints live under `/api/v1`; the game-client SDK will use `/api/sdk/v1`.
+- Public endpoints live under `/api/v1`; the game-client SDK uses `/api/sdk/v1`.
 - `/api/v1` is called only by the website's server code and requires the shared internal key
   (`401` otherwise).
 - Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) ProblemDetails

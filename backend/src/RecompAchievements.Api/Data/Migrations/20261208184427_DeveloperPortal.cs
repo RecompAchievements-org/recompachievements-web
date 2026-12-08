@@ -174,6 +174,35 @@ namespace RecompAchievements.Api.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "sdk_tokens",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    token_hash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
+                    device_name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    last_used_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_sdk_tokens", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_sdk_tokens_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_sdk_tokens_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "set_reviews",
                 columns: table => new
                 {
@@ -192,6 +221,65 @@ namespace RecompAchievements.Api.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_set_reviews", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sdk_link_requests",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_key_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    device_name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    device_code_hash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
+                    user_code = table.Column<string>(type: "character(8)", fixedLength: true, maxLength: 8, nullable: false),
+                    status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    interval_seconds = table.Column<int>(type: "integer", nullable: false),
+                    last_polled_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_sdk_link_requests", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_sdk_link_requests_game_keys_game_key_id",
+                        column: x => x.game_key_id,
+                        principalTable: "game_keys",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_sdk_link_requests_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_sdk_link_requests_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "sdk_request_nonces",
+                columns: table => new
+                {
+                    game_key_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    nonce = table.Column<byte[]>(type: "bytea", maxLength: 16, nullable: false),
+                    received_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_sdk_request_nonces", x => new { x.game_key_id, x.nonce });
+                    table.ForeignKey(
+                        name: "fk_sdk_request_nonces_game_keys_game_key_id",
+                        column: x => x.game_key_id,
+                        principalTable: "game_keys",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -227,6 +315,64 @@ namespace RecompAchievements.Api.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_device_code_hash",
+                table: "sdk_link_requests",
+                column: "device_code_hash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_expires_at",
+                table: "sdk_link_requests",
+                column: "expires_at");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_game_id",
+                table: "sdk_link_requests",
+                column: "game_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_game_key_id",
+                table: "sdk_link_requests",
+                column: "game_key_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_user_code",
+                table: "sdk_link_requests",
+                column: "user_code",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_link_requests_user_id",
+                table: "sdk_link_requests",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_request_nonces_received_at",
+                table: "sdk_request_nonces",
+                column: "received_at");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_tokens_game_id",
+                table: "sdk_tokens",
+                column: "game_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_tokens_last_used_at",
+                table: "sdk_tokens",
+                column: "last_used_at");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_tokens_token_hash",
+                table: "sdk_tokens",
+                column: "token_hash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_sdk_tokens_user_id_game_id",
+                table: "sdk_tokens",
+                columns: new[] { "user_id", "game_id" });
+
+            migrationBuilder.CreateIndex(
                 name: "ix_set_reviews_set_id",
                 table: "set_reviews",
                 column: "set_id");
@@ -248,16 +394,25 @@ namespace RecompAchievements.Api.Data.Migrations
                 name: "game_developers");
 
             migrationBuilder.DropTable(
-                name: "game_keys");
-
-            migrationBuilder.DropTable(
                 name: "game_toggles");
 
             migrationBuilder.DropTable(
                 name: "mod_allowlist");
 
             migrationBuilder.DropTable(
+                name: "sdk_link_requests");
+
+            migrationBuilder.DropTable(
+                name: "sdk_request_nonces");
+
+            migrationBuilder.DropTable(
+                name: "sdk_tokens");
+
+            migrationBuilder.DropTable(
                 name: "set_reviews");
+
+            migrationBuilder.DropTable(
+                name: "game_keys");
 
             migrationBuilder.DropColumn(
                 name: "revision",

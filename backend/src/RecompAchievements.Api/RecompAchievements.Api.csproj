@@ -3,7 +3,16 @@
   <PropertyGroup>
     <RootNamespace>RecompAchievements.Api</RootNamespace>
     <UserSecretsId>recompachievements-api</UserSecretsId>
+    <!-- Keep the built-in [LoggerMessage] generator; the telemetry one is removed below. -->
+    <DisableMicrosoftExtensionsLoggingSourceGenerator>false</DisableMicrosoftExtensionsLoggingSourceGenerator>
   </PropertyGroup>
+
+  <!-- A second [LoggerMessage] generator makes editors report every logging call as ambiguous. -->
+  <Target Name="RemoveTelemetryLoggingGenerator" AfterTargets="ResolveReferences">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Microsoft.Gen.Logging'" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" />

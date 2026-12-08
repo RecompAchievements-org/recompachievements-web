@@ -45,6 +45,22 @@ internal static class RateLimiting
     public const string AdminPolicy = "admin";
     private const int AdminWritesPerWindow = 120;
 
+    // Device links games start, and their polls (the poll interval itself is enforced by slow_down).
+    public const string SdkLinkStartPolicy = "sdk-link-start";
+    private const int SdkLinkStartsPerWindow = 20;
+    public const string SdkLinkPollPolicy = "sdk-link-poll";
+    private const int SdkLinkPollsPerWindow = 600;
+
+    // Player token revocations by games.
+    public const string SdkTokenPolicy = "sdk-token";
+    private const int SdkTokenWritesPerWindow = 30;
+
+    /** Device link codes looked up, approved, or denied, and connected games revoked, per signed-in
+     *  session within 15 minutes, so link codes can't be guessed.
+    **/
+    public const string LinkApprovalPolicy = "link-approval";
+    private const int LinkApprovalsPerWindow = 20;
+
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<RateLimitingOptions>(configuration.GetSection("RateLimiting"));
@@ -112,6 +128,18 @@ internal static class RateLimiting
             options.AddPolicy(ForumPolicy, context => WindowLimit(context, ForumWritesPerWindow));
             options.AddPolicy(DeveloperPolicy, context => WindowLimit(context, DeveloperWritesPerWindow));
             options.AddPolicy(AdminPolicy, context => WindowLimit(context, AdminWritesPerWindow));
+            options.AddPolicy(SdkLinkStartPolicy, context => WindowLimit(context, SdkLinkStartsPerWindow));
+            options.AddPolicy(SdkLinkPollPolicy, context => WindowLimit(context, SdkLinkPollsPerWindow));
+            options.AddPolicy(SdkTokenPolicy, context => WindowLimit(context, SdkTokenWritesPerWindow));
+            options.AddPolicy(LinkApprovalPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    SessionPartition(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = LinkApprovalsPerWindow,
+                        Window = TimeSpan.FromMinutes(15),
+                        QueueLimit = 0,
+                    }));
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (rejection, cancellationToken) =>
@@ -148,6 +176,15 @@ internal static class RateLimiting
                 Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0,
             });
+
+    // The signed-in session (by a hash of its token, never the token itself), else the client IP.
+    private static string SessionPartition(HttpContext context)
+    {
+        var authorization = context.Request.Headers.Authorization.ToString();
+        return authorization.Length == 0
+            ? ClientAddress.Resolve(context)
+            : "session:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(authorization)));
+    }
 
     private static bool SendsEmail(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == EmailSendingPolicy;

@@ -173,7 +173,12 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   below at full width. `noindex`; other casings redirect to the real username
 - `/account/settings` — private: profile information (username, account type, member since, last
   activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), email (add and confirm one when missing), connected platforms,
+  connected games (one entry per game and device, each disconnected after a confirmation dialog),
   password (worded as "change" or "set" depending on whether one exists), sign out
+- `/link` — Link a Game: a signed-in player enters the code a game shows (or arrives with
+  `?code=` from its QR code), sees the game and device, and approves or denies. Signed-out visitors
+  keep the code in the short-lived `link_code` cookie while they sign in (email or Discord/GitHub),
+  and sign-in brings them back (`afterSignIn`). `noindex`
 - `/rules` — public community rules; keep them in step with moderation behavior and the content policy
 - `/forum` — forum home: each category with its Pinned and Recent Posts sections (skeletons match);
   `/forum/[category]` lists published posts in numbered pages of 25

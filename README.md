@@ -187,6 +187,10 @@ with how to appeal. **Admins** also manage roles. Copyright complaints use notic
 valid requests to `contact@recompachievements.org` are handled within 5 business days, and repeat
 infringers are disabled. The public rules are at `/rules`.
 
+Moderators also **review achievement sets**: a new set, or a change to a published one, goes live
+only once a moderator who doesn't develop the game approves it; otherwise it goes back to its
+developers with a note.
+
 ### Website pages (v1.0)
 
 | Route | Page |
@@ -205,7 +209,7 @@ infringers are disabled. The public rules are at `/rules`.
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
-| `/moderation` | Staff only: report queue, report and account reviews, and the audit log |
+| `/moderation` | Staff only: report queue, report and account reviews, achievement set reviews (`/moderation/sets`), and the audit log |
 | `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
 | `/games` | Game directory |
 | `/games/[slug]` | Game detail — achievements, points, rarity, and saved player comments |
@@ -281,11 +285,12 @@ Account, DNS, and email configuration are kept outside this repository.
 - [ ] Developer portal (in progress): it **replaced the JSON game catalog**, so games and
   achievements are stored only in PostgreSQL. Done: developers manage details, set drafts, builds,
   toggles, mods, and game keys; admins create games, choose their developers, and can retire any
-  game's key, with every change in an admin log. Next: set review
+  game's key, with every change in an admin log; moderators approve or return each set draft before
+  it goes live. Next: the SDK API (`/api/sdk/v1`)
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
-  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs set review first,
-  so bbport's set can be published
+  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the SDK API first
+  (device link, sessions, and unlocks)
 - [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
   automated bot
 - [ ] Leaderboards, live presence, and the public API docs

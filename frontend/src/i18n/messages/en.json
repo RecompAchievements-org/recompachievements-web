@@ -745,6 +745,67 @@
           "submit": "Apply Legal Hold"
         }
       }
+    },
+    "sets": {
+      "tab": "Set Reviews",
+      "title": "Set Reviews",
+      "intro": "New achievement sets, and every change to a set, go live only after a moderator approves them. You can’t review a game you develop or a draft you edited.",
+      "pending": "Waiting for Review",
+      "none": "No sets are waiting for review.",
+      "recent": "Recent Decisions",
+      "noRecent": "No decisions yet.",
+      "review": "Review",
+      "notYours": "Someone else reviews this one",
+      "counts": "Live: {live} · Draft: {draft}",
+      "submitted": "Sent by {username} on {date}",
+      "submittedUnknown": "Sent on {date}",
+      "revision": "Revision {revision}",
+      "setStatus": {
+        "preview": "Preview",
+        "published": "Published"
+      },
+      "decisions": {
+        "approved": "Approved",
+        "returned": "Returned"
+      },
+      "allSets": "All Set Reviews",
+      "originalGame": "Original game: {game}",
+      "developers": "Developers",
+      "platformTeam": "No developers: the RecompAchievements team manages this game.",
+      "draftHeading": "Draft",
+      "draftIntro": "Each achievement is compared with the live set by its API name. Check that the text is original: never official trophy or achievement names or descriptions.",
+      "noDraft": "This set has no draft waiting for review.",
+      "returnedDraft": "This draft was returned to its developers.",
+      "changes": {
+        "added": "New",
+        "changed": "Changed",
+        "unchanged": "Unchanged",
+        "removed": "Removed"
+      },
+      "before": "Before",
+      "step": "Step {step}",
+      "history": "Decisions on This Set",
+      "approve": "Approve",
+      "approveTitle": "Approve this draft?",
+      "approveBody": "The draft becomes the live set, the set is published, and its developers are emailed.",
+      "approveNote": "Note (optional, kept in the record)",
+      "return": "Return",
+      "returnTitle": "Return this draft?",
+      "returnBody": "The developers are emailed your note and can change the draft and send it again. The live set doesn’t change.",
+      "returnNote": "Note for the developers",
+      "cancel": "Cancel",
+      "decided": "Done. The decision is recorded.",
+      "cannotReview": "You can’t review this set because you develop this game or edited the draft. Another moderator will review it.",
+      "errors": {
+        "invalid": "Check the note and try again.",
+        "review_forbidden": "You can’t review a set you develop or edited.",
+        "not_in_review": "This draft isn’t waiting for review anymore.",
+        "draft_invalid": "The draft breaks the set rules. Return it with a note.",
+        "published_achievement_removed": "The draft removes published achievements. Return it with a note.",
+        "not_found": "This game no longer exists.",
+        "rateLimited": "Too many changes in a short time. Please wait a moment.",
+        "unavailable": "Something went wrong. Please try again in a few minutes."
+      }
     }
   },
   "rules": {

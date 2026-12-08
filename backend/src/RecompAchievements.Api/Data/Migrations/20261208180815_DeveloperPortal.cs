@@ -173,6 +173,27 @@ namespace RecompAchievements.Api.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "set_reviews",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    set_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    reviewer_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    decision = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    note = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    revision = table.Column<int>(type: "integer", nullable: false),
+                    achievement_count = table.Column<int>(type: "integer", nullable: false),
+                    submitted_by_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    submitted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_set_reviews", x => x.id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "ix_achievement_set_drafts_status",
                 table: "achievement_set_drafts",
@@ -204,6 +225,11 @@ namespace RecompAchievements.Api.Data.Migrations
                 table: "game_keys",
                 column: "key_id",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_set_reviews_set_id",
+                table: "set_reviews",
+                column: "set_id");
         }
 
         /// <inheritdoc />
@@ -229,6 +255,9 @@ namespace RecompAchievements.Api.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "mod_allowlist");
+
+            migrationBuilder.DropTable(
+                name: "set_reviews");
 
             migrationBuilder.DropColumn(
                 name: "revision",

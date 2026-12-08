@@ -23,7 +23,7 @@ export function ModerationShell({
 }: {
   locale: Locale;
   copy: Messages["moderation"];
-  active: "queue" | "log" | null;
+  active: "queue" | "sets" | "log" | null;
   children: ReactNode;
 }) {
   const tab = (current: boolean) =>
@@ -32,9 +32,12 @@ export function ModerationShell({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label={copy.nav} className="flex gap-1">
+        <nav aria-label={copy.nav} className="flex flex-wrap gap-1">
           <Link href={localizePath(locale, "/moderation")} aria-current={active === "queue" ? "page" : undefined} className={tab(active === "queue")}>
             {copy.queue}
+          </Link>
+          <Link href={localizePath(locale, "/moderation/sets")} aria-current={active === "sets" ? "page" : undefined} className={tab(active === "sets")}>
+            {copy.sets.tab}
           </Link>
           <Link href={localizePath(locale, "/moderation/log")} aria-current={active === "log" ? "page" : undefined} className={tab(active === "log")}>
             {copy.log}

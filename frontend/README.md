@@ -204,7 +204,10 @@ a Server Action; the API checks it and creates the stored files. `ProfilePhoto` 
 the image optimizer, so a removed photo leaves no copy on the website.
 
 **Moderation:** signed-in players report profiles, photos, and comments with `ReportButton`. Staff
-use `/moderation` for the report queue, report and account reviews, and the audit log. These pages
+use `/moderation` for the report queue, report and account reviews, and the audit log, and
+`/moderation/sets` to review achievement set drafts: each draft achievement is marked new, changed
+(with its live version), or unchanged against the live set, and the reviewer approves it or returns
+it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages
 are `noindex` and show the not-found page to everyone else; the API enforces every permission.
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)

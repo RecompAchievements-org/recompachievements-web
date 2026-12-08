@@ -17,6 +17,8 @@ internal enum AccountEmailKind
     ReportActioned,
     ReportDismissed,
     AlphaWelcome,
+    SetApproved,
+    SetReturned,
 }
 
 // The localized account emails (English, Spanish, Brazilian Portuguese).
@@ -183,11 +185,40 @@ internal static class AccountEmails
             "Obrigado por entrar na lista do alfa do RecompAchievements. Criamos sua conta de jogador com este e-mail, e seu nome de usuário é {0}. Use este link para escolher uma senha e entrar:",
             "Escolher uma senha",
             "Este link expira em 7 dias e funciona uma vez; depois disso, use “Esqueceu a senha?” na página de entrada. Se você não entrou na lista do alfa, escreva para contact@recompachievements.org e apagaremos a conta."),
+
+        [(AccountEmailKind.SetApproved, "en")] = new(
+            "The achievement set for {1} is live",
+            "A moderator approved the achievement set draft for {1}. It’s now the live set on RecompAchievements.",
+            "Open the Developer Portal"),
+        [(AccountEmailKind.SetApproved, "es")] = new(
+            "El conjunto de logros de {1} ya está publicado",
+            "Un moderador aprobó el borrador del conjunto de logros de {1}. Ya es el conjunto publicado en RecompAchievements.",
+            "Abrir el portal de desarrolladores"),
+        [(AccountEmailKind.SetApproved, "pt")] = new(
+            "O conjunto de conquistas de {1} foi publicado",
+            "A moderação aprovou o rascunho do conjunto de conquistas de {1}. Agora ele é o conjunto publicado no RecompAchievements.",
+            "Abrir o portal de desenvolvedores"),
+
+        [(AccountEmailKind.SetReturned, "en")] = new(
+            "The achievement set for {1} needs changes",
+            "A moderator returned the achievement set draft for {1}. Their note: {3}",
+            "Open the Developer Portal",
+            "Edit the draft and send it for review again when it’s ready. The live set hasn’t changed."),
+        [(AccountEmailKind.SetReturned, "es")] = new(
+            "El conjunto de logros de {1} necesita cambios",
+            "Un moderador devolvió el borrador del conjunto de logros de {1}. Su nota: {3}",
+            "Abrir el portal de desarrolladores",
+            "Edita el borrador y vuelve a enviarlo a revisión cuando esté listo. El conjunto publicado no ha cambiado."),
+        [(AccountEmailKind.SetReturned, "pt")] = new(
+            "O conjunto de conquistas de {1} precisa de alterações",
+            "A moderação devolveu o rascunho do conjunto de conquistas de {1}. Nota: {3}",
+            "Abrir o portal de desenvolvedores",
+            "Edite o rascunho e envie-o para revisão novamente quando estiver pronto. O conjunto publicado não mudou."),
     };
 
     /** Builds one email. Link is the full action URL (for kinds with a button); Detail fills "{1}"
-     *  (a platform name or a moderator's reason) and Until fills "{2}". Every inserted value is
-     *  HTML-encoded.
+     *  (a platform name, a moderator's reason, or a game's title), Until fills "{2}", and Note fills
+     *  "{3}" (a reviewer's note). Every inserted value is HTML-encoded.
     **/
     public static EmailMessage Build(
         AccountEmailKind kind,
@@ -196,13 +227,14 @@ internal static class AccountEmails
         string locale,
         Uri? link = null,
         string? detail = null,
-        DateTimeOffset? until = null)
+        DateTimeOffset? until = null,
+        string? note = null)
     {
         var language = Commons.ContainsKey(locale) ? locale : "en";
         var common = Commons[language];
         var copy = Copies[(kind, language)];
 
-        string Fill(string value) => string.Format(CultureInfo.InvariantCulture, value, username, detail ?? string.Empty, until?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty);
+        string Fill(string value) => string.Format(CultureInfo.InvariantCulture, value, username, detail ?? string.Empty, until?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty, note ?? string.Empty);
 
         var greeting = Fill(common.Greeting);
         var subject = Fill(copy.Subject);

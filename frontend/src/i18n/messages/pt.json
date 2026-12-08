@@ -1064,7 +1064,21 @@
       "discard": "Descartar rascunho",
       "discardTitle": "Descartar o rascunho?",
       "discardBody": "Todas as alterações do rascunho serão perdidas. O conjunto atual continua como está.",
-      "saveFirst": "Salve suas alterações antes de enviar o rascunho para revisão."
+      "saveFirst": "Salve suas alterações antes de enviar o rascunho para revisão.",
+      "exportCsv": "Exportar CSV",
+      "importCsv": "Importar CSV",
+      "csvHint": "Escreva o conjunto em uma planilha: exporte-o como ponto de partida e depois importe o arquivo. Importar substitui a lista abaixo até você salvar o rascunho.",
+      "csvImported": {
+        "one": "{count} conquista importada. Revise-a e salve o rascunho.",
+        "other": "{count} conquistas importadas. Revise-as e salve o rascunho."
+      },
+      "csvErrors": {
+        "empty": "O arquivo não tem conquistas.",
+        "unreadable": "Não é possível ler o arquivo. Verifique se todos os campos entre aspas estão fechados.",
+        "tooLarge": "O arquivo é grande demais para um conjunto de conquistas.",
+        "missingColumns": "O arquivo precisa destas colunas: {columns}.",
+        "invalidValue": "Conquista {row}: o valor de {column} não é válido."
+      }
     },
     "builds": {
       "heading": "Builds verificadas",

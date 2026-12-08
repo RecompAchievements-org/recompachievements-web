@@ -1064,7 +1064,21 @@
       "discard": "Descartar borrador",
       "discardTitle": "¿Descartar el borrador?",
       "discardBody": "Se pierden todos los cambios del borrador. El set actual se queda como está.",
-      "saveFirst": "Guarda tus cambios antes de enviar el borrador a revisión."
+      "saveFirst": "Guarda tus cambios antes de enviar el borrador a revisión.",
+      "exportCsv": "Exportar CSV",
+      "importCsv": "Importar CSV",
+      "csvHint": "Escribe el set en una hoja de cálculo: expórtalo como punto de partida y luego importa el archivo. Importar reemplaza la lista de abajo hasta que guardes el borrador.",
+      "csvImported": {
+        "one": "Se importó {count} logro. Revísalo y guarda el borrador.",
+        "other": "Se importaron {count} logros. Revísalos y guarda el borrador."
+      },
+      "csvErrors": {
+        "empty": "El archivo no tiene logros.",
+        "unreadable": "No se puede leer el archivo. Comprueba que todos los campos entre comillas estén cerrados.",
+        "tooLarge": "El archivo es demasiado grande para un set de logros.",
+        "missingColumns": "El archivo necesita estas columnas: {columns}.",
+        "invalidValue": "Logro {row}: el valor de {column} no es válido."
+      }
     },
     "builds": {
       "heading": "Builds verificadas",

@@ -96,6 +96,7 @@ async function DevGame({ params }: Pick<Props, "params">) {
           copy={copy}
           rarityNames={messages.rarity}
           dateText={game.set.draft?.submittedAt ? shortDate(locale, game.set.draft.submittedAt) : null}
+          locale={locale}
         />
       </Section>
       <Section id="builds" title={copy.builds.heading} intro={copy.builds.intro}>

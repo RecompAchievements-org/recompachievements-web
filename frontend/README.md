@@ -214,12 +214,14 @@ are `noindex` and show the not-found page to everyone else; the API enforces eve
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
 and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
-set, then sent for review), verified builds, toggles, allowed mods, and game keys (with the game ID the SDK needs). Data goes
+set, imported from or exported to CSV, then sent for review), verified builds, toggles, allowed mods, and game keys (with the game ID the SDK needs). Data goes
 through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
 `op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
 a refused change keeps what was typed. A new game key is the one secret an action returns: it's
 shown once, kept only in `KeysPanel`'s state, and never stored by the website. The header menu
-offers the portal to developers (`isDeveloper` from `/me`) and admins. The pages are `noindex`;
+offers the portal to developers (`isDeveloper` from `/me`) and admins. CSV import and export run
+in the browser (`lib/csv.ts`, `lib/achievementCsv.ts`): an import only replaces the editor's list,
+and saving the draft goes through the API, which checks every set rule. The pages are `noindex`;
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's

@@ -133,7 +133,8 @@ again legitimately; repeat or serious cheaters have their accounts disabled.
 Games and their achievement sets live in the platform's database. Admins create games and choose
 which are **featured** on the homepage; each game's developers manage it in the **developer
 portal**: its details (latest version, release date, repository), its achievement set (edited as a
-draft and reviewed by a moderator before it goes live), verified builds, toggles, allowed mods,
+draft, or imported from and exported to a CSV file, and reviewed by a moderator before it goes
+live), verified builds, toggles, allowed mods,
 and game keys. A **preview set** (original achievement text) is shown but accepts no unlocks; a
 **published** set accepts them once the recomp integrates the SDK.
 

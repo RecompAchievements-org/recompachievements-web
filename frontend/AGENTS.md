@@ -201,7 +201,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);
-  `/dev/games/[slug]` manages one: details, the set draft (sent for review), verified builds,
+  `/dev/games/[slug]` manages one: details, the set draft (sent for review; CSV import and export
+  run in the browser and only fill the editor, the API checks the set on save), verified builds,
   toggles, allowed mods, and game keys (the Game Keys section also shows the game ID to copy into
   `rca_config.game_id`). `noindex`; it shows the not-found page to anyone the API
   answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
@@ -260,6 +261,9 @@ src/
 │   ├── turnstile.ts # server-side human-verification check (server-only)
 │   ├── socialImage.tsx # shared pieces of the opengraph-image routes
 │   ├── cx.ts       # class-name join helper
+│   ├── csv.ts      # RFC 4180 CSV reader and writer (client-safe)
+│   ├── achievementCsv.ts # an achievement set as CSV, for the portal's draft editor
+│   ├── achievementVocabulary.ts # rarity tiers and achievement kinds the API accepts (client-safe)
 │   └── site.ts     # site name, URLs, contact address, social links (never hard-code these)
 ├── i18n/
 │   ├── config.ts   # locales, localizePath, localeAlternates (safe for proxy, server, client)

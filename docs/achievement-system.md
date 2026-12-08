@@ -89,9 +89,10 @@ original achievement text, labeled on the site as not active and not endorsed by
 developers. Preview sets show points and rarity tiers but accept no unlocks, so they have no
 shares, Elo bonus, or medals.
 
-Until the developer portal exists, games and preview sets come from a curated **catalog** in the
-repository (one file per game, reviewed through pull requests and checked against the rules
-above, including the rarity caps). The portal replaces it.
+A game's developers edit its set in the **developer portal** as a **draft** beside the live set,
+checked against the rules above (including the rarity caps), and send it for review; players keep
+seeing the live set until a moderator approves the draft. Once a set is published, its achievements
+can be edited but never removed or renamed, since players may have earned them.
 
 ## Hardcore and softcore
 
@@ -328,13 +329,15 @@ the rest, and fields marked *later*, arrive with their features.
 | `moderation_actions` (*built*) | `moderator_id`, `target_user_id`, `action`, `report_id`, `reason`, `evidence`, `expires_at`, `created_at`; append-only audit log of staff actions |
 | `user_sessions` (*built*) | `user_id`, `token_hash`, `last_seen_at`, `expires_at` (website sign-ins, not game sessions) |
 | `user_tokens` (*built*) | `user_id`, `purpose` (`confirm_email`, `set_password`), `email`, `token_hash`, `expires_at` (single-use emailed links) |
-| `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; curated or picked automatically), `steam_grid_db_id`; *later:* `dev_user_id` |
-| `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`; *later:* draft, in review, published); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements`, `revision` (raised when achievements are added or removed) |
+| `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
+| `game_developers` (*built*) | `game_id`, `user_id`, `added_by_id`, `added_at`; the accounts that develop a game (a link, not a role; a game without one is managed by the platform) |
+| `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
+| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at` |
 | `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`; *later:* `icon_url` |
-| `game_keys` | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `secret` (encrypted), `created_at`, `retired_at`; a game has one active key, or two while one is being replaced |
-| `game_builds` | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label` (verified builds) |
-| `game_toggles` | `game_id`, `key`, `classification` (`allowed` / `assist`) |
-| `mod_allowlist` | `game_id`, `mod_id`, `version` |
+| `game_keys` (*built*) | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `ciphertext` (the key, encrypted), `master_key_id`, `created_by_id`, `created_at`, `retired_by_id`, `retired_at`; a game has one active key, or two while one is being replaced |
+| `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify) |
+| `game_toggles` (*built*) | `game_id`, `key`, `classification` (`allowed` / `assist`) |
+| `mod_allowlist` (*built*) | `game_id`, `mod_id`, `version` |
 | `sdk_link_requests` | `device_code_hash`, `user_code`, `game_id`, `device_name`, `user_id` (set when approved), `status` (`pending`, `approved`, `denied`), `created_at`, `expires_at`; one row per device link in progress |
 | `sdk_tokens` | `user_id`, `game_id`, `token_hash`, `device_name`, `created_at`, `last_used_at`, `revoked_at`; one player token per player and linked game, listed in Settings as a connected game |
 | `game_sessions` | `user_id`, `game_id`, `sdk_token_id`, `game_key_id` (the key that started it, to see how many players still use an old build), `build_hash`, `state` (JSON snapshot of toggles and active mods), `offline` (played without a connection and synced later; its unlocks are softcore; its ID is generated by the SDK), `party_id` (groups the sessions of one co-op run), `downgraded_at`, `started_at`, `last_heartbeat_at`, `ended_at` |

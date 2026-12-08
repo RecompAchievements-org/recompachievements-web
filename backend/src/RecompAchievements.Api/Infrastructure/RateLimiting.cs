@@ -39,6 +39,9 @@ internal static class RateLimiting
     public const string PhotoPolicy = "photos";
     private const int PhotoWritesPerWindow = 10;
 
+    public const string DeveloperPolicy = "developer";
+    private const int DeveloperWritesPerWindow = 120;
+
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<RateLimitingOptions>(configuration.GetSection("RateLimiting"));
@@ -104,6 +107,7 @@ internal static class RateLimiting
             options.AddPolicy(ModerationPolicy, context => WindowLimit(context, ModerationWritesPerWindow));
             options.AddPolicy(PhotoPolicy, context => WindowLimit(context, PhotoWritesPerWindow));
             options.AddPolicy(ForumPolicy, context => WindowLimit(context, ForumWritesPerWindow));
+            options.AddPolicy(DeveloperPolicy, context => WindowLimit(context, DeveloperWritesPerWindow));
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (rejection, cancellationToken) =>

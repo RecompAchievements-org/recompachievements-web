@@ -10,7 +10,7 @@ namespace RecompAchievements.Api.Tests.Comments;
 
 public sealed class GameCommentTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private const string Game = "bbport-pc";
+    private const string Game = "lantern-keeper-recomp";
     private static string Comments(string slug = Game) => $"/api/v1/games/{slug}/comments";
 
     private async Task<(string Username, string Session, string Email)> NewPlayer(string role = "player")

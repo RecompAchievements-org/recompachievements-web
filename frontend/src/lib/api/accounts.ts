@@ -38,6 +38,8 @@ export interface Account {
   isMuted: boolean;
   mutedUntil: string | null;
   avatar: PlayerAvatar | null;
+  // Develops at least one game, so the header menu offers the developer portal.
+  isDeveloper: boolean;
 }
 
 // What anyone can see about a player. lastActiveOn is a date (YYYY-MM-DD) with no time.

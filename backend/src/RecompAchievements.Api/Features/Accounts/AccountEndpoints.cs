@@ -300,6 +300,7 @@ internal static class AccountEndpoints
 
         // Alpha testers aren't stored on the account: every account created during the alpha phase is one.
         var isAlphaTester = alphaPhase.Value.Includes(user.CreatedAt);
+        var isDeveloper = await db.GameDevelopers.AnyAsync(d => d.UserId == user.Id, cancellationToken);
 
         return TypedResults.Ok(new MeResponse(
             user.Id,
@@ -317,7 +318,8 @@ internal static class AccountEndpoints
             user.Role,
             user.IsMutedAt(time.GetUtcNow()),
             user.MutedUntil,
-            AvatarImages.Urls(media, user.AvatarKey)));
+            AvatarImages.Urls(media, user.AvatarKey),
+            isDeveloper));
     }
 
     // Sends a set-password link only to a confirmed email; the answer is the same either way.

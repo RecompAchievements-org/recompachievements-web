@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Health;
 using RecompAchievements.Api.Features.Moderation;
+using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Email;
 using RecompAchievements.Api.Infrastructure.Media;
@@ -23,6 +24,7 @@ builder.Services
     .AddGameArt(builder.Configuration)
     .AddMediaStorage(builder.Configuration, builder.Environment)
     .AddAccounts(builder.Configuration)
+    .AddDeveloperPortal(builder.Configuration)
     .AddHealth()
     .AddOpenApi()
     .AddValidation()
@@ -54,8 +56,9 @@ app.MapGroup("/api/v1")
     .MapForumEndpoints()
     .MapPhotoEndpoints()
     .MapModerationEndpoints()
+    .MapPortalEndpoints()
     .MapOAuthEndpoints();
 
 await app.ApplyMigrationsIfEnabledAsync();
-await app.ImportCatalogIfEnabledAsync();
+await app.SeedSampleGamesIfEnabledAsync();
 await app.RunAsync();

@@ -1,0 +1,212 @@
+#pragma warning disable CA1861 // Generated migration: constant column arrays run once at startup.
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace RecompAchievements.Api.Data.Migrations
+{
+    /// <inheritdoc />
+    public partial class DeveloperPortal : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<int>(
+                name: "revision",
+                table: "achievement_sets",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.CreateTable(
+                name: "achievement_set_drafts",
+                columns: table => new
+                {
+                    set_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    review_note = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    updated_by_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    submitted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    achievements = table.Column<string>(type: "jsonb", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_achievement_set_drafts", x => x.set_id);
+                    table.ForeignKey(
+                        name: "fk_achievement_set_drafts_achievement_sets_set_id",
+                        column: x => x.set_id,
+                        principalTable: "achievement_sets",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "game_builds",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    platform = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    arch = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    sha256 = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
+                    label = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    retired_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_game_builds", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_game_builds_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "game_developers",
+                columns: table => new
+                {
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    added_by_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    added_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_game_developers", x => new { x.game_id, x.user_id });
+                    table.ForeignKey(
+                        name: "fk_game_developers_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_game_developers_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "game_keys",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    key_id = table.Column<string>(type: "character(16)", fixedLength: true, maxLength: 16, nullable: false),
+                    ciphertext = table.Column<byte[]>(type: "bytea", nullable: false),
+                    master_key_id = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    created_by_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    retired_by_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    retired_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_game_keys", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_game_keys_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "game_toggles",
+                columns: table => new
+                {
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    classification = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_game_toggles", x => new { x.game_id, x.key });
+                    table.ForeignKey(
+                        name: "fk_game_toggles_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "mod_allowlist",
+                columns: table => new
+                {
+                    game_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    mod_id = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    version = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_mod_allowlist", x => new { x.game_id, x.mod_id, x.version });
+                    table.ForeignKey(
+                        name: "fk_mod_allowlist_games_game_id",
+                        column: x => x.game_id,
+                        principalTable: "games",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_achievement_set_drafts_status",
+                table: "achievement_set_drafts",
+                column: "status");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_builds_game_id_sha256",
+                table: "game_builds",
+                columns: new[] { "game_id", "sha256" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_developers_user_id",
+                table: "game_developers",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_keys_game_id",
+                table: "game_keys",
+                column: "game_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_game_keys_key_id",
+                table: "game_keys",
+                column: "key_id",
+                unique: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "achievement_set_drafts");
+
+            migrationBuilder.DropTable(
+                name: "game_builds");
+
+            migrationBuilder.DropTable(
+                name: "game_developers");
+
+            migrationBuilder.DropTable(
+                name: "game_keys");
+
+            migrationBuilder.DropTable(
+                name: "game_toggles");
+
+            migrationBuilder.DropTable(
+                name: "mod_allowlist");
+
+            migrationBuilder.DropColumn(
+                name: "revision",
+                table: "achievement_sets");
+        }
+    }
+}

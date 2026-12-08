@@ -128,10 +128,12 @@ legitimately earned (forged unlocks, or earned with a hidden hack), a moderator 
 which also removes their points and lowers or removes the medal. Removed achievements can be earned
 again legitimately; repeat or serious cheaters have their accounts disabled.
 
-Until the developer portal exists, games and their **preview sets** (original achievement text,
-not active until a recomp integrates the SDK) come from a curated catalog in
-`backend/src/RecompAchievements.Api/Catalog/Games/`, one JSON file per game. The catalog also
-marks which games are **featured** on the homepage and their latest version and release date.
+Games and their achievement sets live in the platform's database. Admins create games and choose
+which are **featured** on the homepage; each game's developers manage it in the **developer
+portal**: its details (latest version, release date, repository), its achievement set (edited as a
+draft and reviewed by a moderator before it goes live), verified builds, toggles, allowed mods,
+and game keys. A **preview set** (original achievement text) is shown but accepts no unlocks; a
+**published** set accepts them once the recomp integrates the SDK.
 
 The full design, including the data model and the SDK operations, is in
 [`docs/achievement-system.md`](docs/achievement-system.md); the SDK's protocol is in
@@ -275,13 +277,13 @@ Account, DNS, and email configuration are kept outside this repository.
   accounts, an audit log, and public community rules
 - [x] Saved game comments, sharing the wall's rules, reports, and moderation
 - [x] Forum with an admin-only News category and the Alpha v1.0 announcement
-- [ ] Developer portal. It **replaces the JSON game catalog**: games and achievements are then edited
-  only through it and stored only in PostgreSQL, and the catalog importer is deleted.
+- [ ] Developer portal (in progress): it **replaced the JSON game catalog**, so games and
+  achievements are stored only in PostgreSQL. Done: developers manage details, set drafts, builds,
+  toggles, mods, and game keys. Next: the admin area (games and developers) and set review
 - [ ] `librecompachievements` C/C++ SDK
 - [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
-  integration (see [Launch target](#launch-target-bbport-bloodborne-)). **Requires the catalog to be
-  replaced first:** its import deletes achievements removed from the files, which would erase
-  players' unlocks once real unlocks exist.
+  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the admin area and
+  set review first, so bbport's set can be published
 - [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
   automated bot
 - [ ] Leaderboards, live presence, and the public API docs

@@ -139,12 +139,13 @@ Achievements are opt-in for players (a recomp offers them as a setting, such as 
 and a game plays the same without them. When they're on, no unlock is lost to a missing connection:
 
 - **Interrupted online session:** if the connection drops or the platform is briefly unavailable
-  after a session started online, the SDK keeps each signed unlock on disk and sends it once the
-  connection is back. The server judges it from the session's state as usual, so it can still be
+  after a session started online, the SDK keeps each unlock on disk and signs and sends it once the
+  connection is back, even after the game restarts. The server judges it from the session's state as usual, so it can still be
   hardcore.
 - **Fully offline session:** a game started without a connection records its session and unlocks
-  locally and syncs them later. These unlocks are **softcore**: the platform can't verify the build,
-  toggles, or mods of a session it never saw start. They still show on the profile and count toward
+  locally and syncs them later. The same applies to unlocks earned before the platform accepted a
+  session that started offline and connected later. These unlocks are **softcore**: the platform
+  can't verify the build, toggles, or mods of a session it never saw start. They still show on the profile and count toward
   completion, and can be **upgraded** by unlocking them again in an online hardcore session.
 
 Queued unlocks keep the time they were earned and are accepted within limits set by the server;

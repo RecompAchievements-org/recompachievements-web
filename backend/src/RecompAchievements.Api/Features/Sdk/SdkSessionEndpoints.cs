@@ -263,6 +263,12 @@ internal static class SdkSessionEndpoints
             return Invalid("earnedAt", "The unlock is dated in the future.");
         }
 
+        // The platform never saw the session before it started: earlier unlocks go in an offline session.
+        if (earnedAt < session.StartedAt - SdkSigning.TimestampTolerance)
+        {
+            return Invalid("earnedAt", "The unlock is dated before the session started.");
+        }
+
         if (!await CanCollectAsync(db, session.UserId, cancellationToken))
         {
             return CannotCollect();

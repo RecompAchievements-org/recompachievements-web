@@ -358,15 +358,20 @@ expired.
 - Each player has one unlock per achievement: a hardcore unlock upgrades a softcore one, and a
   softcore unlock never replaces a hardcore one.
 
-Problems: `400` (validation) for an `earnedAt` in the future, `403 cannot_collect`,
-`404 unknown_achievement` (the name isn't in any of the session's sets), `404 unknown_session`,
-`409 session_expired` (the session is too old to accept late unlocks: the SDK sends them with an
-offline session instead).
+- Only unlocks earned after the platform accepted the session (`201` to `POST /sessions`) are sent
+  here. Unlocks earned before that, while the start was failing or waiting for a connection, are
+  sent with an offline session (softcore), because the platform never saw that part of the session.
+
+Problems: `400` (validation) for an `earnedAt` in the future or before the session started,
+`403 cannot_collect`, `404 unknown_achievement` (the name isn't in any of the session's sets),
+`404 unknown_session`, `409 session_expired` (the session is too old to accept late unlocks: the SDK
+sends them with an offline session instead).
 
 ## Offline sessions
 
 A game started without a connection records its session and unlocks on disk and syncs them once
-online. Their unlocks are always **softcore**, because the platform never saw the session start;
+online. The same goes for unlocks earned before the platform accepted a session that started
+offline and connected later: they are sent as an offline session ending when the online one began. Their unlocks are always **softcore**, because the platform never saw the session start;
 they can be upgraded later in an online hardcore session.
 
 ### `POST /offline-sessions`

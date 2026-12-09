@@ -281,7 +281,7 @@ public sealed class SdkSessionTests(ApiFactory factory) : SdkTestBase(factory), 
     }
 
     [Fact]
-    public async Task Unlocks_are_refused_for_unknown_achievements_sessions_and_future_dates()
+    public async Task Unlocks_are_refused_for_unknown_achievements_sessions_and_dates_outside_the_session()
     {
         var game = await NewGame(published: true);
         var (token, _) = await NewLinkedPlayer(game);
@@ -294,6 +294,12 @@ public sealed class SdkSessionTests(ApiFactory factory) : SdkTestBase(factory), 
         }
 
         using (var response = await Unlock(game, token, sessionId, "BOSS_ONE", DateTimeOffset.UtcNow.AddHours(1)))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        // Earned before the platform saw the session start: it belongs in an offline session.
+        using (var response = await Unlock(game, token, sessionId, "BOSS_ONE", DateTimeOffset.UtcNow.AddHours(-1)))
         {
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }

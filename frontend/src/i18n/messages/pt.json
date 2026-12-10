@@ -13,7 +13,6 @@
     "games": "Jogos",
     "forum": "Fórum",
     "menu": "Menu",
-    "release": "Alpha v1.0 no ar",
     "signIn": "Entrar",
     "account": "Sua conta: {username}",
     "accountMenu": {
@@ -52,7 +51,7 @@
     "intro": "Acompanhe seu progresso em recompilações estáticas e ports para PC que rodam sem emuladores. Os desenvolvedores de recomps ativam as conquistas direto do código nativo; você acumula pontos, caça as conquistas mais raras e exibe seu perfil.",
     "followOnGithub": "Siga no GitHub",
     "iBuildARecomp": "Desenvolvo um recomp",
-    "joinAlpha": "Participe do alfa",
+    "join": "Crie sua conta",
     "allGamesHeading": "Todos os jogos",
     "browseAll": "Ver todos os jogos",
     "gamesUnavailable": "Não foi possível carregar os jogos agora. Tente novamente em instantes.",
@@ -617,7 +616,7 @@
       "items": {
         "recompPioneer": "Espírito pioneiro",
         "sdkContributor": "Colaboração no SDK",
-        "alphaMarathon": "Maratona do alfa",
+        "communityMarathon": "Maratona da comunidade",
         "communityTranslator": "Tradução comunitária",
         "bugHunter": "Caça aos bugs",
         "communityMember": "Membro da comunidade",
@@ -627,7 +626,7 @@
       "descriptions": {
         "recompPioneer": "Ajudou a lançar o RecompAchievements nos primeiros dias.",
         "sdkContributor": "Fez uma contribuição importante para o SDK de conquistas.",
-        "alphaMarathon": "Participou da maratona da comunidade durante o alfa.",
+        "communityMarathon": "Participou de uma maratona da comunidade.",
         "communityTranslator": "Ajuda a traduzir o site para a comunidade.",
         "bugHunter": "Relatou bugs que foram confirmados e corrigidos.",
         "communityMember": "Entrou para a comunidade do RecompAchievements.",

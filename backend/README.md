@@ -108,7 +108,7 @@ environments set these (see `.env.example`):
 | `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
 | `MediaStorage__PurgeUrl`, `MediaStorage__PurgeToken` | CDN purge endpoint and token; required with a bucket outside Development, so removed images leave the CDN |
 | `MediaStorage__EvidenceBucketName` | Optional private bucket for evidence kept under a legal hold |
-| `AlphaPhase__EndsAt` | Optional. When the alpha phase ends (ISO 8601). Empty while the alpha runs; accounts created before it are alpha testers (`isAlphaTester`) |
+| `AlphaPhase__EndsAt` | When the alpha ended: the final launch (ISO 8601). Accounts created before it keep the Alpha tester badge (`isAlphaTester`); empty makes every account an alpha tester (development and tests) |
 | `AlphaMigration__Enabled` | `true` for the release that migrates the earlier alpha list: confirmed sign-ups become accounts and get a welcome email with a set-password link. Runs at startup and then hourly until everyone is migrated; safe to leave on |
 | `AlphaMigration__DryRun` | With `Enabled`, only logs what a run would do (accounts to create, existing accounts, adjusted usernames, welcomes waiting) |
 | `Site__BaseUrl` | Website address used in email links and the device link page the SDK shows (`https://recompachievements.org`; `http://localhost:3000` locally) |

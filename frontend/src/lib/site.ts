@@ -9,9 +9,8 @@ export const siteConfig = {
   licenseUrl:
     "https://github.com/RecompAchievements-org/recompachievements-web/blob/main/LICENSE",
   contactEmail: "contact@recompachievements.org",
-  // The forum category shown on the home page, and the post the header's release badge opens.
+  // The forum category shown on the home page.
   newsCategory: "news",
-  releasePost: "/forum/news/alpha-v1-0-is-live",
   // Official channels: icon links in the footer and the home page's structured data for search engines.
   social: {
     github: "https://github.com/RecompAchievements-org",

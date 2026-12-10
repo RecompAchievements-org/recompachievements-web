@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Home: the alpha call to action, the featured recomps slider, the game directory, and the latest news.
+// Home: the call to action, the featured recomps slider, the game directory, and the latest news.
 export default async function HomePage() {
   const locale = await getLocale();
   const { home, metadata, games, slider, forum } = await getMessages();
@@ -69,7 +69,7 @@ export default async function HomePage() {
         </h1>
         <p className="text-lg leading-relaxed text-muted">{home.intro}</p>
         <div className="flex flex-wrap gap-3">
-          <ButtonLink href={localizePath(locale, "/sign-up")}>{home.joinAlpha}</ButtonLink>
+          <ButtonLink href={localizePath(locale, "/sign-up")}>{home.join}</ButtonLink>
           <ButtonLink href={`mailto:${siteConfig.contactEmail}`} variant="secondary">
             {home.iBuildARecomp}
           </ButtonLink>

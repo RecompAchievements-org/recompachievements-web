@@ -13,7 +13,6 @@
     "games": "Games",
     "forum": "Forum",
     "menu": "Menu",
-    "release": "Alpha v1.0 Live",
     "signIn": "Sign In",
     "account": "Your account: {username}",
     "accountMenu": {
@@ -52,7 +51,7 @@
     "intro": "Track your progress in static recompilations and PC ports that run outside emulators. Recomp developers trigger achievements straight from native code; you collect points, chase rare unlocks, and show off your profile.",
     "followOnGithub": "Follow on GitHub",
     "iBuildARecomp": "I Build a Recomp",
-    "joinAlpha": "Join the Alpha",
+    "join": "Create Your Account",
     "allGamesHeading": "All Games",
     "browseAll": "Browse All Games",
     "gamesUnavailable": "Games couldn’t be loaded right now. Please try again in a moment.",
@@ -617,7 +616,7 @@
       "items": {
         "recompPioneer": "Recomp Pioneer",
         "sdkContributor": "SDK Contributor",
-        "alphaMarathon": "Alpha Marathon",
+        "communityMarathon": "Community Marathon",
         "communityTranslator": "Community Translator",
         "bugHunter": "Bug Hunter",
         "communityMember": "Community Member",
@@ -627,7 +626,7 @@
       "descriptions": {
         "recompPioneer": "Helped launch RecompAchievements in its earliest days.",
         "sdkContributor": "Made a significant contribution to the achievement SDK.",
-        "alphaMarathon": "Took part in the community marathon during the alpha.",
+        "communityMarathon": "Took part in a community marathon.",
         "communityTranslator": "Helps translate the site for the community.",
         "bugHunter": "Reported bugs that were confirmed and fixed.",
         "communityMember": "Joined the RecompAchievements community.",

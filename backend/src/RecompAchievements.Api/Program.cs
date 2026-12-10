@@ -1,6 +1,5 @@
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
-using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -32,10 +31,7 @@ builder.Services
     .AddHealth()
     .AddOpenApi()
     .AddValidation()
-    .AddSingleton(TimeProvider.System)
-    .Configure<AlphaMigrationOptions>(builder.Configuration.GetSection("AlphaMigration"))
-    .AddHostedService<ExpiredSignupCleanup>()
-    .AddHostedService<AlphaSignupMigration>();
+    .AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
@@ -52,7 +48,6 @@ app.MapHealthEndpoints();
 
 // Public web API, called only by the website's server code (internal key required).
 app.MapGroup("/api/v1")
-    .MapAlphaSignupEndpoints()
     .MapGameEndpoints()
     .MapAccountEndpoints()
     .MapPlayerEndpoints()

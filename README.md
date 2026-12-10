@@ -155,12 +155,9 @@ Discord or GitHub; the other methods can be connected later from Settings.
 - Signing in with email needs a confirmed email and a password. Accounts created through Discord or
   GitHub get their first password through the emailed "set or reset your password" link.
 - Every account created during the alpha, before the final launch (`AlphaPhase:EndsAt`), keeps an
-  **Alpha tester** badge in Settings (including the accounts migrated from the earlier alpha list);
-  nothing extra is stored.
-- Confirmed sign-ups from the earlier alpha list are **migrated** to accounts by a one-time job
-  that is switched on for the release: each gets an account with its sign-up email (already
-  confirmed) and a username from its nickname, and a welcome email in its sign-up language with the
-  username and a 7-day link to set a password. Emails that already have an account are skipped.
+  **Alpha tester** badge in Settings (including the accounts made from the earlier alpha sign-up
+  list, whose confirmed sign-ups became accounts before the list was deleted); nothing extra is
+  stored.
 - Every player has a **public profile** at `/account/<username>` with a comment **wall**. Anyone
   can read it; accounts with a confirmed email can post; a comment's author or the wall's owner can
   delete it. Profiles show only the username, join date, last active day, score fields, and a
@@ -174,8 +171,7 @@ Data: `users` (username, email, confirmation, Discord and GitHub IDs, password h
 role, mute end, profile photo, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
 (plain-text comments on profile walls and game pages), `moderation_reports`, and the append-only
-`moderation_actions` audit log. `alpha_signups` (the earlier alpha list) records each sign-up's
-migration: when it was handled, the account created for it, and when its welcome was sent. The forum uses `forum_categories` (each decides who may post and
+`moderation_actions` audit log. The forum uses `forum_categories` (each decides who may post and
 whether posts take comments) and `forum_posts` (Markdown text in English with optional Spanish and
 Portuguese). Endpoints are listed in
 [`backend/README.md`](backend/README.md#endpoints).

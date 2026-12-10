@@ -189,11 +189,11 @@
     "metaTitle": "Aviso de privacidade",
     "title": "Aviso de privacidade",
     "updated": "Última atualização: {date}",
-    "intro": "O RecompAchievements é um projeto comunitário. Este aviso explica quais dados coletamos quando você cria uma conta ou quando se inscreveu na nossa lista anterior de inscrições do alfa, por quê e como removê-los.",
+    "intro": "O RecompAchievements é um projeto comunitário. Este aviso explica quais dados coletamos quando você cria uma conta, por quê e como removê-los.",
     "sections": [
       {
         "title": "O que coletamos",
-        "body": "Lista anterior de inscrições do alfa (já encerrada): seu e-mail, apelido, as plataformas em que você joga, os recomps que mencionar, o idioma do site que usou e quando aceitou este aviso e confirmou seu e-mail. Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
+        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
       },
       {
         "title": "Comentários",
@@ -209,7 +209,7 @@
       },
       {
         "title": "Para quê",
-        "body": "Para manter sua conta e a lista anterior de inscrições do alfa: confirmar seu e-mail, fazer sua entrada, manter sua conta segura, enviar os e-mails de conta que você pedir (links de confirmação e de senha) ou que protegem você (uma troca de senha ou uma plataforma recém-conectada) e registrar suas conquistas. Não vendemos nem compartilhamos seus dados e não enviamos e-mails de marketing."
+        "body": "Para manter sua conta: confirmar seu e-mail, fazer sua entrada, manter sua conta segura, enviar os e-mails de conta que você pedir (links de confirmação e de senha) ou que protegem você (uma troca de senha ou uma plataforma recém-conectada) e registrar suas conquistas. Não vendemos nem compartilhamos seus dados e não enviamos e-mails de marketing."
       },
       {
         "title": "Onde ficam",
@@ -221,7 +221,7 @@
       },
       {
         "title": "Por quanto tempo",
-        "body": "Inscrições não confirmadas da lista anterior do alfa são apagadas automaticamente 7 dias após o envio do link. As confirmadas são migradas para contas de jogador: criamos uma conta com o e-mail da sua inscrição e enviamos por e-mail seu nome de usuário e um link para definir sua senha. As contas ficam guardadas até você pedir para apagá-las. Cadastros nunca confirmados são apagados quando o link expira (24 horas), e as sessões terminam após 30 dias sem uso. Vinculações não aprovadas são excluídas quando o código expira, e um jogo vinculado é removido quando você o desconecta ou após um ano sem uso."
+        "body": "As contas ficam guardadas até você pedir para apagá-las. Cadastros nunca confirmados são apagados quando o link expira (24 horas), e as sessões terminam após 30 dias sem uso. Vinculações não aprovadas são excluídas quando o código expira, e um jogo vinculado é removido quando você o desconecta ou após um ano sem uso. Nossa lista anterior de inscrições do alfa está encerrada: as inscrições confirmadas viraram contas de jogador, e a lista foi apagada."
       },
       {
         "title": "Cookies",

@@ -1,6 +1,8 @@
 import "server-only";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
+import type { PlayerAvatar } from "./accounts";
 import type { GamePlatform, LocalizedText } from "./dev";
+import type { UserRole } from "./moderation";
 
 /** The admin area's API. Everything answers 404 to anyone but an enabled admin; every call is per
  *  visitor and never cached.
@@ -65,8 +67,16 @@ export const getAdminGames = (visitor: VisitorContext) => apiSend<AdminGameSumma
 
 export const getAdminGame = (slug: string, visitor: VisitorContext) => apiSend<AdminGame>("GET", `${base}/games/${name(slug)}`, undefined, visitor);
 
+// An account found by the admin search, shown with its photo so admins confirm who they pick.
+export interface AdminUser {
+  username: string;
+  role: UserRole;
+  avatar: PlayerAvatar | null;
+  createdAt: string;
+}
+
 export const searchAdminUsers = (query: string, visitor: VisitorContext) =>
-  apiSend<{ username: string; role: string }[]>("GET", `${base}/users?query=${name(query)}`, undefined, visitor);
+  apiSend<AdminUser[]>("GET", `${base}/users?query=${name(query)}`, undefined, visitor);
 
 export function getAdminLog(before: string | null, visitor: VisitorContext) {
   return apiSend<{ actions: AdminAction[]; nextCursor: string | null }>("GET", `${base}/log${before ? `?before=${name(before)}` : ""}`, undefined, visitor);

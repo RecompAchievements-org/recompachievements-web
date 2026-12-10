@@ -157,7 +157,10 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
             HttpStatusCode.OK);
         using var afterRemoving = await Send(client, HttpMethod.Get, $"/api/v1/dev/games/{slug}", developer);
 
-        Assert.Contains(found.EnumerateArray(), u => u.GetProperty("username").GetString() == developerName);
+        var match = found.EnumerateArray().Single(u => u.GetProperty("username").GetString() == developerName);
+        Assert.Equal("player", match.GetProperty("role").GetString());
+        Assert.Equal(JsonValueKind.Null, match.GetProperty("avatar").ValueKind);
+        Assert.Equal(JsonValueKind.String, match.GetProperty("createdAt").ValueKind);
         Assert.Equal(0, (await tooShort.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetArrayLength());
         Assert.Equal(HttpStatusCode.NotFound, beforeAdding.StatusCode);
         var listed = added.GetProperty("developers")[0];

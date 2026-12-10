@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath } from "@/i18n/config";
-import { artModes, originalPlatforms, runAdminOperation, searchAdminUsers, type AdminOperation, type ArtImage, type ArtMode } from "@/lib/api/admin";
+import { artModes, originalPlatforms, runAdminOperation, searchAdminUsers, type AdminOperation, type AdminUser, type ArtImage, type ArtMode } from "@/lib/api/admin";
 import { gamePlatforms, type GamePlatform } from "@/lib/api/dev";
 import { usernamePattern } from "@/lib/auth/forms";
 import { visitor } from "@/lib/auth/session";
@@ -119,13 +119,13 @@ export async function adminAction(_previous: AdminState, formData: FormData): Pr
   return state;
 }
 
-// Usernames starting with the query, for the add-developer field's suggestions.
-export async function searchUsersAction(query: string): Promise<string[]> {
+// Accounts whose username starts with the query, for the add-developer search.
+export async function searchUsersAction(query: string): Promise<AdminUser[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2 || trimmed.length > 24 || !/^[A-Za-z0-9_-]+$/.test(trimmed)) return [];
   try {
     const result = await searchAdminUsers(trimmed, await visitor());
-    return result.ok ? result.data.map((user) => user.username) : [];
+    return result.ok ? result.data : [];
   } catch {
     return [];
   }

@@ -225,11 +225,12 @@ and saving the draft goes through the API, which checks every set rule. The page
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
-name, original, placement, and art, chooses its developers (the username field suggests accounts
-as the admin types), and retires any of its keys, and `/admin/log` is the admin log. Data goes
-through `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`);
-the panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`,
-`ConfirmButton`, which can ask for a reason). Game changes call `updateTag` for the game's tags.
+name, original, placement, and art, chooses its developers (the admin searches by username, picks
+an account from the matches, and checks its photo, role, and join date before adding it), and
+retires any of its keys, and `/admin/log` is the admin log. Data goes through
+`src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`); the
+panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`, `ConfirmButton`,
+which can ask for a reason). Game changes call `updateTag` for the game's tags.
 The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to admins only.
 
 ## Featured slider and game images

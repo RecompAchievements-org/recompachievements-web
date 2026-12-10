@@ -230,7 +230,7 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 | `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
 | `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |
 | `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
-| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, for the developer search |
+| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, each with its role, photo, and join date, for the developer search |
 | `GET /log?before=` | The admin log, newest first, 25 entries a page |
 
 **Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`, or

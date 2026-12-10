@@ -11,7 +11,7 @@ internal static class RateLimiting
     // Default budget per client IP; endpoints that need stricter limits add their own named policy.
     private const int PermitsPerMinute = 120;
 
-    // Requests that send email (alpha sign-up, account emails) per client IP within 10 minutes.
+    // Requests that send email (account emails) per client IP within 10 minutes.
     public const string EmailSendingPolicy = "email-sending";
     private const int EmailsPerWindow = 5;
 

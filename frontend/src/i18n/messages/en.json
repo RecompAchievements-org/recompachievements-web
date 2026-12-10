@@ -189,11 +189,11 @@
     "metaTitle": "Privacy Notice",
     "title": "Privacy Notice",
     "updated": "Last updated: {date}",
-    "intro": "RecompAchievements is a community project. This notice explains what we collect when you create an account or joined our earlier alpha sign-up list, why, and how to remove it.",
+    "intro": "RecompAchievements is a community project. This notice explains what we collect when you create an account, why, and how to remove it.",
     "sections": [
       {
         "title": "What We Collect",
-        "body": "Earlier alpha sign-up list (now closed): your email address, nickname, the platforms you play on, the recomps you mention, the site language you used, and when you agreed to this notice and confirmed your email. Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
+        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
       },
       {
         "title": "Comments",
@@ -209,7 +209,7 @@
       },
       {
         "title": "Why",
-        "body": "To run your account and the earlier alpha sign-up list: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
+        "body": "To run your account: confirm your email, sign you in, keep your account secure, send account emails you ask for (confirmation and password links) or that protect you (a password change or a newly connected platform), and track your achievements. We don’t sell or share your data, and we don’t send marketing emails."
       },
       {
         "title": "Where It’s Kept",
@@ -221,7 +221,7 @@
       },
       {
         "title": "How Long",
-        "body": "Unconfirmed sign-ups from the earlier alpha list are deleted automatically 7 days after the link is sent. Confirmed ones are migrated to player accounts: we create an account with your sign-up email and email you your username and a link to set your password. Accounts are kept until you ask us to delete them. Registrations never confirmed are deleted once their link expires (24 hours), and sign-in sessions end after 30 days without use. Device links not approved are deleted once their code expires, and a linked game is removed when you disconnect it or after a year without use."
+        "body": "Accounts are kept until you ask us to delete them. Registrations never confirmed are deleted once their link expires (24 hours), and sign-in sessions end after 30 days without use. Device links not approved are deleted once their code expires, and a linked game is removed when you disconnect it or after a year without use. Our earlier alpha sign-up list is closed: its confirmed sign-ups became player accounts, and the list itself has been deleted."
       },
       {
         "title": "Cookies",

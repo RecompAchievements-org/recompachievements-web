@@ -282,104 +282,6 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("admin_actions", (string)null);
                 });
 
-            modelBuilder.Entity("RecompAchievements.Api.Features.AlphaSignups.AlphaSignup", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("ConfirmationExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("confirmation_expires_at");
-
-                    b.Property<DateTimeOffset?>("ConfirmationSentAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("confirmation_sent_at");
-
-                    b.Property<byte[]>("ConfirmationTokenHash")
-                        .IsRequired()
-                        .HasColumnType("bytea")
-                        .HasColumnName("confirmation_token_hash");
-
-                    b.Property<DateTimeOffset?>("ConfirmedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("confirmed_at");
-
-                    b.Property<DateTimeOffset>("ConsentedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("consented_at");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("email");
-
-                    b.Property<DateTimeOffset?>("InviteSentAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("invite_sent_at");
-
-                    b.Property<string>("Locale")
-                        .IsRequired()
-                        .HasMaxLength(5)
-                        .HasColumnType("character varying(5)")
-                        .HasColumnName("locale");
-
-                    b.Property<DateTimeOffset?>("MigratedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("migrated_at");
-
-                    b.Property<Guid?>("MigratedUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("migrated_user_id");
-
-                    b.Property<string>("Nickname")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("nickname");
-
-                    b.PrimitiveCollection<string[]>("Platforms")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("platforms");
-
-                    b.Property<string>("Recomps")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("recomps");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_alpha_signups");
-
-                    b.HasIndex("ConfirmationSentAt")
-                        .HasDatabaseName("ix_alpha_signups_confirmation_sent_at");
-
-                    b.HasIndex("ConfirmationTokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_alpha_signups_confirmation_token_hash");
-
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasDatabaseName("ix_alpha_signups_email");
-
-                    b.HasIndex("MigratedUserId")
-                        .HasDatabaseName("ix_alpha_signups_migrated_user_id");
-
-                    b.ToTable("alpha_signups", (string)null);
-                });
-
             modelBuilder.Entity("RecompAchievements.Api.Features.Comments.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1712,15 +1614,6 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
-                });
-
-            modelBuilder.Entity("RecompAchievements.Api.Features.AlphaSignups.AlphaSignup", b =>
-                {
-                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
-                        .WithMany()
-                        .HasForeignKey("MigratedUserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_alpha_signups_users_migrated_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Comments.Comment", b =>

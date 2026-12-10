@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
-using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -15,10 +14,6 @@ namespace RecompAchievements.Api.Infrastructure;
 
 // Source-generated JSON for every request and response type (no reflection on hot paths).
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(CreateAlphaSignupRequest))]
-[JsonSerializable(typeof(ConfirmAlphaSignupRequest))]
-[JsonSerializable(typeof(AlphaSignupAcceptedResponse))]
-[JsonSerializable(typeof(AlphaSignupConfirmedResponse))]
 [JsonSerializable(typeof(GameSummaryResponse[]))]
 [JsonSerializable(typeof(GameDetailResponse))]
 [JsonSerializable(typeof(RegisterRequest))]

@@ -189,11 +189,11 @@
     "metaTitle": "Aviso de privacidad",
     "title": "Aviso de privacidad",
     "updated": "Última actualización: {date}",
-    "intro": "RecompAchievements es un proyecto comunitario. Este aviso explica qué datos recogemos cuando creas una cuenta o cuando te apuntaste a nuestra lista anterior de registro en la alfa, para qué y cómo eliminarlos.",
+    "intro": "RecompAchievements es un proyecto comunitario. Este aviso explica qué datos recogemos cuando creas una cuenta, para qué y cómo eliminarlos.",
     "sections": [
       {
         "title": "Qué recogemos",
-        "body": "Lista anterior de registro en la alfa (ya cerrada): tu correo electrónico, apodo, las plataformas en las que juegas, los recomps que mencionas, el idioma del sitio que usaste y cuándo aceptaste este aviso y confirmaste tu correo. Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
+        "body": "Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
       },
       {
         "title": "Comentarios",
@@ -209,7 +209,7 @@
       },
       {
         "title": "Para qué",
-        "body": "Para gestionar tu cuenta y la lista anterior de registro en la alfa: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
+        "body": "Para gestionar tu cuenta: confirmar tu correo, iniciar tu sesión, mantener tu cuenta segura, enviarte los correos de cuenta que pidas (enlaces de confirmación y de contraseña) o que te protegen (un cambio de contraseña o una plataforma recién conectada) y registrar tus logros. No vendemos ni compartimos tus datos, y no enviamos correos publicitarios."
       },
       {
         "title": "Dónde se guardan",
@@ -221,7 +221,7 @@
       },
       {
         "title": "Durante cuánto tiempo",
-        "body": "Los registros sin confirmar de la lista anterior de la alfa se eliminan automáticamente 7 días después de enviar el enlace. Los confirmados se migran a cuentas de jugador: creamos una cuenta con el correo de tu registro y te enviamos por correo tu nombre de usuario y un enlace para crear tu contraseña. Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso. Las vinculaciones no aprobadas se eliminan cuando caduca su código, y un juego vinculado se elimina cuando lo desconectas o tras un año sin uso."
+        "body": "Las cuentas se conservan hasta que nos pidas eliminarlas. Los registros que nunca se confirman se eliminan cuando caduca su enlace (24 horas), y las sesiones terminan tras 30 días sin uso. Las vinculaciones no aprobadas se eliminan cuando caduca su código, y un juego vinculado se elimina cuando lo desconectas o tras un año sin uso. Nuestra lista anterior de registro en la alfa está cerrada: sus registros confirmados se convirtieron en cuentas de jugador y la lista se ha eliminado."
       },
       {
         "title": "Cookies",

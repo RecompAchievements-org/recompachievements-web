@@ -10,17 +10,18 @@ RecompAchievements.org is a community achievement-tracking platform (like RetroA
 native executables, not inside emulators, so they integrate through a C/C++ SDK
 (`librecompachievements`, separate repo) that calls this platform's API.
 
-**Launch target: bbport** (Bloodborne, `bbport-pc` on the platform) is the first recomp the platform
-will support and the SDK's reference integration. Check every SDK, API, and scoring decision
-against it: a C++ project on Windows, Linux, and Steam Deck, licensed GPL-2.0 (the SDK must stay
-usable from it), with online co-op. See README "Launch target".
+**Reference recomp: bbport** (Bloodborne, `bbport-pc` on the platform) is the typical recomp the
+platform and the SDK are designed around; like every recomp, its developers integrate the SDK
+themselves. Check every SDK, API, and scoring decision against it: a C++ project on Windows, Linux,
+and Steam Deck, licensed GPL-2.0 (the SDK must stay usable from it), with online co-op. See README
+"Reference recomp".
 
 This repo contains the public web platform:
 
 | Path | Purpose | Status |
 |---|---|---|
 | `frontend/` | Next.js 16 App Router site (React, TypeScript, Tailwind CSS v4) | Active; live at recompachievements.org (Vercel, deploys from `main`) |
-| `backend/` | .NET 10 Minimal APIs + EF Core: public `/api/v1/...` and game-client `/api/sdk/v1/...` | Active: health checks, the alpha sign-up, the game directory, accounts, public profiles with walls, photos, and achievement progress, moderation, the developer portal and admin area, and the SDK API's signing, device link, sessions, and unlocks; live, deploys from `main` |
+| `backend/` | .NET 10 Minimal APIs + EF Core: public `/api/v1/...` and game-client `/api/sdk/v1/...` | Active: health checks, the game directory, accounts, public profiles with walls, photos, and achievement progress, moderation, the developer portal and admin area, and the SDK API's signing, device link, sessions, and unlocks; live, deploys from `main` |
 | `docker-compose.yml` | Local PostgreSQL 17 for development | Active |
 | `.github/workflows/ci.yml` | CI on PRs into `develop`/`main` (and manual runs): backend build/tests, frontend lint/build, summarized by the `CI result` check | Active |
 
@@ -239,7 +240,7 @@ catches stale text, not missing text.
 |---|---|
 | Adding `/leaderboards` and, on the same branch, updating the README pages table, the routes in `frontend/AGENTS.md`, and the roadmap | Shipping the page and leaving both route lists without it |
 | Renaming `getGame()` → `getGameBySlug()` and searching every doc for `getGame` | A rule example still quoting a function that no longer exists |
-| Changing alpha confirmation links from 7 to 3 days and updating the code, tests, email text, privacy notice, and README together | Updating the code and leaving the email and privacy notice saying 7 days |
+| Changing email confirmation links from 7 to 3 days and updating the code, tests, email text, privacy notice, and README together | Updating the code and leaving the email and privacy notice saying 7 days |
 | Finishing frontend v0.1 by reading README in full and adding the commands and env vars it never mentioned | Searching README for the new route name, finding nothing, and calling it "not affected" |
 
 **Why:** docs that lag behind the code mislead the next person or agent, who reads them before

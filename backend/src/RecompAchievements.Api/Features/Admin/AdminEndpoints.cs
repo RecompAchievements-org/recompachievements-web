@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure;
+using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Admin;
 
@@ -29,7 +30,7 @@ internal static class AdminEndpoints
 
         admin.MapGet("/games", ListGamesAsync).WithSummary("Every game, in display order");
         admin.MapGet("/games/{slug}", GetGameAsync).WithSummary("A game as admins see it, with developers, keys, and recent changes");
-        admin.MapGet("/users", SearchUsersAsync).WithSummary("Accounts whose username starts with the query");
+        admin.MapGet("/users", SearchUsersAsync).WithSummary("Accounts whose username starts with the query, with their photo and join date");
         admin.MapGet("/log", ListLogAsync).WithSummary("A page of the admin log, newest first");
 
         var writes = admin.MapGroup("/").RequireRateLimiting(RateLimiting.AdminPolicy);
@@ -153,7 +154,7 @@ internal static class AdminEndpoints
             a.Reason,
             a.CreatedAt));
 
-    private static async Task<Ok<AdminUserResponse[]>> SearchUsersAsync(string? query, AppDbContext db, CancellationToken cancellationToken)
+    private static async Task<Ok<AdminUserResponse[]>> SearchUsersAsync(string? query, AppDbContext db, IMediaStore media, CancellationToken cancellationToken)
     {
         var prefix = AccountText.NormalizeUsername(query ?? "");
         if (prefix.Length < 2 || prefix.Length > 24 || prefix.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '_' or '-')))
@@ -165,9 +166,9 @@ internal static class AdminEndpoints
             .Where(u => u.IsEnabled && u.NormalizedUsername.StartsWith(prefix))
             .OrderBy(u => u.NormalizedUsername)
             .Take(SearchResults)
-            .Select(u => new AdminUserResponse(u.Username, u.Role))
+            .Select(u => new { u.Username, u.Role, u.AvatarKey, u.CreatedAt })
             .ToArrayAsync(cancellationToken);
-        return TypedResults.Ok(users);
+        return TypedResults.Ok(users.Select(u => new AdminUserResponse(u.Username, u.Role, AvatarImages.Urls(media, u.AvatarKey), u.CreatedAt)).ToArray());
     }
 
     private static async Task<Ok<AdminActionPageResponse>> ListLogAsync(Guid? before, AppDbContext db, CancellationToken cancellationToken)

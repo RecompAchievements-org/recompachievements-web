@@ -68,7 +68,7 @@ Testcontainers.
   and the updated snapshot together. Never hand-edit the snapshot. If an analyzer flags the
   generated code (e.g. CA1861 on column arrays), add a `#pragma warning disable` with a reason at
   the top of that migration instead of rewriting it.
-- Production holds real user data (alpha sign-ups, accounts), so RULE-005 exception 2 applies: applied
+- Production holds real user data (accounts, unlocks), so RULE-005 exception 2 applies: applied
   migrations are never edited or deleted, and every schema change is a new forward migration that
   fills in existing rows. `ApiFactory` applies the full migration chain, so CI tests it.
 - A migration that isn't on `main` yet hasn't reached production, so it isn't followed by another:

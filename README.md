@@ -9,12 +9,12 @@ native PC ports built via **static recompilation** — such as N64, GameCube, PS
 recomp projects (e.g. *Zelda 64: Recompiled*, *bbport* for Bloodborne) — that run outside
 traditional emulators.
 
-> 🚧 **Status: alpha (v1.0).** The website and the API are live, with a game directory of preview achievement sets, player accounts (email and password,
-> Discord, or GitHub) with public profiles, profile photos, and comments, community moderation,
-> and a forum for project news. Game pages and profiles show players' real unlocks and completion;
-> badges, medals, subsets, and scores are still previews with sample data. The developer portal is
-> ready, and the SDK API is being built: games can be linked to player accounts and record sessions
-> and unlocks.
+> **Status: live.** The website and the API run on recompachievements.org, with a game directory,
+> player accounts (email and password, Discord, or GitHub) with public profiles, profile photos, and
+> comments, community moderation, and a forum for project news. Recomp developers manage their games
+> in the developer portal, and the stable SDK API (`/api/sdk/v1`) links games to player accounts and
+> records sessions and unlocks, which game pages and profiles show. Badges, medals, subsets, and
+> scores are still previews with sample data. The website has no versions: it improves over time.
 
 ---
 
@@ -42,13 +42,12 @@ routine runs) instead of watching memory addresses.
 5. **Open and trustworthy.** Fully open-source platform; security comes from cryptographic signing,
    not obscurity.
 
-## Launch target: bbport (Bloodborne 🩸)
+## Reference recomp: bbport (Bloodborne 🩸)
 
 [bbport](https://github.com/deadinside28/bloodborne_pc), the native Linux and Windows port of
-*Bloodborne*, is the **first recomp the platform will support** and the goal for its public
-launch. It is the SDK's reference integration and the end-to-end test of the whole system: signed
-unlocks, hardcore rules, presence, and scoring all have to work in it first. If needed, the
-integration will be contributed to bbport by this project, in agreement with its maintainers.
+*Bloodborne*, is the recomp the platform and the SDK were designed around, as a typical one. Like
+every recomp, its developers integrate the SDK themselves, following the SDK's
+[integration guide](https://github.com/RecompAchievements-org/librecompachievements/blob/main/docs/integrating.md).
 
 What that means for design decisions:
 
@@ -155,12 +154,10 @@ Discord or GitHub; the other methods can be connected later from Settings.
   platform never changes the account email.
 - Signing in with email needs a confirmed email and a password. Accounts created through Discord or
   GitHub get their first password through the emailed "set or reset your password" link.
-- Every account created during the alpha phase is an alpha tester (including the accounts
-  migrated from the earlier alpha list); nothing extra is stored.
-- Confirmed sign-ups from the earlier alpha list are **migrated** to accounts by a one-time job
-  that is switched on for the release: each gets an account with its sign-up email (already
-  confirmed) and a username from its nickname, and a welcome email in its sign-up language with the
-  username and a 7-day link to set a password. Emails that already have an account are skipped.
+- Every account created during the alpha, before the final launch (`AlphaPhase:EndsAt`), keeps an
+  **Alpha tester** badge in Settings (including the accounts made from the earlier alpha sign-up
+  list, whose confirmed sign-ups became accounts before the list was deleted); nothing extra is
+  stored.
 - Every player has a **public profile** at `/account/<username>` with a comment **wall**. Anyone
   can read it; accounts with a confirmed email can post; a comment's author or the wall's owner can
   delete it. Profiles show only the username, join date, last active day, score fields, and a
@@ -174,8 +171,7 @@ Data: `users` (username, email, confirmation, Discord and GitHub IDs, password h
 role, mute end, profile photo, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
 (plain-text comments on profile walls and game pages), `moderation_reports`, and the append-only
-`moderation_actions` audit log. `alpha_signups` (the earlier alpha list) records each sign-up's
-migration: when it was handled, the account created for it, and when its welcome was sent. The forum uses `forum_categories` (each decides who may post and
+`moderation_actions` audit log. The forum uses `forum_categories` (each decides who may post and
 whether posts take comments) and `forum_posts` (Markdown text in English with optional Spanish and
 Portuguese). Endpoints are listed in
 [`backend/README.md`](backend/README.md#endpoints).
@@ -194,11 +190,11 @@ Moderators also **review achievement sets**: a new set, or a change to a publish
 only once a moderator who doesn't develop the game approves it; otherwise it goes back to its
 developers with a note.
 
-### Website pages (v1.0)
+### Website pages
 
 | Route | Page |
 |---|---|
-| `/` | Home: alpha call to action, featured recomps slider, games, and Latest News at the bottom (the news category's pinned and five most recent posts). The header always shows a release badge that opens the current release announcement: beside the logo on desktops, and in a strip below the header on narrower screens, where Games, Forum, and GitHub move into a menu button |
+| `/` | Home: a call to action (Create Your Account), featured recomps slider, games, and Latest News at the bottom (the news category's pinned and five most recent posts). On narrower screens, the header's Games, Forum, and GitHub links move into a menu button |
 | `/sign-up`, `/sign-in` | Create an account or sign in: email and password, Discord, or GitHub |
 | `/confirm-email` | Confirms an account email with the emailed link |
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
@@ -292,10 +288,11 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] SDK API (`/api/sdk/v1`, live at `https://api.recompachievements.org`): signed requests, the
   device link (the Link a Game page, and Connected games in Settings), sessions, unlocks (hardcore
   and softcore), and offline sessions, with real unlocks on game pages and profiles
-- [ ] `librecompachievements` C/C++ SDK
-- [ ] Launch integration: bbport (Bloodborne), the first supported recomp and the SDK's reference
-  integration (see [Launch target](#launch-target-bbport-bloodborne-)). It needs the SDK API first
-  (device link, sessions, and unlocks)
+- [x] [`librecompachievements`](https://github.com/RecompAchievements-org/librecompachievements)
+  C/C++ SDK, stable since 1.0.0, with its integration guide and API reference
+- [x] Final launch: the website and the SDK API out of alpha (accounts created during the alpha
+  keep an Alpha tester badge)
+- [ ] First recomps shipping achievements, integrated by their own developers with the SDK's guide
 - [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
   automated bot
 - [ ] Leaderboards, live presence, and the public API docs

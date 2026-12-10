@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
+using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 
@@ -52,7 +53,7 @@ public sealed record AdminActionResponse(
 public sealed record AdminActionPageResponse(AdminActionResponse[] Actions, Guid? NextCursor);
 
 // An account found by the developer search.
-public sealed record AdminUserResponse(string Username, string Role);
+public sealed record AdminUserResponse(string Username, string Role, PlayerAvatarResponse? Avatar, DateTimeOffset CreatedAt);
 
 public sealed partial record CreateGameRequest(
     [property: Required] string Slug,

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
-using RecompAchievements.Api.Features.AlphaSignups;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -16,7 +15,6 @@ namespace RecompAchievements.Api.Data;
 **/
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<AlphaSignup> AlphaSignups => Set<AlphaSignup>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<AchievementSet> AchievementSets => Set<AchievementSet>();
     public DbSet<Achievement> Achievements => Set<Achievement>();

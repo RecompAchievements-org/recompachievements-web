@@ -5,8 +5,7 @@ The REST API behind [recompachievements.org](https://recompachievements.org/): t
 used by `librecompachievements`. For the project overview see the
 [root README](../README.md); coding rules for this folder live in [`AGENTS.md`](AGENTS.md).
 
-> **Status:** live in production with health checks, the alpha tester sign-up (with double
-> opt-in email), the game directory (preview achievement sets), the developer portal, and player
+> **Status:** live in production with health checks, the game directory (preview achievement sets), the developer portal, and player
 > accounts (email and password, Discord, GitHub), profile photos, walls, and moderation. The SDK
 > API (request signing, the device link, sessions, unlocks, and offline sessions) is live at
 > `https://api.recompachievements.org`, and the website shows players' unlocks and progress.
@@ -78,8 +77,6 @@ backend/
 │       ├── Progress/                 # Players' public achievement progress, read from their unlocks
 │       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
-│       ├── AlphaSignups/             # Sign-up, confirmation email, expired sign-up cleanup,
-│       │                             # AlphaSignupMigration (alpha list to accounts)
 │       └── Games/                    # Games, sets, achievements; GameRules; sample games; SteamGridDB art picking
 └── tests/RecompAchievements.Api.Tests/
     ├── ApiFactory.cs                 # In-memory API + throwaway PostgreSQL container
@@ -108,18 +105,16 @@ environments set these (see `.env.example`):
 | `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
 | `MediaStorage__PurgeUrl`, `MediaStorage__PurgeToken` | CDN purge endpoint and token; required with a bucket outside Development, so removed images leave the CDN |
 | `MediaStorage__EvidenceBucketName` | Optional private bucket for evidence kept under a legal hold |
-| `AlphaPhase__EndsAt` | Optional. When the alpha phase ends (ISO 8601). Empty while the alpha runs; accounts created before it are alpha testers (`isAlphaTester`) |
-| `AlphaMigration__Enabled` | `true` for the release that migrates the earlier alpha list: confirmed sign-ups become accounts and get a welcome email with a set-password link. Runs at startup and then hourly until everyone is migrated; safe to leave on |
-| `AlphaMigration__DryRun` | With `Enabled`, only logs what a run would do (accounts to create, existing accounts, adjusted usernames, welcomes waiting) |
+| `AlphaPhase__EndsAt` | When the alpha ended: the final launch (ISO 8601). Accounts created before it keep the Alpha tester badge (`isAlphaTester`); empty makes every account an alpha tester (development and tests) |
 | `Site__BaseUrl` | Website address used in email links and the device link page the SDK shows (`https://recompachievements.org`; `http://localhost:3000` locally) |
-| `SdkApi__MinimumSdkVersion` | Optional. The oldest SDK version (e.g. `1.0.0-alpha.2`) the SDK API still serves; older versions get `426 sdk_outdated`. Empty: every version is served |
+| `SdkApi__MinimumSdkVersion` | Optional. The oldest SDK version (e.g. `1.0.0`) the SDK API still serves; older versions get `426 sdk_outdated`. Empty: every version is served |
 
 `appsettings.Development.json` holds local-only values (database credentials matching
 `docker-compose.yml`, a development internal key); real secrets never go in the repository.
 Abuse-protection settings have safe defaults in code and are intentionally not listed here.
 
-**Emails in development:** with no `Brevo__ApiKey`, every email (alpha and account confirmations,
-password links, notices) is written to the API's console, so you can copy links from there.
+**Emails in development:** with no `Brevo__ApiKey`, every email (account confirmations, password
+links, notices) is written to the API's console, so you can copy links from there.
 
 **Discord and GitHub sign-in:** each platform's app must list the website's callback as its
 redirect URL: `{Site__BaseUrl}/auth/callback/discord` and `{Site__BaseUrl}/auth/callback/github`
@@ -134,8 +129,6 @@ with PKCE; client secrets stay on the API.
 | `GET /health/live` | The process is running (no dependencies checked) |
 | `GET /health/ready` | The database is reachable; `503` otherwise |
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
-| `POST /api/v1/alpha-signups` | Sign up for the alpha; stores a pending sign-up and emails a confirmation link. Always `202` with the same body, so it can't reveal who signed up. Rate limited |
-| `POST /api/v1/alpha-signups/confirm` | Confirms with the emailed token: `200` (also if already confirmed), `410` expired (links last 7 days), `404` unknown |
 | `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
 | `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown or not listed yet |
 
@@ -230,7 +223,7 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 | `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
 | `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |
 | `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
-| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, for the developer search |
+| `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, each with its role, photo, and join date, for the developer search |
 | `GET /log?before=` | The admin log, newest first, 25 entries a page |
 
 **Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`, or
@@ -298,11 +291,10 @@ session and unlock endpoint needs a player who can collect achievements. Session
 stopped are closed automatically; expired device links, used nonces, and tokens left unused for a
 long time are deleted automatically.
 
-Pending alpha sign-ups whose link expired are deleted automatically (confirmed ones are migrated
-to accounts when `AlphaMigration__Enabled` is on), and so are expired sessions
-and email links, email + password registrations never confirmed before their link expired, and
-moderation text evidence after 90 days (except legal holds). `lang` is `en`, `es`, or `pt`
-(default `en`); text without a translation falls back to English.
+Expired sessions and email links are deleted automatically, and so are email + password
+registrations never confirmed before their link expired, and moderation text evidence after 90
+days (except legal holds). `lang` is `en`, `es`, or `pt` (default `en`); text without a
+translation falls back to English.
 
 ### Conventions for all endpoints
 

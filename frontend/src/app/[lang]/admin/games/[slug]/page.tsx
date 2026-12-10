@@ -89,6 +89,7 @@ async function AdminGame({ params }: Pick<Props, "params">) {
         <DevelopersPanel
           slug={game.slug}
           developers={game.developers.map((developer) => ({ username: developer.username, addedBy: developer.addedBy, addedText: adminDate(locale, developer.addedAt) }))}
+          locale={locale}
           copy={copy}
         />
       </Section>

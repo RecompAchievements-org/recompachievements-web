@@ -53,7 +53,7 @@ src/
 ├── app/
 │   ├── [lang]/
 │   │   ├── layout.tsx        # Root layout: <html lang>, metadata, header, footer, skip link
-│   │   ├── page.tsx          # Home: Join the Alpha (to sign-up), featured slider, games, and Latest News
+│   │   ├── page.tsx          # Home: Create Your Account (to sign-up), featured slider, games, and Latest News
 │   │   ├── not-found.tsx     # Localized 404 for notFound() inside pages
 │   │   ├── opengraph-image.tsx  # Social preview card (1200×630), one per locale
 │   │   │   └── confirm/      # Email confirmation: page, confirm button (client), server action
@@ -89,8 +89,7 @@ src/
 │   │                         # ConsolePill, repoLinks, AchievementRow, PreviewNotice,
 │   │                         # GameCommentsSection (saved comments, per visitor)
 │   ├── layout/               # SiteHeader, SiteFooter, Logo, LocaleSwitcher, LocaleFlag, SocialLinks, AccountLink,
-│   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner,
-│   │                         # ReleaseBadge
+│   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner
 │   ├── comments/             # CommentThread, CommentAuthor, SavedComments (client), CommentsSkeleton,
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
@@ -225,11 +224,12 @@ and saving the draft goes through the API, which checks every set rule. The page
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
-name, original, placement, and art, chooses its developers (the username field suggests accounts
-as the admin types), and retires any of its keys, and `/admin/log` is the admin log. Data goes
-through `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`);
-the panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`,
-`ConfirmButton`, which can ask for a reason). Game changes call `updateTag` for the game's tags.
+name, original, placement, and art, chooses its developers (the admin searches by username, picks
+an account from the matches, and checks its photo, role, and join date before adding it), and
+retires any of its keys, and `/admin/log` is the admin log. Data goes through
+`src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`); the
+panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`, `ConfirmButton`,
+which can ask for a reason). Game changes call `updateTag` for the game's tags.
 The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to admins only.
 
 ## Featured slider and game images
@@ -294,7 +294,7 @@ import { plural } from "@/i18n/format";
 
 const locale = await getLocale();
 const { home, achievement } = await getMessages();
-// home.joinAlpha, plural(locale, 25, achievement.points), localizePath(locale, "/games/x")
+// home.join, plural(locale, 25, achievement.points), localizePath(locale, "/games/x")
 ```
 
 **Adding a string:** add the key to `en.json`, `es.json`, and `pt.json`. A key missing from any

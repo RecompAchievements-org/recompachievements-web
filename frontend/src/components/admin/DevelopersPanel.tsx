@@ -1,45 +1,61 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { searchUsersAction } from "@/app/[lang]/admin/actions";
 import { Field, inputClasses } from "@/components/auth/FormParts";
-import { ConfirmButton, PendingButton } from "@/components/dev/DevParts";
-import { interpolate } from "@/i18n/format";
+import { ConfirmButton, PendingButton, secondaryButton } from "@/components/dev/DevParts";
+import { featuredPhotoClasses, ProfilePhoto } from "@/components/profile/ProfilePhoto";
+import { Badge } from "@/components/ui/Badge";
+import { localizePath, type Locale } from "@/i18n/config";
+import { formatDate, interpolate } from "@/i18n/format";
+import type { AdminUser } from "@/lib/api/admin";
+import { cx } from "@/lib/cx";
 import { AdminMessage, useAdminForm, type AdminCopy } from "./AdminParts";
 
 // Developers arrive with their dates already formatted by the page, in the visitor's language.
 export type ShownDeveloper = { username: string; addedText: string; addedBy: string | null };
 
-/** Who develops the game. The username field suggests accounts as the admin types (from two
- *  characters, after a short pause); the API checks the account again when it's added.
+type Search = { query: string; users: AdminUser[] };
+
+/** Who develops the game. Admins find an account by username (from two characters, after a short
+ *  pause), pick it from the matches, and check its photo, role, and join date before adding it, so
+ *  the wrong account isn't added by a similar name. The API checks the account again when it's added.
 **/
-export function DevelopersPanel({ slug, developers, copy }: { slug: string; developers: ShownDeveloper[]; copy: AdminCopy }) {
+export function DevelopersPanel({ slug, developers, locale, copy }: { slug: string; developers: ShownDeveloper[]; locale: Locale; copy: AdminCopy }) {
   const { state, pending, pendingOp, send, onSubmit } = useAdminForm();
   const id = useId();
   const text = copy.developers;
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [search, setSearch] = useState<Search | null>(null);
+  const [selected, setSelected] = useState<AdminUser | null>(null);
   const latest = useRef("");
+  const trimmed = query.trim();
+  const developerNames = new Set(developers.map((developer) => developer.username.toLowerCase()));
 
   useEffect(() => {
-    latest.current = query;
-    if (query.trim().length < 2) return;
+    latest.current = trimmed;
+    if (trimmed.length < 2) return;
     const timer = setTimeout(async () => {
-      const found = await searchUsersAction(query);
-      if (latest.current === query) setSuggestions(found);
+      const users = await searchUsersAction(trimmed);
+      if (latest.current === trimmed) setSearch({ query: trimmed, users });
     }, 250);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [trimmed]);
 
-  // After a change goes through, the field empties for the next developer.
+  // After a change goes through, the search empties for the next developer.
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state.status === "done") {
       setQuery("");
-      setSuggestions([]);
+      setSearch(null);
+      setSelected(null);
     }
   }
+
+  const results = trimmed.length >= 2 && search?.query === trimmed ? search.users : null;
+  const joined = (user: AdminUser) => interpolate(text.joined, { date: formatDate(locale, new Date(user.createdAt), { dateStyle: "medium", timeZone: "UTC" }) });
 
   return (
     <div className="flex flex-col gap-5">
@@ -76,43 +92,88 @@ export function DevelopersPanel({ slug, developers, copy }: { slug: string; deve
         </ul>
       )}
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <input type="hidden" name="op" value="add_developer" />
-        <input type="hidden" name="slug" value={slug} />
-        <div className="flex-1">
-          <Field id={`${id}-username`} label={text.username} hint={text.usernameHint}>
+      {selected ? (
+        <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border border-accent/40 p-4">
+          <input type="hidden" name="op" value="add_developer" />
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="username" value={selected.username} />
+          <p className="text-sm font-semibold">{text.confirmHeading}</p>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <ProfilePhoto
+              avatar={selected.avatar}
+              variant="large"
+              label={interpolate(text.photoOf, { username: selected.username })}
+              className={cx(featuredPhotoClasses, "self-center sm:self-start")}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-xl font-semibold wrap-anywhere">{selected.username}</p>
+                <Badge tone={selected.role === "player" ? "neutral" : "accent"}>{text.roles[selected.role]}</Badge>
+              </div>
+              <p className="text-sm text-muted">{joined(selected)}</p>
+              <Link
+                href={localizePath(locale, `/account/${selected.username}`)}
+                target="_blank"
+                className="inline-flex min-h-11 items-center self-start text-sm text-accent underline hover:text-accent-strong"
+              >
+                {text.viewProfile}
+              </Link>
+              <p className="text-sm text-muted">{text.confirmHint}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setSelected(null)} disabled={pending} className={cx(secondaryButton, "w-full sm:w-auto")}>
+              {text.pickAnother}
+            </button>
+            <PendingButton label={text.add} pendingLabel={text.adding} pending={pendingOp === "add_developer"} disabled={pending} className="w-full sm:w-auto" />
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <Field id={`${id}-search`} label={text.search} hint={text.searchHint}>
             <input
-              id={`${id}-username`}
-              name="username"
-              required
-              minLength={3}
+              id={`${id}-search`}
+              type="search"
               maxLength={24}
-              pattern="[A-Za-z0-9_\-]+"
-              list={`${id}-suggestions`}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-describedby={`${id}-search-hint`}
               className={inputClasses}
             />
           </Field>
-          <datalist id={`${id}-suggestions`}>
-            {(query.trim().length >= 2 ? suggestions : []).map((username) => (
-              <option key={username} value={username} />
-            ))}
-          </datalist>
+          <div aria-live="polite">
+            {results && results.length === 0 && <p className="text-sm text-muted">{interpolate(text.noMatches, { query: trimmed })}</p>}
+            {results && results.length > 0 && (
+              <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
+                {results.map((user) => {
+                  const isDeveloper = developerNames.has(user.username.toLowerCase());
+                  return (
+                    <li key={user.username}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(user)}
+                        disabled={isDeveloper}
+                        className="flex min-h-11 w-full items-center gap-3 p-3 text-left hover:bg-surface-raised focus-visible:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
+                      >
+                        <ProfilePhoto avatar={user.avatar} className="size-10 rounded-md" />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="font-semibold wrap-anywhere">{user.username}</span>
+                          <span className="text-xs text-subtle">{isDeveloper ? text.alreadyDeveloper : joined(user)}</span>
+                        </span>
+                        {user.role !== "player" && <Badge tone="accent">{text.roles[user.role]}</Badge>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
-        <PendingButton
-          label={text.add}
-          pendingLabel={text.adding}
-          pending={pendingOp === "add_developer"}
-          disabled={pending}
-          variant="secondary"
-          className="w-full sm:mt-7 sm:w-auto"
-        />
-      </form>
+      )}
     </div>
   );
 }

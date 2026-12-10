@@ -139,7 +139,7 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 `src/app/[lang]/`.
 
 - `/` — home: featured recomps slider (`FeaturedSlider`), games, and the news `CategoryCard`
-  (Latest News) at full width at the bottom; primary call to action: Join the Alpha, which opens
+  (Latest News) at full width at the bottom; primary call to action: Create Your Account, which opens
   `/sign-up`
 - `/privacy` — privacy notice; update its `lastUpdated` date and translations whenever data
   handling changes
@@ -188,8 +188,7 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   (`?page=`), and admins also see drafts and New Post; `/forum/[category]/[slug]` shows a post;
   `/forum/[category]/new` and `/forum/[category]/[slug]/edit` are the admin editor (`requireAdmin`,
   `noindex`). Published reads are cached with the `forum` tag; editor actions call `updateTag`
-  (`CategoryCard` is shared with the home page's Latest News). The header's `ReleaseBadge` opens
-  `siteConfig.releasePost`; point it at the new announcement with each release
+  (`CategoryCard` is shared with the home page's Latest News)
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
   `/moderation/log` review a report, an account, and the audit log; `/moderation/sets` lists set
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
@@ -253,7 +252,7 @@ src/
 │   ├── layout/     # site chrome (SiteHeader, SiteFooter, Logo, LocaleSwitcher, SocialLinks)
 │   ├── seo/        # JsonLd for schema.org structured data
 │   ├── ui/         # generic primitives (Button, Card, Badge, ExternalLink, Skeleton, HumanCheck)
-│   └── <feature>/  # feature components (alpha/, auth/, comments/, dev/, game/, moderation/, profile/)
+│   └── <feature>/  # feature components (admin/, auth/, comments/, dev/, forum/, game/, moderation/, profile/, progress/)
 ├── lib/
 │   ├── api/        # data access layer: server-only calls to the .NET API and their response types
 │   ├── auth/       # session.ts (account cookies, current account); forms.ts (form rules, error codes)

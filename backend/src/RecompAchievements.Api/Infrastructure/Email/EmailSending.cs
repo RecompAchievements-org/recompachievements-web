@@ -15,9 +15,6 @@ internal sealed class EmailOptions
     public string FromAddress { get; set; } = "contact@recompachievements.org";
     public string FromName { get; set; } = "RecompAchievements";
 
-    // Confirmation emails per rolling 24 hours, kept under the provider's free daily quota.
-    public int DailyConfirmationLimit { get; set; } = 200;
-
     // Account links (email confirmation, set password) per rolling 24 hours, site-wide.
     public int DailyAccountEmailLimit { get; set; } = 200;
 }

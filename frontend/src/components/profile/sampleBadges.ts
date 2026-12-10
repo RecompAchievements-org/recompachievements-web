@@ -2,7 +2,7 @@ import type { PublicPlayer } from "@/lib/api/accounts";
 import type { RarityTier } from "@/lib/api/games";
 
 export type BadgeKind = "award" | "recognition" | "role" | "event" | "contribution";
-export type SampleBadgeId = "recompPioneer" | "sdkContributor" | "alphaMarathon" | "communityTranslator" | "bugHunter" | "weeklyChallenge" | "communityMember" | "firstComment";
+export type SampleBadgeId = "recompPioneer" | "sdkContributor" | "communityMarathon" | "communityTranslator" | "bugHunter" | "weeklyChallenge" | "communityMember" | "firstComment";
 
 export interface SampleBadge {
   id: SampleBadgeId;
@@ -19,7 +19,7 @@ export interface SampleBadge {
 export const sampleBadges: SampleBadge[] = [
   { id: "recompPioneer", kind: "recognition", rarity: "legendary", unlockedAfterDays: 4 },
   { id: "sdkContributor", kind: "contribution", rarity: "epic", unlockedAfterDays: 3 },
-  { id: "alphaMarathon", kind: "event", rarity: "rare", unlockedAfterDays: 2 },
+  { id: "communityMarathon", kind: "event", rarity: "rare", unlockedAfterDays: 2 },
   { id: "communityTranslator", kind: "role", rarity: "rare", unlockedAfterDays: 2 },
   { id: "bugHunter", kind: "recognition", rarity: "uncommon", unlockedAfterDays: 1 },
   { id: "weeklyChallenge", kind: "event", rarity: "uncommon", unlockedAfterDays: 1 },

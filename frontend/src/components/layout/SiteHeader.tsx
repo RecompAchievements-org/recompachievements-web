@@ -9,7 +9,6 @@ import { AccountLink, SignInLink } from "./AccountLink";
 import { LocaleFlag } from "./LocaleFlag";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
-import { ReleaseBadge } from "./ReleaseBadge";
 import { SiteMenu } from "./SiteMenu";
 
 export async function SiteHeader() {
@@ -27,7 +26,6 @@ export async function SiteHeader() {
           >
             <Logo />
           </Link>
-          <ReleaseBadge href={localizePath(locale, siteConfig.releasePost)} label={header.release} className="hidden lg:inline-flex" />
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -93,10 +91,6 @@ export async function SiteHeader() {
             />
           </div>
         </div>
-      </div>
-      {/** The release badge is always shown; where the row has no room for it, it gets its own strip. **/}
-      <div className="flex justify-center border-t border-border px-4 py-1.5 lg:hidden">
-        <ReleaseBadge href={localizePath(locale, siteConfig.releasePost)} label={header.release} className="inline-flex" />
       </div>
     </header>
   );

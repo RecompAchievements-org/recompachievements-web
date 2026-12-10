@@ -5,10 +5,9 @@ SDK and the platform: how a game links a player's account, starts sessions, send
 offline play, and reports presence. The SDK and the backend are both built from this document; the
 rules it applies (sets, hardcore, scoring) are in [`achievement-system.md`](achievement-system.md).
 
-> **Status:** live at `https://api.recompachievements.org/api/sdk/v1`: request signing, the device
-> link, player tokens, sessions, unlocks, and offline sessions. During the alpha, `v1` may
-> still change and alpha unlocks may be reset. Once an SDK version ships inside a released recomp, `v1` only changes
-> compatibly (see [Versioning](#versioning-and-compatibility)).
+> **Status:** stable, live at `https://api.recompachievements.org/api/sdk/v1`: request signing, the
+> device link, player tokens, sessions, unlocks, and offline sessions. `v1` only changes compatibly
+> (see [Versioning](#versioning-and-compatibility)).
 
 Recomp developers don't call this API directly: they call the SDK's C functions, and the SDK speaks
 this protocol. It is documented so the SDK, the backend, and any future SDK in another language
@@ -46,7 +45,7 @@ agree on every detail. Values in the examples (codes, intervals, hashes) are ill
 Every request sends:
 
 ```
-User-Agent: librecompachievements/1.0.0-alpha.1 (linux; x86_64) 0193f19c-4a2b-7e10-8c3d-5f6a7b8c9d0e/1.09.3
+User-Agent: librecompachievements/1.0.0 (linux; x86_64) 0193f19c-4a2b-7e10-8c3d-5f6a7b8c9d0e/1.09.3
 ```
 
 The parts are the SDK version, the platform and architecture, and the game's `gameId` and version
@@ -465,7 +464,7 @@ Network errors and timeouts are handled like `5xx`.
 - The version is in the path: `/api/sdk/v1`. Each SDK version calls the API version it was released
   with.
 - Adding optional request fields or new response fields doesn't change the version.
-- A breaking change goes to `/api/sdk/v2`. Once an SDK version has shipped inside a released recomp,
-  its API version stays supported until the platform retires it with a published notice, because
-  players can't easily update a game binary. A retired version answers `426 sdk_outdated`.
-- During the alpha, `v1` can still change, and alpha unlocks may be reset before the final release.
+- `v1` is stable since SDK 1.0.0: it only changes compatibly, so every released SDK keeps working.
+- A breaking change goes to `/api/sdk/v2`, while `v1` stays supported until the platform retires it
+  with a published notice, because players can't easily update a game binary. A retired version
+  answers `426 sdk_outdated`.

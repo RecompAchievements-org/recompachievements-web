@@ -53,7 +53,7 @@ src/
 ├── app/
 │   ├── [lang]/
 │   │   ├── layout.tsx        # Root layout: <html lang>, metadata, header, footer, skip link
-│   │   ├── page.tsx          # Home: Join the Alpha (to sign-up), featured slider, games, and Latest News
+│   │   ├── page.tsx          # Home: Create Your Account (to sign-up), featured slider, games, and Latest News
 │   │   ├── not-found.tsx     # Localized 404 for notFound() inside pages
 │   │   ├── opengraph-image.tsx  # Social preview card (1200×630), one per locale
 │   │   │   └── confirm/      # Email confirmation: page, confirm button (client), server action
@@ -89,8 +89,7 @@ src/
 │   │                         # ConsolePill, repoLinks, AchievementRow, PreviewNotice,
 │   │                         # GameCommentsSection (saved comments, per visitor)
 │   ├── layout/               # SiteHeader, SiteFooter, Logo, LocaleSwitcher, LocaleFlag, SocialLinks, AccountLink,
-│   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner,
-│   │                         # ReleaseBadge
+│   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner
 │   ├── comments/             # CommentThread, CommentAuthor, SavedComments (client), CommentsSkeleton,
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
@@ -295,7 +294,7 @@ import { plural } from "@/i18n/format";
 
 const locale = await getLocale();
 const { home, achievement } = await getMessages();
-// home.joinAlpha, plural(locale, 25, achievement.points), localizePath(locale, "/games/x")
+// home.join, plural(locale, 25, achievement.points), localizePath(locale, "/games/x")
 ```
 
 **Adding a string:** add the key to `en.json`, `es.json`, and `pt.json`. A key missing from any

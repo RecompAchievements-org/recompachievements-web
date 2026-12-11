@@ -6,15 +6,16 @@ Shared rules for any AI coding agent working in this repository. Subfolders have
 ## Project context
 
 RecompAchievements.org is a community achievement-tracking platform (like RetroAchievements) for
-**native static recompilations and PC ports** (e.g. Zelda 64: Recompiled, bbport). These run as
+**native static recompilations and PC ports** (e.g. Zelda 64: Recompiled, Bloodborne for Linux). These run as
 native executables, not inside emulators, so they integrate through a C/C++ SDK
 (`librecompachievements`, separate repo) that calls this platform's API.
 
-**Reference recomp: bbport** (Bloodborne, `bbport-pc` on the platform) is the typical recomp the
-platform and the SDK are designed around; like every recomp, its developers integrate the SDK
-themselves. Check every SDK, API, and scoring decision against it: a C++ project on Windows, Linux,
-and Steam Deck, licensed GPL-2.0 (the SDK must stay usable from it), with online co-op. See README
-"Reference recomp".
+**Reference recomp: Bloodborne for Linux** ([ayozetr/bloodborne_linux](https://github.com/ayozetr/bloodborne_linux),
+built on bbport; `bbport-pc` on the platform) is the typical recomp the platform and the SDK are
+designed around; like every recomp, its developers integrate the SDK themselves. Check every SDK,
+API, and scoring decision against it: a C++ project on Linux and the Steam Deck, licensed GPL-3.0
+on top of GPL-2.0 bbport (the SDK must stay usable from both), with online co-op. Other recomps
+also ship on Windows. See README "Reference recomp".
 
 This repo contains the public web platform:
 

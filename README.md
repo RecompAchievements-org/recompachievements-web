@@ -1,12 +1,19 @@
 # RecompAchievements
 
+[![Website](https://img.shields.io/website.svg?url=https%3A%2F%2Frecompachievements.org&label=recompachievements.org)](https://recompachievements.org/)
+[![CI](https://img.shields.io/github/actions/workflow/status/RecompAchievements-org/recompachievements-web/ci.yml.svg?branch=develop&label=CI)](https://github.com/RecompAchievements-org/recompachievements-web/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-d73a49.svg)](LICENSE)
+[![Stack: .NET 10 | Next.js 16](https://img.shields.io/badge/stack-.NET%2010%20%7C%20Next.js%2016-512bd4.svg)](#architecture)
+[![SDK: v1.0.0](https://img.shields.io/github/v/release/RecompAchievements-org/librecompachievements.svg?label=SDK&color=8a2be2)](https://github.com/RecompAchievements-org/librecompachievements)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/8pYJtzvN5j)
+
 **Community-driven achievement tracking for native static recompilations.**
 
 🌐 **[recompachievements.org](https://recompachievements.org/)** · 🐙 [GitHub organization](https://github.com/RecompAchievements-org) · 🎮 [Discord](https://discord.gg/8pYJtzvN5j) · 💬 [Reddit](https://www.reddit.com/user/RecompAchievements/) · ▶️ [YouTube](https://www.youtube.com/@RecompAchievements)
 
 RecompAchievements brings RetroAchievements-style progression, leaderboards, and social profiles to
 native PC ports built via **static recompilation** — such as N64, GameCube, PS2, PS3, and PS4
-recomp projects (e.g. *Zelda 64: Recompiled*, *bbport* for Bloodborne) — that run outside
+recomp projects (e.g. *Zelda 64: Recompiled*, *Bloodborne for Linux*) — that run outside
 traditional emulators.
 
 > **Status: live.** The website and the API run on recompachievements.org, with a game directory,
@@ -42,20 +49,21 @@ routine runs) instead of watching memory addresses.
 5. **Open and trustworthy.** Fully open-source platform; security comes from cryptographic signing,
    not obscurity.
 
-## Reference recomp: bbport (Bloodborne 🩸)
+## Reference recomp: Bloodborne for Linux (🩸)
 
-[bbport](https://github.com/deadinside28/bloodborne_pc), the native Linux and Windows port of
-*Bloodborne*, is the recomp the platform and the SDK were designed around, as a typical one. Like
-every recomp, its developers integrate the SDK themselves, following the SDK's
+[Bloodborne for Linux](https://github.com/ayozetr/bloodborne_linux), the native Linux and Steam Deck
+port of *Bloodborne* built on bbport, is the recomp the platform and the SDK were designed around,
+as a typical one. Like every recomp, its developers integrate the SDK themselves, following the SDK's
 [integration guide](https://github.com/RecompAchievements-org/librecompachievements/blob/main/docs/integrating.md).
 
 What that means for design decisions:
 
-- The SDK must build into a C++ project on Windows, Linux, and the Steam Deck.
-- bbport is licensed under GPL-2.0, so the SDK must stay usable from GPL-2.0 code (its MIT option
-  allows that; Apache-2.0 alone would not).
-- bbport has online co-op, so co-op achievements and sessions with other players are first-class
-  cases, not edge cases.
+- The SDK must build into a C++ project on Linux and the Steam Deck, and on Windows for the many
+  recomps that ship there too.
+- Bloodborne for Linux is licensed under GPL-3.0 and builds on bbport (GPL-2.0), so the SDK must stay
+  usable from GPL code (its MIT option allows GPL-2.0 too; Apache-2.0 alone would not).
+- Bloodborne for Linux has online co-op (including Seamless Co-op), so co-op achievements and
+  sessions with other players are first-class cases, not edge cases.
 - Players switch achievements on from the launcher (opt-in), and the game plays the same without
   them.
 - Players often play offline (on the Steam Deck, for example), so the SDK queues unlocks on disk
@@ -67,7 +75,7 @@ What that means for design decisions:
 | Repository | Visibility | Purpose | License |
 |---|---|---|---|
 | **recompachievements-web** (this repo) | Public | Website, REST API, database migrations | AGPL-3.0 |
-| [`librecompachievements`](https://github.com/RecompAchievements-org/librecompachievements) | Public | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps such as bbport) |
+| [`librecompachievements`](https://github.com/RecompAchievements-org/librecompachievements) | Public | C/C++ client SDK embedded in recomps | MIT / Apache-2.0 (MIT keeps it usable from GPL-2.0 recomps) |
 | `api-docs` | Public (planned) | OpenAPI specs for bots, overlays, Steam Deck plugins | — |
 | `infra` | Private | Deployment configuration | — |
 

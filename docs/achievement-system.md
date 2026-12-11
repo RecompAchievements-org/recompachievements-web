@@ -369,8 +369,8 @@ the rest, and fields marked *later*, arrive with their features.
 ## SDK contract (summary)
 
 Recomps integrate through the `librecompachievements` SDK, which calls `/api/sdk/v1`. Its first
-integration, and the launch test of this whole design, is **bbport** (Bloodborne), which also has
-online co-op. The full protocol, with every request, response, and error, is in
+integration, and the launch test of this whole design, is **Bloodborne for Linux** (built on
+bbport), which also has online co-op. The full protocol, with every request, response, and error, is in
 [`sdk-protocol.md`](sdk-protocol.md).
 
 | Operation | Purpose |

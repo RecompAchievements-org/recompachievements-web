@@ -8,9 +8,8 @@ import type { Messages } from "@/i18n/server";
 import type { ForumCategory, ForumPostSummary } from "@/lib/api/forum";
 import { forumDate } from "./ForumParts";
 
-/** A forum category with its pinned and five most recent posts, shared by the forum home and the
- *  home page's news column. Rows react to the card's own width (container queries), so the same
- *  card fits a full-width list and a narrow sidebar.
+/** A forum category with its pinned and five most recent posts, on the forum home. Rows react to
+ *  the card's own width (container queries), so the card fits any column it's placed in.
 **/
 export function CategoryCard({ locale, category, copy }: { locale: Locale; category: ForumCategory; copy: Messages["forum"] }) {
   return (
@@ -18,21 +17,9 @@ export function CategoryCard({ locale, category, copy }: { locale: Locale; categ
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-2xl font-semibold">
-            {/** The arrow and its nudge on hover show that the title opens the category. **/}
-            <Link
-              href={localizePath(locale, `/forum/${category.key}`)}
-              className="group inline-flex min-h-11 items-center gap-2 rounded-md text-accent transition-colors hover:text-accent-strong"
-            >
-              {categoryIcons[category.key] && (
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6 shrink-0">
-                  {categoryIcons[category.key]}
-                </svg>
-              )}
+            <CategoryTitleLink href={localizePath(locale, `/forum/${category.key}`)} categoryKey={category.key}>
               {category.name}
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 transition-transform group-hover:translate-x-1">
-                <path d="M4 10h11M11 5l5 5-5 5" />
-              </svg>
-            </Link>
+            </CategoryTitleLink>
           </h2>
           <span className="text-sm text-subtle">{plural(locale, category.postCount, copy.postCount)}</span>
         </div>
@@ -41,6 +28,26 @@ export function CategoryCard({ locale, category, copy }: { locale: Locale; categ
       <PostSection title={copy.pinned} icon="pin" posts={category.pinnedPosts} empty={copy.noPinned} locale={locale} category={category.key} />
       <PostSection title={copy.recent} icon="clock" posts={category.recentPosts} empty={copy.noPosts} locale={locale} category={category.key} />
     </Card>
+  );
+}
+
+/** A category's title as a link to it: accent color, the category's icon, and an arrow that nudges
+ *  on hover to show the title opens the category. Shared by the forum home and the home page's
+ *  Latest News heading; the caller wraps it in its heading.
+**/
+export function CategoryTitleLink({ href, categoryKey, children }: { href: string; categoryKey: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="group inline-flex min-h-11 items-center gap-2 rounded-md text-accent transition-colors hover:text-accent-strong">
+      {categoryIcons[categoryKey] && (
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6 shrink-0">
+          {categoryIcons[categoryKey]}
+        </svg>
+      )}
+      {children}
+      <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 transition-transform group-hover:translate-x-1">
+        <path d="M4 10h11M11 5l5 5-5 5" />
+      </svg>
+    </Link>
   );
 }
 

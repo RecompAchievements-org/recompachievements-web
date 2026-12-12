@@ -16,6 +16,7 @@ import { localeAlternates, localizePath } from "@/i18n/config";
 import { interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getGame, type GameDetail } from "@/lib/api/games";
+import { marksViewerUnlocks } from "@/lib/api/progress";
 import { GamePageSkeleton } from "./GamePageSkeleton";
 
 type Props = PageProps<"/[lang]/games/[slug]">;
@@ -49,7 +50,7 @@ export default async function GamePage({ params, searchParams }: Props) {
   const { game } = await getMessages();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
       <Suspense fallback={<GamePageSkeleton label={game.loading} />}>
         <GameDetails params={params} searchParams={searchParams} />
       </Suspense>
@@ -80,6 +81,7 @@ async function GameDetails({ params, searchParams }: Pick<Props, "params" | "sea
   }
 
   const { coreSet } = game;
+  const marksUnlocks = await marksViewerUnlocks(coreSet.status);
   return (
     <>
       {game.art?.hero && <GameBackdrop images={[game.art.hero.url]} eager />}
@@ -124,7 +126,7 @@ async function GameDetails({ params, searchParams }: Pick<Props, "params" | "sea
             <h2 id="achievements-heading" className="font-display text-2xl font-semibold">
               {text.achievementsHeading}
             </h2>
-            {coreSet.status === "published" ? (
+            {marksUnlocks ? (
               <Suspense fallback={<AchievementList achievements={coreSet.achievements} />}>
                 <ViewerAchievementList slug={game.slug} achievements={coreSet.achievements} />
               </Suspense>

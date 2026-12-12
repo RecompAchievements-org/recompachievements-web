@@ -4,7 +4,6 @@ import { Suspense, type ReactNode } from "react";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import { ProgressRow } from "@/components/progress/ProgressRow";
 import { ProfilePhoto } from "@/components/profile/ProfilePhoto";
-import { Card } from "@/components/ui/Card";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { formatNumber, interpolate } from "@/i18n/format";
@@ -79,9 +78,9 @@ async function ProgressPanel({ params }: Pick<Props, "params">) {
       </header>
 
       <dl className="grid gap-3 sm:grid-cols-3">
-        <Stat label={text.averageCompletion}>{`${formatNumber(locale, average)}%`}</Stat>
-        <Stat label={text.achievementsUnlocked}>{formatNumber(locale, progress.unlocked)}</Stat>
-        <Stat label={text.pointsEarned}>{formatNumber(locale, progress.points)}</Stat>
+        <Stat tone="completion" label={text.averageCompletion}>{`${formatNumber(locale, average)}%`}</Stat>
+        <Stat tone="achievements" label={text.achievementsUnlocked}>{formatNumber(locale, progress.unlocked)}</Stat>
+        <Stat tone="points" label={text.pointsEarned}>{formatNumber(locale, progress.points)}</Stat>
       </dl>
 
       <section aria-labelledby="progress-games" className="flex flex-col gap-3">
@@ -130,12 +129,41 @@ async function ProgressPanel({ params }: Pick<Props, "params">) {
   );
 }
 
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/** A summary tile in the home page's stats style: a faint tint of its color, a line icon beside the
+ *  label, and the number in the same color. A row on phones, the number above the label from `sm`.
+**/
+const statTones = {
+  completion: {
+    tile: "border-success/25 from-success/10",
+    text: "text-success",
+    path: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v9l6.4 6.4",
+  },
+  achievements: {
+    tile: "border-rarity-epic/25 from-rarity-epic/10",
+    text: "text-rarity-epic",
+    path: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4",
+  },
+  points: {
+    tile: "border-gold/25 from-gold/10",
+    text: "text-gold",
+    path: "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z",
+  },
+} as const;
+const statTileClasses =
+  "flex items-center justify-between gap-3 rounded-xl border bg-surface bg-linear-to-br to-transparent px-4 py-3 sm:flex-col-reverse sm:items-start sm:justify-end sm:gap-1 sm:py-4";
+
+function Stat({ tone, label, children }: { tone: keyof typeof statTones; label: string; children: ReactNode }) {
+  const style = statTones[tone];
   return (
-    <Card className="flex items-baseline justify-between gap-3 sm:flex-col sm:justify-start sm:gap-1">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-mono text-2xl font-semibold text-gold">{children}</dd>
-    </Card>
+    <div className={`${statTileClasses} ${style.tile}`}>
+      <dt className="flex min-w-0 items-start gap-1.5 text-sm text-muted">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`mt-0.5 size-4 shrink-0 ${style.text}`}>
+          <path d={style.path} />
+        </svg>
+        <span className="min-w-0">{label}</span>
+      </dt>
+      <dd className={`font-mono text-2xl font-semibold ${style.text}`}>{children}</dd>
+    </div>
   );
 }
 
@@ -149,7 +177,7 @@ function ProgressSkeleton({ label }: { label: string }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {[0, 1, 2].map((index) => (
-          <Skeleton key={index} className="h-[4.75rem] rounded-xl sm:h-[6.25rem]" />
+          <Skeleton key={index} className="h-[3.625rem] rounded-xl sm:h-[5.625rem]" />
         ))}
       </div>
       <SkeletonText widths={["w-24"]} className="font-display text-xl" />

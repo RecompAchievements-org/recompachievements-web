@@ -48,14 +48,51 @@
     "metaTitle": "Conquistas para recomps nativos",
     "title": "Conquistas para {highlight}.",
     "titleHighlight": "recomps nativos",
-    "intro": "Acompanhe seu progresso em recompilações estáticas e ports para PC que rodam sem emuladores. Os desenvolvedores de recomps ativam as conquistas direto do código nativo; você acumula pontos, caça as conquistas mais raras e exibe seu perfil.",
-    "followOnGithub": "Siga no GitHub",
-    "iBuildARecomp": "Desenvolvo um recomp",
+    "intro": "Acompanhe seu progresso em recomps estáticos e ports para PC: pontos, conquistas raras e um perfil para exibir.",
+    "joinDiscord": "Entre no Discord",
     "join": "Crie sua conta",
     "allGamesHeading": "Todos os jogos",
     "browseAll": "Ver todos os jogos",
     "gamesUnavailable": "Não foi possível carregar os jogos agora. Tente novamente em instantes.",
-    "artSource": "Arte dos jogos do {source}"
+    "artSource": "Arte dos jogos do {source}",
+    "newsHeading": "Últimas notícias",
+    "readPost": "Ler publicação",
+    "stats": {
+      "heading": "Estatísticas da comunidade",
+      "note": "Atualizadas a cada hora.",
+      "loading": "Carregando estatísticas…",
+      "unavailable": "Não foi possível carregar as estatísticas agora. Tente de novo em instantes.",
+      "labels": {
+        "games": "Jogos ativos",
+        "achievements": "Conquistas ativas",
+        "players": "Jogadores",
+        "hardcoreUnlocks": "Desbloqueios hardcore",
+        "softcoreUnlocks": "Desbloqueios softcore",
+        "hoursPlayed": "Horas jogadas"
+      }
+    },
+    "playing": {
+      "heading": "Jogando agora",
+      "loading": "Carregando quem está jogando…",
+      "unavailable": "Não foi possível carregar a atividade ao vivo agora. Tente de novo em instantes.",
+      "empty": "Ninguém está jogando agora.",
+      "chart": {
+        "heading": "Últimas 24 horas",
+        "ago": "Há 24 h",
+        "now": "Agora",
+        "metrics": {
+          "now": "Jogando agora",
+          "peak": "Pico",
+          "average": "Média",
+          "low": "Mínimo"
+        },
+        "summary": "Jogadores online nas últimas 24 horas: {now} agora, {peak} no pico, {average} em média e {low} no mínimo.",
+        "bar": {
+          "one": "{count} jogador",
+          "other": "{count} jogadores"
+        }
+      }
+    }
   },
   "achievement": {
     "points": {
@@ -113,7 +150,9 @@
     "releasedLabel": "Lançada",
     "license": "Licença",
     "noLicense": "Não informada",
-    "achievements": "Conquistas"
+    "achievements": "Conquistas",
+    "yourPlaytime": "Você jogou por {time}.",
+    "lockedAchievements": "Conquistas bloqueadas"
   },
   "comments": {
     "label": "Seu comentário",
@@ -174,8 +213,6 @@
     "featured": "Destaque",
     "pause": "Pausar apresentação",
     "play": "Reproduzir apresentação",
-    "previous": "Slide anterior",
-    "next": "Próximo slide",
     "viewAchievements": "Ver conquistas",
     "artCredit": "Arte de {author} · SteamGridDB"
   },
@@ -193,7 +230,7 @@
     "sections": [
       {
         "title": "O que coletamos",
-        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador, os emblemas que você tem e os que você destaca, e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
+        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, se você mostra o que está jogando, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador, os emblemas que você tem e os que você destaca, os comentários do seu mural, seu progresso de conquistas e quanto tempo você jogou cada jogo. Enquanto você joga, seu perfil e a página inicial também mostram o jogo e o que você está fazendo nele, a menos que você desative isso em Configurações; o número de jogadores online sempre conta você, sem seu nome. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
       },
       {
         "title": "Comentários",
@@ -205,7 +242,7 @@
       },
       {
         "title": "Jogos vinculados",
-        "body": "Se você vincular um jogo à sua conta, guardamos qual é o jogo, o nome do dispositivo informado pelo jogo (como “Steam Deck”), quando você o vinculou e o usou pela última vez, e apenas um hash seguro do token de acesso do jogo. Você pode ver seus jogos vinculados em Configurações e desconectar qualquer um deles. Enquanto uma vinculação espera sua aprovação, guardamos o jogo, o nome do dispositivo e o código que ele mostrou. Enquanto você joga um jogo vinculado, ele nos informa o necessário para avaliar suas conquistas: a versão do jogo, a build (um hash do executável), a plataforma, quais opções do jogo e mods estão ativos, o que você está fazendo no jogo (como a área atual), quando você jogou e as conquistas que obtém e quando. Guardamos isso com sua conta."
+        "body": "Se você vincular um jogo à sua conta, guardamos qual é o jogo, o nome do dispositivo informado pelo jogo (como “Steam Deck”), quando você o vinculou e o usou pela última vez, e apenas um hash seguro do token de acesso do jogo. Você pode ver seus jogos vinculados em Configurações e desconectar qualquer um deles. Enquanto uma vinculação espera sua aprovação, guardamos o jogo, o nome do dispositivo e o código que ele mostrou. Enquanto você joga um jogo vinculado, ele nos informa o necessário para avaliar suas conquistas: a versão do jogo, a build (um hash do executável), a plataforma, quais opções do jogo e mods estão ativos, o que você está fazendo no jogo (como a área atual), quando e por quanto tempo você jogou e as conquistas que obtém e quando. Guardamos isso com sua conta."
       },
       {
         "title": "Para quê",
@@ -461,7 +498,10 @@
       "disconnectGameBody": "{game} em {device} deixará de registrar conquistas até você vinculá-lo de novo.",
       "disconnectGameConfirm": "Desconectar jogo",
       "signOut": "Sair",
-      "signingOut": "Saindo…"
+      "signingOut": "Saindo…",
+      "privacyHeading": "Privacidade",
+      "privacyIntro": "Escolha o que outros jogadores podem ver.",
+      "showPresenceLabel": "Mostrar o que estou jogando no meu perfil e na página inicial"
     },
     "profileCard": {
       "label": "Resumo do jogador",
@@ -581,7 +621,8 @@
     "pointsEarned": "Pontos obtidos",
     "gamesHeading": "Jogos",
     "noGames": "Nenhum jogo jogado ainda.",
-    "gameLine": "{unlocked} de {total} conquistas · {points}"
+    "gameLine": "{unlocked} de {total} conquistas · {points}",
+    "playtime": "Tempo de jogo: {time}"
   },
   "profile": {
     "metaTitle": "Perfil do jogador",
@@ -650,6 +691,10 @@
       "heading": "Mural de {username}",
       "intro": "Comentários da comunidade para {username}.",
       "placeholder": "Escreva algo neste mural…"
+    },
+    "presence": {
+      "playing": "Jogando {game}",
+      "withText": "{game}: {text}"
     }
   },
   "moderation": {
@@ -1265,6 +1310,17 @@
       "retire": "Retirar",
       "retireTitle": "Retirar esta chave?",
       "retireBody": "As builds que a usam deixam de conseguir enviar conquistas. Lance antes uma build com uma chave nova."
+    },
+    "presence": {
+      "heading": "Presença",
+      "intro": "A linha mostrada no perfil do jogador e na página inicial enquanto ele joga. O jogo envia uma chave e seus valores com rca_presence_set(); escreva aqui o texto de cada chave. Até uma chave ter texto, aparece o nome do jogo.",
+      "none": "Ainda não há textos de presença.",
+      "key": "Chave",
+      "preview": "Prévia",
+      "hint": "As chaves usam letras minúsculas, números e sublinhados, como o jogo as envia. Coloque o nome de cada valor entre chaves, como {area}. O inglês é obrigatório; espanhol e português usam ele quando faltam.",
+      "add": "Adicionar texto de presença",
+      "remove": "Remover",
+      "save": "Salvar presença"
     }
   },
   "admin": {
@@ -1442,5 +1498,21 @@
     "saving": "Salvando…",
     "cancel": "Cancelar",
     "fieldError": "Verifique este campo."
+  },
+  "devtools": {
+    "toggle": "Menu dev",
+    "mockOn": "Dados de teste",
+    "heading": "Menu de desenvolvimento",
+    "intro": "Apenas em desenvolvimento local. Os dados de teste substituem os reais neste navegador até você desativá-los.",
+    "presenceLegend": "Presença ao vivo",
+    "presence": {
+      "off": "Dados reais",
+      "busy": "Teste: 20 jogadores jogando",
+      "empty": "Teste: ninguém jogando"
+    },
+    "stats": "Estatísticas da comunidade de teste",
+    "progress": "Progresso de conquistas de teste",
+    "playtime": "Tempo de jogo de teste",
+    "news": "Notícias de teste"
   }
 }

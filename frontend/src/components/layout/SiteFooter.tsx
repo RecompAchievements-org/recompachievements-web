@@ -14,8 +14,13 @@ export async function SiteFooter() {
   const { footer } = await getMessages();
 
   return (
-    <footer className="border-t border-border bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm sm:px-6">
+    <footer className="relative border-t border-border bg-surface">
+      {/** A soft purple glow that rises from the footer into the page; behind the content, decorative only. **/}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-full -z-10 h-56 bg-linear-to-b from-transparent to-accent/15 sm:h-72"
+      />
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 text-sm sm:px-6">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="flex max-w-sm flex-col gap-4">
             <Link href={localizePath(locale, "/")} className="self-start rounded-md">

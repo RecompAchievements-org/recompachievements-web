@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Badges;
+using RecompAchievements.Api.Features.Presence;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
 /** Public information about a player, available to anyone, including a staff role (moderator or
- *  admin) so official accounts are recognizable, and the badges their profile features. Never add an
+ *  admin) so official accounts are recognizable, the badges their profile features, and what they're
+ *  playing right now unless they hide it. Never add an
  *  email, platform ID, alpha status, or exact activity time here. Disabled accounts and unconfirmed
  *  registrations don't exist publicly.
 **/
@@ -40,6 +42,7 @@ internal static class PlayerEndpoints
         string username,
         AppDbContext db,
         IMediaStore media,
+        TimeProvider time,
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
@@ -54,6 +57,7 @@ internal static class PlayerEndpoints
 
         var held = await BadgeAwards.HeldAsync(db, player.Id, cancellationToken);
         var (banner, photo) = BadgeAwards.Featured(held);
+        var presence = await LivePresence.ForPlayerAsync(db, player.Id, lang, time.GetUtcNow(), cancellationToken);
         return TypedResults.Ok(new PublicPlayerResponse(
             player.Username,
             player.CreatedAt,
@@ -62,6 +66,7 @@ internal static class PlayerEndpoints
             player.Role == UserRoles.Player ? null : player.Role,
             held.Count,
             [.. banner.Select(b => BadgeAwards.ToResponse(b, lang))],
-            [.. photo.Select(b => BadgeAwards.ToResponse(b, lang))]));
+            [.. photo.Select(b => BadgeAwards.ToResponse(b, lang))],
+            presence));
     }
 }

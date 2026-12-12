@@ -50,6 +50,17 @@ public sealed class AllowedMod
     public required string Version { get; init; }
 }
 
+/** The text shown for one presence key while a player plays, e.g. "Exploring {area}". The game
+ *  sends the key and the values through the SDK; each {name} is replaced with the value of that name.
+ *  Templates go live when saved, like toggles and mods.
+**/
+public sealed class GamePresenceTemplate
+{
+    public Guid GameId { get; init; }
+    public required string Key { get; init; }
+    public required LocalizedText Text { get; set; }
+}
+
 /** A game's secret signing key. The key itself is stored only encrypted (AES-256-GCM, see
  *  GameKeyVault); KeyId is the public identifier SDK requests send. A game has at most two active
  *  keys, so a replacement can be shipped before the old key is retired.
@@ -191,6 +202,17 @@ internal sealed class AllowedModConfiguration : IEntityTypeConfiguration<Allowed
         builder.Property(mod => mod.ModId).HasMaxLength(64);
         builder.Property(mod => mod.Version).HasMaxLength(32);
         builder.HasOne<Game>().WithMany().HasForeignKey(mod => mod.GameId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class GamePresenceTemplateConfiguration : IEntityTypeConfiguration<GamePresenceTemplate>
+{
+    public void Configure(EntityTypeBuilder<GamePresenceTemplate> builder)
+    {
+        builder.HasKey(template => new { template.GameId, template.Key });
+        builder.Property(template => template.Key).HasMaxLength(64);
+        builder.ComplexProperty(template => template.Text, text => text.ToJson());
+        builder.HasOne<Game>().WithMany().HasForeignKey(template => template.GameId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

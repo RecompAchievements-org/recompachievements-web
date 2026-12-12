@@ -145,8 +145,9 @@ next to the ProblemDetails fields.
 | `POST /resend-confirmation` | Sends the confirmation link again for an unconfirmed registration. Always `202` |
 | `POST /sign-in` | Email and password; returns `{ token, expiresAt }`. Every failure is the same `401 invalid_credentials` (unknown email, wrong password, no password set, unconfirmed email). Rate limited |
 | `POST /sign-out` | Ends the current session (`204`) |
-| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, `isDeveloper` (develops at least one game), and `wallCommentEmails` |
+| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, `isDeveloper` (develops at least one game), `wallCommentEmails`, and `showPresence` |
 | `PUT /email-preferences` | Signed in: `{ wallComments }` turns wall comment emails on or off (`204`). Account, security, and moderation emails can't be turned off |
+| `PUT /presence-visibility` | Signed in: `{ show }` chooses whether the profile and the home page show what the player is playing (`204`); on by default. Hidden players still count, without their names, in the presence totals |
 | `GET /badges?lang=` | Signed in: every badge held (rarest first) and the keys featured on the badges card (`banner`) and the photo (`photo`), in order |
 | `PUT /badges/featured` | Signed in: `{ banner, photo }` sets the featured badges in order: held keys, each once, one to six for the card (none when nothing is held) and up to three for the photo (`204`). `400 badges_invalid` |
 | `POST /forgot-password` | Emails a single-use link (1 hour) to set or reset the password, only to a confirmed email. Always `202`. This is also how platform-created accounts set their first password |
@@ -174,12 +175,24 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 
 | Route | Purpose |
 |---|---|
-| `GET /?lang=` | Public information only: `username`, `createdAt`, `lastActiveOn` (a UTC date, never a time), `avatar` (`small` and `large` URLs, or `null`), `role` (`moderator` or `admin` for staff, `null` for players), `badgeCount`, and the featured badges: `badges` (up to six) and `photoBadges` (up to three), each with `key`, `kind`, `rarity`, `name` and `description` in `lang`, and `grantedAt` |
+| `GET /?lang=` | Public information only: `username`, `createdAt`, `lastActiveOn` (a UTC date, never a time), `avatar` (`small` and `large` URLs, or `null`), `role` (`moderator` or `admin` for staff, `null` for players), `badgeCount`, the featured badges: `badges` (up to six) and `photoBadges` (up to three), each with `key`, `kind`, `rarity`, `name` and `description` in `lang`, and `grantedAt`, and `presence`: what the player is playing right now (`game` with `slug`, `title`, `originalPlatform`, and `art`, and `text`, the game's presence template filled in, in `lang`, or `null`), or `null` when not playing or hidden |
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited. A comment by someone else emails the wall's owner, unless they turned it off in Settings; a burst of comments sends one email |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
-| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
-| `GET /games/{slug}/unlocks` | The player's unlocks in one game: `apiKeyName`, `unlockedOn`, and `hardcoreOn` (`null` while softcore only). `404` for an unknown game |
+| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`, and `playedSeconds`, the time played online), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
+| `GET /games/{slug}/unlocks` | The player's unlocks in one game (`unlocks`: `apiKeyName`, `unlockedOn`, and `hardcoreOn`, `null` while softcore only) and `playedSeconds`, the time played online. `404` for an unknown game |
+
+**Presence and stats** (`/api/v1`; public, read only):
+
+| Route | Purpose |
+|---|---|
+| `GET /presence?lang=` | Who is playing now: `playingCount` (every player in a game) and `players` (up to 20 who show their presence, most recently started first: `username`, `avatar`, `role`, and `presence` as on a player) |
+| `GET /presence/history` | Players online over the last 24 hours: 48 half-hour slots (`start`, `players` online; offline sessions aren't counted), the last one the current slot. The same in every language, so it takes no `lang` |
+| `GET /stats` | Platform totals: `games` and `achievements` with a published set, `players` (enabled accounts with a confirmed email), `hardcoreUnlocks`, `softcoreUnlocks` (not upgraded to hardcore), and `hoursPlayed` (online playtime) |
+
+A session is live while its game keeps sending heartbeats and hasn't ended it. Each heartbeat and
+the end of a session add the time since the previous heartbeat to `game_sessions.played_seconds`,
+except after a long silence; offline sessions add none.
 
 **Game comments** (`/api/v1/games/{slug}/comments`; `404` for unknown games) share the wall's
 rules and response shape, including `?page=<n>`: anyone reads, posting needs a confirmed email and no active mute, and the
@@ -214,6 +227,7 @@ else gets `404`, and access is read from the database on every request. Writes a
 | `POST /games/{slug}/set/draft/submit` | Sends the draft for review. `409 no_draft`, `409 draft_in_review` |
 | `POST /games/{slug}/builds`, `PUT …/builds/{id}`, `POST …/builds/{id}/retire`, `POST …/builds/{id}/restore`, `DELETE …/builds/{id}` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`), corrects its platform, arch, and label (never its hash), retires one or restores a retired one, or deletes one no session has used (`409 build_in_use`). Each build says whether a session has used it (`inUse`) |
 | `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
+| `PUT /games/{slug}/presence-templates` | Replaces the presence templates: `{ templates: [{ key, text: { en, es, pt } }] }`, English required, each `{name}` placeholder a valid value name (braces are allowed only around one); live when saved |
 | `POST /games/{slug}/keys`, `POST …/keys/{keyId}/retire` | Issues a game key, returned once as `rca_gk_…` with its key id (`409 too_many_keys` at two active keys, `503 keys_unavailable` without a master key), or retires one |
 
 **Admin area** (`/api/v1/admin`). Admins only: anyone else gets `404`, and the role is read from

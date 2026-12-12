@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
-import { CategoryCard, CategoryCardSkeleton } from "@/components/forum/CategoryCard";
+import { PlatformIcon } from "@/components/auth/PlatformIcon";
+import { CategoryTitleLink } from "@/components/forum/CategoryCard";
 import { FeaturedSlider, FeaturedSliderSkeleton } from "@/components/game/FeaturedSlider";
 import { GameGrid, GameGridSkeleton } from "@/components/game/GameGrid";
+import { CommunityStats, CommunityStatsSkeleton } from "@/components/home/CommunityStats";
+import { JoinButton, SignUpButton } from "@/components/home/JoinButton";
+import { LatestNews, LatestNewsSkeleton } from "@/components/home/LatestNews";
+import { PlayingNow, PlayingNowSkeleton } from "@/components/home/PlayingNow";
 import { ButtonLink } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { htmlLang, localeAlternates, localizePath } from "@/i18n/config";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
-import { getForumCategories } from "@/lib/api/forum";
 import { siteConfig } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Home: the call to action, the featured recomps slider, the game directory, and the latest news.
+/** Home: the call to action, the community stats, the featured recomps slider, who is playing now,
+ *  the game directory, and the latest news.
+**/
 export default async function HomePage() {
   const locale = await getLocale();
   const { home, metadata, games, slider, forum } = await getMessages();
@@ -59,25 +64,45 @@ export default async function HomePage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6 sm:py-24">
+    <div className="mx-auto flex max-w-7xl flex-col gap-16 px-4 py-10 sm:px-6 sm:py-14">
       <JsonLd data={structuredData} />
-      <section className="flex max-w-3xl flex-col gap-6">
-        <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-6xl">
-          {rich(home.title, {
-            highlight: <span className="text-accent">{home.titleHighlight}</span>,
-          })}
-        </h1>
-        <p className="text-lg leading-relaxed text-muted">{home.intro}</p>
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href={localizePath(locale, "/sign-up")}>{home.join}</ButtonLink>
-          <ButtonLink href={`mailto:${siteConfig.contactEmail}`} variant="secondary">
-            {home.iBuildARecomp}
-          </ButtonLink>
-          <ButtonLink href={siteConfig.repoUrl} variant="ghost" external>
-            {home.followOnGithub}
-          </ButtonLink>
-        </div>
-      </section>
+      {/** A compact hero: a one-line title, the slogan with the calls to action beside it on desktop,
+       *  and the community stats as a strip right under it.
+      **/}
+      <div className="flex flex-col gap-8 sm:gap-10">
+        <section className="flex flex-col gap-3">
+          <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">
+            {rich(home.title, {
+              highlight: <span className="text-accent">{home.titleHighlight}</span>,
+            })}
+          </h1>
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            <p className="max-w-2xl text-base text-muted sm:text-lg lg:text-xl">{home.intro}</p>
+            <div className="flex flex-wrap gap-3 lg:shrink-0 lg:flex-nowrap">
+              <Suspense
+                fallback={
+                  <div className="invisible">
+                    <SignUpButton />
+                  </div>
+                }
+              >
+                <JoinButton />
+              </Suspense>
+              <ButtonLink href={siteConfig.social.discord} variant="secondary" external>
+                <PlatformIcon platform="discord" />
+                {home.joinDiscord}
+              </ButtonLink>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label={home.stats.heading} className="flex flex-col gap-2">
+          <Suspense fallback={<CommunityStatsSkeleton label={home.stats.loading} />}>
+            <CommunityStats />
+          </Suspense>
+          <p className="text-right text-xs text-subtle">{home.stats.note}</p>
+        </section>
+      </div>
 
       <section aria-labelledby="slider-heading" className="flex flex-col gap-6">
         <h2 id="slider-heading" className="font-display text-2xl font-semibold">
@@ -85,6 +110,15 @@ export default async function HomePage() {
         </h2>
         <Suspense fallback={<FeaturedSliderSkeleton label={games.loading} />}>
           <FeaturedSlider />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="playing-heading" className="flex flex-col gap-6">
+        <h2 id="playing-heading" className="font-display text-2xl font-semibold">
+          {home.playing.heading}
+        </h2>
+        <Suspense fallback={<PlayingNowSkeleton label={home.playing.loading} />}>
+          <PlayingNow />
         </Suspense>
       </section>
 
@@ -113,29 +147,16 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {/** The News category card from the forum home, at full width: pinned posts and the five latest. **/}
-      <Suspense fallback={<CategoryCardSkeleton label={forum.loading} />}>
-        <LatestNews />
-      </Suspense>
+      <section aria-labelledby="news-heading" className="flex flex-col gap-4">
+        <h2 id="news-heading" className="font-display text-2xl font-semibold">
+          <CategoryTitleLink href={localizePath(locale, `/forum/${siteConfig.newsCategory}`)} categoryKey={siteConfig.newsCategory}>
+            {home.newsHeading}
+          </CategoryTitleLink>
+        </h2>
+        <Suspense fallback={<LatestNewsSkeleton label={forum.loading} />}>
+          <LatestNews />
+        </Suspense>
+      </section>
     </div>
   );
-}
-
-/** Loads the News category at request time from the shared "use cache" entry, like the game grid,
- *  and shows nothing if it is missing.
-**/
-async function LatestNews() {
-  await connection();
-  const locale = await getLocale();
-  const { forum } = await getMessages();
-
-  let news;
-  try {
-    news = (await getForumCategories(locale)).find((category) => category.key === siteConfig.newsCategory);
-  } catch (error) {
-    console.error("Latest news unavailable", error);
-    return <p className="text-muted">{forum.unavailable}</p>;
-  }
-
-  return news ? <CategoryCard locale={locale} category={news} copy={forum} /> : null;
 }

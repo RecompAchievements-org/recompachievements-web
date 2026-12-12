@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Health;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Presence;
 using RecompAchievements.Api.Features.Progress;
 using RecompAchievements.Api.Features.Sdk;
 using RecompAchievements.Api.Infrastructure;
@@ -52,6 +53,7 @@ app.MapGroup("/api/v1")
     .MapGameEndpoints()
     .MapAccountEndpoints()
     .MapPlayerEndpoints()
+    .MapPresenceEndpoints()
     .MapBadgeEndpoints()
     .MapProgressEndpoints()
     .MapWallEndpoints()

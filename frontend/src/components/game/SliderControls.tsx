@@ -8,13 +8,11 @@ export interface SliderLabels {
   carousel: string;
   pause: string;
   play: string;
-  previous: string;
-  next: string;
 }
 
 export interface SlideRailItem {
+  slug: string;
   title: string;
-  subtitle: string;
   slideLabel: string;
 }
 
@@ -27,9 +25,10 @@ function subscribeToReducedMotion(onChange: () => void) {
 }
 
 /** Interactive part of the featured slider. Every slide arrives server-rendered; this only picks
- *  which one is visible. Auto-advance follows the active progress bar's animation, pauses on hover
- *  and keyboard focus, has a pause button (WCAG 2.2.2), and is off when the visitor prefers
- *  reduced motion. Arrow keys and horizontal swipes change slides. The visible slide's background
+ *  which one is visible. Below it, one slim progress bar per slide (press one to jump to it) and a
+ *  pause button. Auto-advance follows the active bar's animation, pauses on hover and keyboard
+ *  focus, has the pause button (WCAG 2.2.2), and is off when the visitor prefers reduced motion.
+ *  Arrow keys and horizontal swipes change slides. The visible slide's background
  *  art sets the page backdrop (GameBackdrop), crossfading on every change; a slide's backdrop is
  *  only loaded the first time that slide shows.
 **/
@@ -107,7 +106,7 @@ export function SliderControls({
           const active = slideIndex === index;
           return (
             <div
-              key={rail[slideIndex].title}
+              key={rail[slideIndex].slug}
               role="group"
               aria-roledescription="slide"
               aria-label={rail[slideIndex].slideLabel}
@@ -121,72 +120,53 @@ export function SliderControls({
         })}
       </div>
 
-      <div className="flex items-center gap-2">
-        <ol className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
-          {rail.map((item, itemIndex) => {
-            const active = itemIndex === index;
-            return (
-              <li key={item.title} className="min-w-40 flex-1">
-                <button
-                  type="button"
-                  aria-current={active ? "true" : undefined}
-                  aria-label={`${item.title} (${item.slideLabel})`}
-                  onClick={() => go(itemIndex)}
-                  className={cx(
-                    "flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors",
-                    active ? "border-accent/60 bg-surface-raised" : "border-border bg-surface hover:border-border-strong",
-                  )}
-                >
-                  <span translate="no" className="truncate text-sm font-semibold">{item.title}</span>
-                  <span className="truncate text-xs text-muted">{item.subtitle}</span>
-                  <span aria-hidden="true" className="mt-1 h-0.5 overflow-hidden rounded-full bg-border">
-                    {active && (
-                      <span
-                        key={index}
-                        className={cx("block h-full origin-left bg-accent", autoPlaying && "animate-slide-progress")}
-                        style={autoPlaying ? { animationPlayState: held ? "paused" : "running" } : undefined}
-                        onAnimationEnd={() => go(index + 1)}
-                      />
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-
-        {count > 1 && (
-          <div className="flex shrink-0 gap-1">
-            <ControlButton label={labels.previous} onClick={() => go(index - 1)}>
-              <path d="M12.5 5 7.5 10l5 5" />
-            </ControlButton>
-            {canAutoPlay && (
-              <ControlButton label={playing ? labels.pause : labels.play} onClick={() => setPlaying((value) => !value)}>
+      {count > 1 && (
+        <div className="flex items-center gap-3">
+          <ol className="flex min-w-0 flex-1 gap-2">
+            {rail.map((item, itemIndex) => {
+              const active = itemIndex === index;
+              return (
+                <li key={item.slug} className="min-w-0 flex-1">
+                  {/** A tall, invisible hit area around a slim bar, so it's easy to tap. **/}
+                  <button
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    aria-label={`${item.title} (${item.slideLabel})`}
+                    title={item.title}
+                    onClick={() => go(itemIndex)}
+                    className="group flex h-6 w-full items-center rounded-sm"
+                  >
+                    <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-full bg-border transition-colors group-hover:bg-border-strong">
+                      {itemIndex < index && <span className="block h-full bg-accent/50" />}
+                      {active && (
+                        <span
+                          key={index}
+                          className={cx("block h-full origin-left bg-accent", autoPlaying && "animate-slide-progress")}
+                          style={autoPlaying ? { animationPlayState: held ? "paused" : "running" } : undefined}
+                          onAnimationEnd={() => go(index + 1)}
+                        />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {canAutoPlay && (
+            <button
+              type="button"
+              aria-label={playing ? labels.pause : labels.play}
+              title={playing ? labels.pause : labels.play}
+              onClick={() => setPlaying((value) => !value)}
+              className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 {playing ? <path d="M7.5 5v10M12.5 5v10" /> : <path d="M7 5l8 5-8 5z" />}
-              </ControlButton>
-            )}
-            <ControlButton label={labels.next} onClick={() => go(index + 1)}>
-              <path d="M7.5 5l5 5-5 5" />
-            </ControlButton>
-          </div>
-        )}
-      </div>
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </section>
-  );
-}
-
-function ControlButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-muted transition-colors hover:border-border-strong hover:text-foreground"
-    >
-      <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-        {children}
-      </svg>
-    </button>
   );
 }

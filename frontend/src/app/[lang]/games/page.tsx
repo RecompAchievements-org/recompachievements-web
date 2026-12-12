@@ -18,7 +18,7 @@ export default async function GamesPage() {
   const { games } = await getMessages();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 sm:py-20">
+    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-16 sm:px-6 sm:py-20">
       <header className="flex max-w-3xl flex-col gap-4">
         <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">{games.title}</h1>
         <p className="text-lg leading-relaxed text-muted">{games.intro}</p>

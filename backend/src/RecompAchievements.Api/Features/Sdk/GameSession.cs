@@ -37,6 +37,9 @@ public sealed class GameSession
     public DateTimeOffset LastHeartbeatAt { get; set; }
     public DateTimeOffset? EndedAt { get; set; }
 
+    // Time played online, measured from heartbeats by the server; offline sessions add none.
+    public int PlayedSeconds { get; set; }
+
     public bool IsHardcore => !Offline && DowngradedAt is null;
 }
 
@@ -110,6 +113,11 @@ internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSe
         builder.ComplexCollection(session => session.PresenceValues, value => value.ToJson());
         builder.HasIndex(session => new { session.UserId, session.GameId });
         builder.HasIndex(session => session.LastHeartbeatAt).HasFilter("ended_at IS NULL");
+        // The home page's 24-hour history reads only recent online sessions, without visiting the table.
+        builder.HasIndex(session => session.LastHeartbeatAt, "ix_game_sessions_last_heartbeat_at_online")
+            .HasDatabaseName("ix_game_sessions_last_heartbeat_at_online")
+            .HasFilter("NOT offline")
+            .IncludeProperties(session => new { session.StartedAt, session.UserId });
         builder.HasIndex(session => session.PartyId).HasFilter("party_id IS NOT NULL");
         builder.HasOne<User>().WithMany().HasForeignKey(session => session.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Game>().WithMany().HasForeignKey(session => session.GameId).OnDelete(DeleteBehavior.Cascade);

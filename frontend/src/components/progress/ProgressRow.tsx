@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { GameArt } from "@/components/game/GameArt";
 import { Card } from "@/components/ui/Card";
 import { localizePath, type Locale } from "@/i18n/config";
-import { formatNumber, interpolate, plural } from "@/i18n/format";
+import { formatNumber, formatPlaytime, interpolate, plural } from "@/i18n/format";
+import { rich } from "@/i18n/rich";
 import type { Messages } from "@/i18n/server";
 import { completionPercent, type GameProgress } from "@/lib/api/progress";
 
@@ -31,10 +32,21 @@ export function progressLine({ unlocked, achievementCount, points }: GameProgres
   });
 }
 
-// `action` adds a control under the progress line, such as reporting the row.
+// "Playtime: 12h 30m" with the time in green; nothing before any time played online was recorded.
+export function PlaytimeText({ seconds, locale, messages }: { seconds: number; locale: Locale; messages: Messages }) {
+  if (seconds <= 0) return null;
+  return (
+    <p className="text-sm text-muted">
+      {rich(messages.progress.playtime, { time: <span className="font-semibold text-success">{formatPlaytime(locale, seconds)}</span> })}
+    </p>
+  );
+}
+
+// `action` adds a control beside the playtime, such as reporting the row.
 export function ProgressRow({ row, locale, messages, action }: { row: GameProgress; locale: Locale; messages: Messages; action?: ReactNode }) {
   const { game } = row;
   const percent = completionPercent(row);
+  const played = row.playedSeconds > 0;
 
   return (
     <li>
@@ -48,9 +60,15 @@ export function ProgressRow({ row, locale, messages, action }: { row: GameProgre
             <span className="shrink-0 font-mono text-sm font-semibold text-gold">{`${formatNumber(locale, percent)}%`}</span>
           </div>
           <ProgressBar label={game.title} percent={percent} />
+          {/** The progress line on the left; playtime (and any action) on the right, wrapping under it on narrow screens. **/}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="text-sm text-muted">{progressLine(row, locale, messages)}</p>
-            {action}
+            {(played || action) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <PlaytimeText seconds={row.playedSeconds} locale={locale} messages={messages} />
+                {action}
+              </div>
+            )}
           </div>
         </div>
       </Card>

@@ -1,7 +1,8 @@
 import "server-only";
 import type { Locale } from "@/i18n/config";
-import { apiSend, type VisitorContext } from "./client";
-import type { GameArt, RarityTier } from "./games";
+import { devGameUnlocks, devMockPlayer, devPlaytime, devProgress, devProgressOn } from "@/lib/devtools/mocks";
+import { apiSend, type ApiResult, type VisitorContext } from "./client";
+import type { GameArt, RarityTier, SetStatus } from "./games";
 
 export interface ProgressGame {
   slug: string;
@@ -19,6 +20,8 @@ export interface GameProgress {
   hardcoreUnlocked: number;
   points: number;
   lastPlayedOn: string;
+  // Time played online, in seconds.
+  playedSeconds: number;
 }
 
 export interface RecentUnlock {
@@ -48,14 +51,41 @@ export interface GameUnlock {
   hardcoreOn: string | null;
 }
 
+// A player's achievements in one game and the time they've played it online, in seconds.
+export interface PlayerGameUnlocks {
+  unlocks: GameUnlock[];
+  playedSeconds: number;
+}
+
 /** Progress changes with every unlock, so it's loaded per request (never cached) with the
  *  visitor's IP; a disabled player disappears at once.
 **/
-export const getPlayerProgress = (username: string, locale: Locale, visitor: VisitorContext) =>
-  apiSend<PlayerProgress>("GET", `/api/v1/users/${encodeURIComponent(username)}/progress?lang=${locale}`, undefined, visitor);
+export async function getPlayerProgress(username: string, locale: Locale, visitor: VisitorContext): Promise<ApiResult<PlayerProgress>> {
+  const loaded = await apiSend<PlayerProgress>("GET", `/api/v1/users/${encodeURIComponent(username)}/progress?lang=${locale}`, undefined, visitor);
+  // A player that exists only in the developer menu's mocks gets mock progress too.
+  const mockPlayer = !loaded.ok && loaded.status === 404 ? await devMockPlayer(username, locale) : null;
+  if (!loaded.ok && !mockPlayer) return loaded;
+  const mock = await devProgress(locale);
+  const progress = mock ?? (loaded.ok ? loaded.data : { unlocked: 0, hardcoreUnlocked: 0, points: 0, games: [], recent: [] });
+  const games = await Promise.all(progress.games.map(async (game, index) => ({ ...game, playedSeconds: (await devPlaytime(index)) ?? game.playedSeconds })));
+  return { ok: true, status: 200, data: { ...progress, games } };
+}
 
-export const getGameUnlocks = (username: string, slug: string, visitor: VisitorContext) =>
-  apiSend<GameUnlock[]>("GET", `/api/v1/users/${encodeURIComponent(username)}/games/${encodeURIComponent(slug)}/unlocks`, undefined, visitor);
+/** Whether a game page marks the signed-in player's unlocks: only published sets take unlocks,
+ *  but the developer menu's mock progress marks preview sets too.
+**/
+export async function marksViewerUnlocks(setStatus: SetStatus): Promise<boolean> {
+  return setStatus === "published" || (await devProgressOn());
+}
+
+export async function getGameUnlocks(username: string, slug: string, visitor: VisitorContext): Promise<ApiResult<PlayerGameUnlocks>> {
+  const mock = await devGameUnlocks(slug);
+  const result: ApiResult<PlayerGameUnlocks> = mock
+    ? { ok: true, status: 200, data: mock }
+    : await apiSend<PlayerGameUnlocks>("GET", `/api/v1/users/${encodeURIComponent(username)}/games/${encodeURIComponent(slug)}/unlocks`, undefined, visitor);
+  if (!result.ok) return result;
+  return { ...result, data: { ...result.data, playedSeconds: (await devPlaytime(2)) ?? result.data.playedSeconds } };
+}
 
 // Whole percent, rounded down, so a game shows 100% only when it's complete.
 export function completionPercent({ unlocked, achievementCount }: Pick<GameProgress, "unlocked" | "achievementCount">): number {

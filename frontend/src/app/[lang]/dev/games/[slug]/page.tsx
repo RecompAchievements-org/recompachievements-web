@@ -7,7 +7,7 @@ import { DetailsForm } from "@/components/dev/DetailsForm";
 import { SectionHeading } from "@/components/dev/DevParts";
 import { DraftEditor } from "@/components/dev/DraftEditor";
 import { KeysPanel } from "@/components/dev/KeysPanel";
-import { ModsEditor, TogglesEditor } from "@/components/dev/ListEditors";
+import { ModsEditor, PresenceTemplatesEditor, TogglesEditor } from "@/components/dev/ListEditors";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
@@ -55,6 +55,7 @@ async function DevGame({ params }: Pick<Props, "params">) {
     { id: "builds", title: copy.builds.heading },
     { id: "toggles", title: copy.toggles.heading },
     { id: "mods", title: copy.mods.heading },
+    { id: "presence", title: copy.presence.heading },
     { id: "keys", title: copy.keys.heading },
   ];
 
@@ -107,6 +108,16 @@ async function DevGame({ params }: Pick<Props, "params">) {
       </Section>
       <Section id="mods" title={copy.mods.heading} intro={copy.mods.intro}>
         <ModsEditor slug={game.slug} mods={game.mods} copy={copy} />
+      </Section>
+      <Section id="presence" title={copy.presence.heading} intro={copy.presence.intro}>
+        <PresenceTemplatesEditor
+          slug={game.slug}
+          gameTitle={game.title}
+          templates={game.presenceTemplates}
+          copy={copy}
+          languages={copy.languages}
+          withText={messages.profile.presence.withText}
+        />
       </Section>
       <Section id="keys" title={copy.keys.heading} intro={copy.keys.intro}>
         <KeysPanel

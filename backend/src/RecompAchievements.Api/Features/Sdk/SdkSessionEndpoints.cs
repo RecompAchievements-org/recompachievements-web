@@ -213,6 +213,7 @@ internal static class SdkSessionEndpoints
         }
 
         // A heartbeat after a gap (a sleeping computer, a lost connection) reopens the session.
+        AddPlaytime(session, now);
         session.LastHeartbeatAt = now;
         session.EndedAt = null;
         session.PresenceKey = request.Presence?.Key;
@@ -236,11 +237,26 @@ internal static class SdkSessionEndpoints
         }
 
         var now = time.GetUtcNow();
+        AddPlaytime(session, now);
         session.LastHeartbeatAt = now;
         session.EndedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await RecordActivityAsync(db, session.UserId, now, cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    /** Adds the time since the last heartbeat to the session's playtime. A gap longer than a closed
+     *  session's idle time (a sleeping computer, a lost connection) wasn't play, so it adds nothing.
+     *  Each step rounds to the nearest second, so the leftover fractions even out instead of
+     *  always being dropped.
+    **/
+    private static void AddPlaytime(GameSession session, DateTimeOffset now)
+    {
+        var played = now - session.LastHeartbeatAt;
+        if (session.EndedAt is null && played > TimeSpan.Zero && played <= IdleClose)
+        {
+            session.PlayedSeconds += (int)Math.Round(played.TotalSeconds, MidpointRounding.AwayFromZero);
+        }
     }
 
     private static async Task<Results<Ok<UnlockResponse>, ValidationProblem, ProblemHttpResult>> UnlockAsync(

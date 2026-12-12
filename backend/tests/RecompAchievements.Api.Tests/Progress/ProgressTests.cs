@@ -129,7 +129,7 @@ public sealed class ProgressTests(ApiFactory factory) : SdkTestBase(factory), IC
         await AddUnlocks(game, userId, ("BOSS_TWO", day, null), ("BOSS_ONE", day.AddDays(-1), day));
         await AddUnlocks(other, userId, ("FINISH", day, day));
 
-        var unlocks = (await Get($"/api/v1/users/{username}/games/{await SlugOf(game)}/unlocks")).EnumerateArray().ToArray();
+        var unlocks = (await Get($"/api/v1/users/{username}/games/{await SlugOf(game)}/unlocks")).GetProperty("unlocks").EnumerateArray().ToArray();
         Assert.Equal(["BOSS_ONE", "BOSS_TWO"], unlocks.Select(u => u.GetProperty("apiKeyName").GetString()));
         Assert.Equal("2026-11-29", unlocks[0].GetProperty("unlockedOn").GetString());
         Assert.Equal("2026-11-30", unlocks[0].GetProperty("hardcoreOn").GetString());

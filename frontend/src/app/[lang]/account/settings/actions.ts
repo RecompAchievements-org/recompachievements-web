@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
-import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, setFeaturedBadges, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, setFeaturedBadges, setPresenceVisibility, signOut, uploadPhoto } from "@/lib/api/accounts";
 import { bannerBadgeLimit, isBadgeKey, photoBadgeLimit } from "@/lib/badges";
 import { revokeConnectedGame } from "@/lib/api/deviceLinks";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
@@ -118,6 +118,22 @@ export async function emailPreferencesAction(formData: FormData): Promise<void> 
     if (!result.ok) error = errorFrom(result);
   } catch (caught) {
     console.error("Saving email preferences failed", caught);
+    error = "unavailable";
+  }
+
+  redirect(error ? `${settings}?error=${error}` : settings);
+}
+
+// Saves whether the profile and the home page show what the player is playing; unchecked means hidden.
+export async function presenceVisibilityAction(formData: FormData): Promise<void> {
+  const settings = localizePath(localeFrom(formData), "/account/settings");
+
+  let error: AuthError | null = null;
+  try {
+    const result = await setPresenceVisibility(formData.get("showPresence") === "on", await visitor());
+    if (!result.ok) error = errorFrom(result);
+  } catch (caught) {
+    console.error("Saving presence visibility failed", caught);
     error = "unavailable";
   }
 

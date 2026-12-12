@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "Qué recogemos",
-        "body": "Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
+        "body": "Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos si quieres recibir correos sobre comentarios en tu muro, cuándo se te envió el último, cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
       },
       {
         "title": "Comentarios",
@@ -433,6 +433,12 @@
       "offerBody": "{platform} indica que {email} es tuyo. ¿Quieres usarlo como correo de tu cuenta? Igualmente te enviaremos nuestro propio enlace de confirmación.",
       "offerAccept": "Usar este correo",
       "offerDismiss": "No, gracias",
+      "notificationsHeading": "Notificaciones por correo",
+      "notificationsIntro": "Los correos de cuenta, seguridad y moderación se envían siempre.",
+      "wallCommentsLabel": "Avisarme por correo cuando alguien comente en mi muro (como mucho un correo por cada tanda de comentarios)",
+      "notificationsSave": "Guardar",
+      "notificationsSaving": "Guardando…",
+      "notificationsNeedEmail": "Confirma un correo para elegir tus notificaciones.",
       "platformsHeading": "Plataformas conectadas",
       "platformsIntro": "Inicia sesión con cualquier plataforma conectada. Conectar una nunca cambia el correo de tu cuenta.",
       "connected": "Conectada",

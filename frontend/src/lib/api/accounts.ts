@@ -40,6 +40,7 @@ export interface Account {
   avatar: PlayerAvatar | null;
   // Develops at least one game, so the header menu offers the developer portal.
   isDeveloper: boolean;
+  wallCommentEmails: boolean;
 }
 
 // What anyone can see about a player. lastActiveOn is a date (YYYY-MM-DD) with no time.
@@ -130,3 +131,6 @@ export const connectPlatform = (platform: Platform, code: string, codeVerifier: 
 
 export const disconnectPlatform = (platform: Platform, visitor: VisitorContext) =>
   apiSend<void>("DELETE", `${base}/connections/${platform}`, undefined, visitor);
+
+export const setEmailPreferences = (wallComments: boolean, visitor: VisitorContext) =>
+  apiSend<void>("PUT", `${base}/email-preferences`, { wallComments }, visitor);

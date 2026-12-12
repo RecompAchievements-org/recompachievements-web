@@ -89,4 +89,8 @@ public sealed record MeResponse(
     bool IsMuted,
     DateTimeOffset? MutedUntil,
     PlayerAvatarResponse? Avatar,
-    bool IsDeveloper);
+    bool IsDeveloper,
+    bool WallCommentEmails);
+
+// The account's email choices (only wall comment emails for now; account and moderation emails are always sent).
+public sealed record EmailPreferencesRequest([property: Required] bool? WallComments);

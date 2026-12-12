@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "O que coletamos",
-        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
+        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
       },
       {
         "title": "Comentários",
@@ -433,6 +433,12 @@
       "offerBody": "O {platform} informa que {email} é seu. Quer usá-lo como e-mail da sua conta? Ainda enviaremos nosso próprio link de confirmação.",
       "offerAccept": "Usar este e-mail",
       "offerDismiss": "Não, obrigado",
+      "notificationsHeading": "Notificações por e-mail",
+      "notificationsIntro": "E-mails de conta, segurança e moderação são sempre enviados.",
+      "wallCommentsLabel": "Avisar por e-mail quando alguém comentar no meu mural (no máximo um e-mail por leva de comentários)",
+      "notificationsSave": "Salvar",
+      "notificationsSaving": "Salvando…",
+      "notificationsNeedEmail": "Confirme um e-mail para escolher suas notificações.",
       "platformsHeading": "Plataformas conectadas",
       "platformsIntro": "Entre com qualquer plataforma conectada. Conectar uma nunca muda o e-mail da sua conta.",
       "connected": "Conectada",

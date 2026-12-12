@@ -168,7 +168,8 @@ Discord or GitHub; the other methods can be connected later from Settings.
   stored.
 - Every player has a **public profile** at `/account/<username>` with a comment **wall**. Anyone
   can read it; accounts with a confirmed email can post; a comment's author or the wall's owner can
-  delete it. Profiles show only the username, join date, last active day, score fields, and a
+  delete it. The owner is emailed about new comments (one email for a burst), unless they turn it
+  off in Settings. Profiles show only the username, join date, last active day, score fields, and a
   **Moderator** or **Admin** role for staff accounts, and stay out of search engines for now. Email and sign-in details live in private Settings.
 - An account can be **disabled** without deleting it: it can't sign in or use its sessions or
   emailed links, and its email and platform IDs stay reserved.
@@ -179,7 +180,8 @@ Data: `users` (username, email, confirmation, Discord and GitHub IDs, password h
 role, mute end, profile photo, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
 (plain-text comments on profile walls and game pages), `moderation_reports`, the append-only
-`moderation_actions` audit log, and `unlock_removals` and `game_blocks` for achievement moderation.
+`moderation_actions` audit log, `unlock_removals` and `game_blocks` for achievement moderation, and
+`subscriptions` (what each account follows for email notifications, starting with its own wall).
 The forum uses `forum_categories` (each decides who may post and whether posts take comments) and
 `forum_posts` (Markdown text in English with optional Spanish and Portuguese). Endpoints are listed
 in [`backend/README.md`](backend/README.md#endpoints).

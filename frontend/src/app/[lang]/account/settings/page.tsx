@@ -18,7 +18,7 @@ import { isAuthError } from "@/lib/auth/forms";
 import { getCurrentAccount, getEmailOffer, visitor } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/site";
 import { startPlatform } from "../../auth/actions";
-import { dismissEmailOffer, signOutAction } from "./actions";
+import { dismissEmailOffer, emailPreferencesAction, signOutAction } from "./actions";
 import { DisconnectButton } from "./DisconnectButton";
 import { AddEmailForm } from "./EmailForms";
 import { PasswordLinkForm } from "./PasswordLinkForm";
@@ -169,6 +169,21 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
         )}
       </Section>
 
+      <Section title={copy.notificationsHeading} intro={copy.notificationsIntro}>
+        {account.canCollectAchievements ? (
+          <form action={emailPreferencesAction} className="flex flex-col gap-4">
+            <input type="hidden" name="locale" value={locale} />
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="wallComments" defaultChecked={account.wallCommentEmails} className="mt-0.5 size-4 accent-accent" />
+              <span>{copy.wallCommentsLabel}</span>
+            </label>
+            <SubmitButton variant="secondary" label={copy.notificationsSave} pendingLabel={copy.notificationsSaving} className="w-full sm:w-auto sm:self-start" />
+          </form>
+        ) : (
+          <p className="text-sm text-subtle">{copy.notificationsNeedEmail}</p>
+        )}
+      </Section>
+
       {shown.length > 0 && (
         <Section title={copy.platformsHeading} intro={copy.platformsIntro}>
           <ul className="flex flex-col divide-y divide-border">
@@ -290,7 +305,7 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 function SettingsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-6">
-      {[4, 1, 3, 2, 3, 2, 2].map((lines, index) => (
+      {[4, 1, 3, 2, 2, 3, 2, 2].map((lines, index) => (
         <Card key={index} className="flex flex-col gap-4 p-5 sm:p-6">
           <SkeletonText widths={["w-32"]} className="font-display text-xl" />
           <SkeletonText widths={Array.from({ length: lines }, (_, line) => (line === lines - 1 ? "w-1/2" : "w-full"))} />

@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Sdk;
+using RecompAchievements.Api.Features.Notifications;
 
 namespace RecompAchievements.Api.Data;
 
@@ -41,6 +42,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GameBlock> GameBlocks => Set<GameBlock>();
     public DbSet<SetReview> SetReviews => Set<SetReview>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

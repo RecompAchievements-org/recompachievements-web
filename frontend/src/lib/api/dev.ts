@@ -56,6 +56,8 @@ export interface DevBuild {
   label: string;
   createdAt: string;
   retiredAt: string | null;
+  // Whether a session has reported this build; only an unused build can be deleted.
+  inUse: boolean;
 }
 
 export interface DevToggle {
@@ -112,7 +114,10 @@ export type DevOperation =
   | { op: "discard_draft" }
   | { op: "submit_draft" }
   | { op: "add_build"; platform: string; arch: string; sha256: string; label: string }
+  | { op: "update_build"; buildId: string; platform: string; arch: string; label: string }
   | { op: "retire_build"; buildId: string }
+  | { op: "restore_build"; buildId: string }
+  | { op: "delete_build"; buildId: string }
   | { op: "toggles"; toggles: DevToggle[] }
   | { op: "mods"; mods: DevMod[] }
   | { op: "issue_key" }
@@ -133,8 +138,16 @@ export function runDevOperation(slug: string, operation: DevOperation, visitor: 
       const { platform, arch, sha256, label } = operation;
       return apiSend("POST", `${path}/builds`, { platform, arch, sha256, label }, visitor);
     }
+    case "update_build": {
+      const { platform, arch, label } = operation;
+      return apiSend("PUT", `${path}/builds/${encodeURIComponent(operation.buildId)}`, { platform, arch, label }, visitor);
+    }
     case "retire_build":
       return apiSend("POST", `${path}/builds/${encodeURIComponent(operation.buildId)}/retire`, undefined, visitor);
+    case "restore_build":
+      return apiSend("POST", `${path}/builds/${encodeURIComponent(operation.buildId)}/restore`, undefined, visitor);
+    case "delete_build":
+      return apiSend("DELETE", `${path}/builds/${encodeURIComponent(operation.buildId)}`, undefined, visitor);
     case "toggles":
       return apiSend("PUT", `${path}/toggles`, { toggles: operation.toggles }, visitor);
     case "mods":

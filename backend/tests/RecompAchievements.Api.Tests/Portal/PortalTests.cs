@@ -237,7 +237,7 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Builds_are_registered_once_and_retired()
+    public async Task Builds_are_registered_once_retired_and_restored()
     {
         using var client = factory.CreateWebsiteClient();
         var (developer, developerId) = await NewAccount();
@@ -250,6 +250,9 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var retired = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds/{build.GetProperty("id").GetGuid()}/retire", developer);
         using var unknown = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds/{Guid.NewGuid()}/retire", developer);
         var game = await Json(await Send(client, HttpMethod.Get, $"{Dev}/{slug}", developer), HttpStatusCode.OK);
+        using var restored = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds/{build.GetProperty("id").GetGuid()}/restore", developer);
+        using var unknownRestore = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds/{Guid.NewGuid()}/restore", developer);
+        var afterRestore = await Json(await Send(client, HttpMethod.Get, $"{Dev}/{slug}", developer), HttpStatusCode.OK);
 
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Equal(sha256.ToLowerInvariant(), build.GetProperty("sha256").GetString());
@@ -257,6 +260,60 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, retired.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         Assert.Equal(JsonValueKind.String, game.GetProperty("builds")[0].GetProperty("retiredAt").ValueKind);
+        Assert.Equal(HttpStatusCode.NoContent, restored.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownRestore.StatusCode);
+        Assert.Equal(JsonValueKind.Null, afterRestore.GetProperty("builds")[0].GetProperty("retiredAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Builds_are_corrected_and_deleted_until_a_session_uses_them()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (developer, developerId) = await NewAccount();
+        var slug = await NewGame(developerId);
+        var hash = () => (Convert.ToHexString(Guid.NewGuid().ToByteArray()) + Convert.ToHexString(Guid.NewGuid().ToByteArray())).ToLowerInvariant();
+        var (unusedHash, usedHash) = (hash(), hash());
+
+        var unused = await Json(await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds", developer, new { platform = "windows", arch = "x86_64", sha256 = unusedHash, label = "1.0.0" }), HttpStatusCode.Created);
+        var used = await Json(await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds", developer, new { platform = "windows", arch = "x86_64", sha256 = usedHash, label = "1.0.1" }), HttpStatusCode.Created);
+        await WithDb(factory, async db =>
+        {
+            var gameId = await db.Games.Where(g => g.Slug == slug).Select(g => g.Id).SingleAsync(Ct);
+            db.GameSessions.Add(new()
+            {
+                UserId = developerId,
+                GameId = gameId,
+                GameVersion = "1.0.1",
+                Platform = "linux",
+                Arch = "x86_64",
+                BuildHash = usedHash,
+                Toggles = [],
+                Mods = [],
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var usedId = used.GetProperty("id").GetGuid();
+        using var invalid = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/builds/{usedId}", developer, new { platform = "dos", arch = "x86_64", label = "1.0.1" });
+        using var corrected = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/builds/{usedId}", developer, new { platform = "linux", arch = "arm64", label = " 1.0.1-linux " });
+        using var refused = await Send(client, HttpMethod.Delete, $"{Dev}/{slug}/builds/{usedId}", developer);
+        using var deleted = await Send(client, HttpMethod.Delete, $"{Dev}/{slug}/builds/{unused.GetProperty("id").GetGuid()}", developer);
+        using var unknown = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/builds/{Guid.NewGuid()}", developer, new { platform = "linux", arch = "x86_64", label = "x" });
+        var builds = (await Json(await Send(client, HttpMethod.Get, $"{Dev}/{slug}", developer), HttpStatusCode.OK)).GetProperty("builds");
+
+        Assert.False(unused.GetProperty("inUse").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, corrected.StatusCode);
+        Assert.Equal("build_in_use", await ProblemCode(refused));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        var remaining = Assert.Single(builds.EnumerateArray());
+        Assert.Equal(("linux", "arm64", "1.0.1-linux", usedHash, true), (
+            remaining.GetProperty("platform").GetString(),
+            remaining.GetProperty("arch").GetString(),
+            remaining.GetProperty("label").GetString(),
+            remaining.GetProperty("sha256").GetString(),
+            remaining.GetProperty("inUse").GetBoolean()));
     }
 
     [Fact]

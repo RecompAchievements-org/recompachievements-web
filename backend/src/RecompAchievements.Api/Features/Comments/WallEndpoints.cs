@@ -4,6 +4,7 @@ using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
+using RecompAchievements.Api.Features.Notifications;
 
 namespace RecompAchievements.Api.Features.Comments;
 
@@ -13,6 +14,9 @@ namespace RecompAchievements.Api.Features.Comments;
 **/
 internal static class WallEndpoints
 {
+    // A burst of comments on one wall sends a single email to its owner.
+    private static readonly TimeSpan WallEmailInterval = TimeSpan.FromHours(1);
+
     public static RouteGroupBuilder MapWallEndpoints(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/users/{username}/wall").WithTags("Comments");
@@ -67,6 +71,7 @@ internal static class WallEndpoints
         Sessions sessions,
         TimeProvider time,
         IMediaStore media,
+        AccountLinks links,
         CancellationToken cancellationToken)
     {
         if (await sessions.ResolveAsync(context, cancellationToken) is not { } session)
@@ -94,6 +99,7 @@ internal static class WallEndpoints
         var comment = new Comment { WallUserId = wallId, AuthorId = author.Id, Body = CommentText.Clean(request.Body), CreatedAt = now };
         db.Comments.Add(comment);
         await db.SaveChangesAsync(cancellationToken);
+        await NotifyOwnerAsync(db, links, wallId, author, now, cancellationToken);
 
         return TypedResults.Created(
             $"/api/v1/users/{Uri.EscapeDataString(username)}/wall/{comment.Id}",
@@ -125,6 +131,30 @@ internal static class WallEndpoints
             .ExecuteDeleteAsync(cancellationToken);
 
         return deleted == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+    }
+
+    // Emails the wall's owner about another player's comment, through their subscription to their own wall
+    // (removed when they turn these emails off). Claiming the send with one conditional update keeps
+    // simultaneous comments to a single email.
+    private static async Task NotifyOwnerAsync(AppDbContext db, AccountLinks links, Guid wallId, User author, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (wallId == author.Id)
+        {
+            return;
+        }
+
+        var quietSince = now - WallEmailInterval;
+        var claimed = await db.Subscriptions
+            .Where(s => s.UserId == wallId && s.TargetType == SubscriptionTargets.Wall && s.TargetId == wallId
+                && (s.LastEmailedAt == null || s.LastEmailedAt <= quietSince))
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.LastEmailedAt, now), cancellationToken);
+        if (claimed == 0)
+        {
+            return;
+        }
+
+        var owner = await db.Users.SingleAsync(u => u.Id == wallId, cancellationToken);
+        await links.SendWallCommentNoticeAsync(owner, author.Username, cancellationToken);
     }
 
     private static Task<Guid?> WallIdAsync(AppDbContext db, string username, CancellationToken cancellationToken) =>

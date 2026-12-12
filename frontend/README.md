@@ -179,6 +179,10 @@ to the API. Then:
 - connecting from Settings links the platform; if the account has no confirmed email and the
   platform has a verified one, Settings offers to use it (still confirmed by our email).
 
+Settings' **Email Notifications** section turns wall comment emails on or off
+(`emailPreferencesAction`, `PUT /api/v1/auth/email-preferences`); account, security, and moderation
+emails are always sent.
+
 The header shows signed-in players their photo and a menu with Profile, Completion Progress
 (`/progress/<username>`, public), Messages (placeholder), Settings, Moderation (staff only), and
 Sign Out. A mouse opens it

@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "What We Collect",
-        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
+        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
       },
       {
         "title": "Comments",
@@ -433,6 +433,12 @@
       "offerBody": "{platform} says {email} is yours. Use it as your account email? We’ll still send our own confirmation link.",
       "offerAccept": "Use This Email",
       "offerDismiss": "No, Thanks",
+      "notificationsHeading": "Email Notifications",
+      "notificationsIntro": "Account, security, and moderation emails are always sent.",
+      "wallCommentsLabel": "Email me when someone comments on my wall (at most one email for a burst of comments)",
+      "notificationsSave": "Save",
+      "notificationsSaving": "Saving…",
+      "notificationsNeedEmail": "Confirm an email to choose notifications.",
       "platformsHeading": "Connected Platforms",
       "platformsIntro": "Sign in with any connected platform. Connecting one never changes your account email.",
       "connected": "Connected",

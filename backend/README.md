@@ -72,6 +72,7 @@ backend/
 │       ├── Accounts/                 # Users, sessions, email links, Discord/GitHub sign-in, profile photos, account emails, cleanup
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
 │       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
+│       ├── Notifications/            # Subscriptions: what each account follows for email notifications
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
 │       ├── Progress/                 # Players' public achievement progress, read from their unlocks
@@ -143,7 +144,8 @@ next to the ProblemDetails fields.
 | `POST /resend-confirmation` | Sends the confirmation link again for an unconfirmed registration. Always `202` |
 | `POST /sign-in` | Email and password; returns `{ token, expiresAt }`. Every failure is the same `401 invalid_credentials` (unknown email, wrong password, no password set, unconfirmed email). Rate limited |
 | `POST /sign-out` | Ends the current session (`204`) |
-| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, and `isDeveloper` (develops at least one game) |
+| `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, `isDeveloper` (develops at least one game), and `wallCommentEmails` |
+| `PUT /email-preferences` | Signed in: `{ wallComments }` turns wall comment emails on or off (`204`). Account, security, and moderation emails can't be turned off |
 | `POST /forgot-password` | Emails a single-use link (1 hour) to set or reset the password, only to a confirmed email. Always `202`. This is also how platform-created accounts set their first password |
 | `POST /reset-password` | Sets the password with that link; signs out every session and sends a notice. `404`, `410` |
 | `GET /usernames/available?username=` | Whether a username can be chosen (`available`), and whether it's `reserved` (never available, as opposed to taken by someone) |
@@ -171,7 +173,7 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 |---|---|
 | `GET /` | Public information only: `username`, `createdAt`, `lastActiveOn` (a UTC date, never a time), `avatar` (`small` and `large` URLs, or `null`), and `role` (`moderator` or `admin` for staff, `null` for players) |
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
-| `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited |
+| `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited. A comment by someone else emails the wall's owner, unless they turned it off in Settings; a burst of comments sends one email |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
 | `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
 | `GET /games/{slug}/unlocks` | The player's unlocks in one game: `apiKeyName`, `unlockedOn`, and `hardcoreOn` (`null` while softcore only). `404` for an unknown game |

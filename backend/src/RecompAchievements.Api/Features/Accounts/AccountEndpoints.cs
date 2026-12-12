@@ -6,6 +6,7 @@ using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
+using RecompAchievements.Api.Features.Notifications;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
@@ -44,6 +45,8 @@ internal static class AccountEndpoints
             .WithSummary("End the current session");
         group.MapGet("/me", MeAsync)
             .WithSummary("The signed-in account");
+        group.MapPut("/email-preferences", UpdateEmailPreferencesAsync)
+            .WithSummary("Choose which optional emails the signed-in account receives");
         group.MapPost("/forgot-password", ForgotPasswordAsync)
             .RequireRateLimiting(RateLimiting.EmailSendingPolicy)
             .WithSummary("Email a link to set or reset the password");
@@ -113,6 +116,7 @@ internal static class AccountEndpoints
                 LastActivityAt = now,
             };
             db.Users.Add(user);
+            db.Subscriptions.Add(Subscription.OwnWall(user, now));
         }
         else
         {
@@ -301,6 +305,8 @@ internal static class AccountEndpoints
         // Alpha testers aren't stored on the account: every account created during the alpha phase is one.
         var isAlphaTester = alphaPhase.Value.Includes(user.CreatedAt);
         var isDeveloper = await db.GameDevelopers.AnyAsync(d => d.UserId == user.Id, cancellationToken);
+        var wallCommentEmails = await db.Subscriptions.AnyAsync(
+            s => s.UserId == user.Id && s.TargetType == SubscriptionTargets.Wall && s.TargetId == user.Id, cancellationToken);
 
         return TypedResults.Ok(new MeResponse(
             user.Id,
@@ -319,7 +325,43 @@ internal static class AccountEndpoints
             user.IsMutedAt(time.GetUtcNow()),
             user.MutedUntil,
             AvatarImages.Urls(media, user.AvatarKey),
-            isDeveloper));
+            isDeveloper,
+            wallCommentEmails));
+    }
+
+    // Wall comment emails are the account's subscription to its own wall: on adds it, off removes it.
+    private static async Task<Results<NoContent, ProblemHttpResult>> UpdateEmailPreferencesAsync(
+        EmailPreferencesRequest request,
+        HttpContext context,
+        AppDbContext db,
+        Sessions sessions,
+        TimeProvider time,
+        CancellationToken cancellationToken)
+    {
+        if (await sessions.ResolveAsync(context, cancellationToken) is not { } session)
+        {
+            return AccountProblems.NotSignedIn();
+        }
+
+        var userId = session.UserId;
+        if (request.WallComments == true)
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO subscriptions (user_id, target_type, target_id, created_at)
+                VALUES ({userId}, {SubscriptionTargets.Wall}, {userId}, {time.GetUtcNow()})
+                ON CONFLICT DO NOTHING
+                """,
+                cancellationToken);
+        }
+        else
+        {
+            await db.Subscriptions
+                .Where(s => s.UserId == userId && s.TargetType == SubscriptionTargets.Wall && s.TargetId == userId)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        return TypedResults.NoContent();
     }
 
     // Sends a set-password link only to a confirmed email; the answer is the same either way.

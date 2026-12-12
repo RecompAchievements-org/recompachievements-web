@@ -52,6 +52,19 @@ internal sealed partial class AccountLinks(
             ? TrySendAsync(AccountEmails.Build(kind, user.Email, user.Username, user.Locale, detail: gameTitle, note: reason), user.Id, cancellationToken)
             : Task.CompletedTask;
 
+    // A new comment on the player's wall by commenter, linking to their profile.
+    public Task SendWallCommentNoticeAsync(User user, string commenter, CancellationToken cancellationToken)
+    {
+        if (!user.CanCollectAchievements)
+        {
+            return Task.CompletedTask;
+        }
+
+        var prefix = user.Locale is "es" or "pt" ? "/" + user.Locale : string.Empty;
+        var link = new Uri(SiteBaseUrl, $"{prefix}/account/{Uri.EscapeDataString(user.Username)}");
+        return TrySendAsync(AccountEmails.Build(AccountEmailKind.WallComment, user.Email!, user.Username, user.Locale, link, commenter), user.Id, cancellationToken);
+    }
+
     // A set review's outcome for one of the game's developers, linking to the game in the developer portal.
     public Task SendSetReviewNoticeAsync(User user, AccountEmailKind kind, string slug, string gameTitle, string? note, CancellationToken cancellationToken)
     {

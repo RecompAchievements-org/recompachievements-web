@@ -124,6 +124,11 @@ Testcontainers.
   reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
   (`Listed()`).
+- Optional notification emails go through `subscriptions` (`Features/Notifications/`): one row per
+  account and followed thing (`target_type` + `target_id`), and `last_emailed_at` keeps a burst of
+  activity to one email, claimed with a single conditional update. A new kind of notification adds
+  a `SubscriptionTargets` value, not a table or a column. Every new account follows its own wall
+  (`Subscription.OwnWall`, in each place an account is created).
 - Unlock moderation (`ModerationEndpoints.Unlocks.cs`) writes each removed or downgraded unlock to
   `unlock_removals` in the same transaction as the change and its audit entry, never deletes those
   rows (a restore marks them), and emails the player only after the commit.

@@ -12,7 +12,7 @@ import { localizePath, type Locale } from "@/i18n/config";
 import { formatDate, interpolate } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
-import { getPlatforms, platforms, type Platform } from "@/lib/api/accounts";
+import { getMyBadges, getPlatforms, platforms, type MyBadges, type Platform } from "@/lib/api/accounts";
 import { getConnectedGames, type ConnectedGame } from "@/lib/api/deviceLinks";
 import { isAuthError } from "@/lib/auth/forms";
 import { getCurrentAccount, getEmailOffer, visitor } from "@/lib/auth/session";
@@ -21,6 +21,7 @@ import { startPlatform } from "../../auth/actions";
 import { dismissEmailOffer, emailPreferencesAction, signOutAction } from "./actions";
 import { DisconnectButton } from "./DisconnectButton";
 import { AddEmailForm } from "./EmailForms";
+import { FeaturedBadgesForm } from "./FeaturedBadgesForm";
 import { PasswordLinkForm } from "./PasswordLinkForm";
 import { PhotoForm } from "./PhotoForm";
 import { RevokeGameButton } from "./RevokeGameButton";
@@ -46,7 +47,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[lang]/
 
 async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/settings">, "searchParams">) {
   const locale = await getLocale();
-  const { auth, moderation } = await getMessages();
+  const { auth, moderation, rarity } = await getMessages();
   const account = await getCurrentAccount();
   if (!account) redirect(localizePath(locale, "/sign-in"));
 
@@ -67,12 +68,13 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
 
   // Null when the list couldn't be loaded, so the section says so instead of showing none.
   let games: ConnectedGame[] | null = null;
-  try {
-    const result = await getConnectedGames(await visitor());
-    if (result.ok) games = result.data;
-  } catch (caught) {
-    console.error("Loading connected games failed", caught);
-  }
+  let badges: MyBadges | null = null;
+  const context = await visitor();
+  const [gamesResult, badgesResult] = await Promise.allSettled([getConnectedGames(context), getMyBadges(locale, context)]);
+  if (gamesResult.status === "fulfilled" && gamesResult.value.ok) games = gamesResult.value.data;
+  else if (gamesResult.status === "rejected") console.error("Loading connected games failed", gamesResult.reason);
+  if (badgesResult.status === "fulfilled" && badgesResult.value.ok) badges = badgesResult.value.data;
+  else if (badgesResult.status === "rejected") console.error("Loading badges failed", badgesResult.reason);
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,6 +136,23 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
           />
         ) : (
           <p className="text-sm text-subtle">{auth.photo.needsEmail}</p>
+        )}
+      </Section>
+
+      <Section title={auth.badges.heading} intro={auth.badges.intro}>
+        {badges === null ? (
+          <p className="text-sm text-danger">{auth.badges.unavailable}</p>
+        ) : badges.held.length === 0 ? (
+          <p className="text-sm text-subtle">{auth.badges.none}</p>
+        ) : (
+          <FeaturedBadgesForm
+            held={badges.held}
+            banner={badges.banner}
+            photo={badges.photo}
+            copy={auth.badges}
+            rarityLabels={rarity}
+            errors={auth.errors}
+          />
         )}
       </Section>
 
@@ -305,7 +324,7 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 function SettingsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-6">
-      {[4, 1, 3, 2, 2, 3, 2, 2].map((lines, index) => (
+      {[4, 1, 3, 4, 2, 2, 3, 2, 2].map((lines, index) => (
         <Card key={index} className="flex flex-col gap-4 p-5 sm:p-6">
           <SkeletonText widths={["w-32"]} className="font-display text-xl" />
           <SkeletonText widths={Array.from({ length: lines }, (_, line) => (line === lines - 1 ? "w-1/2" : "w-full"))} />

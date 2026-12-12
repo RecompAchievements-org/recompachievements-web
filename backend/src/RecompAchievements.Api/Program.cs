@@ -1,5 +1,6 @@
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -51,6 +52,7 @@ app.MapGroup("/api/v1")
     .MapGameEndpoints()
     .MapAccountEndpoints()
     .MapPlayerEndpoints()
+    .MapBadgeEndpoints()
     .MapProgressEndpoints()
     .MapWallEndpoints()
     .MapGameCommentEndpoints()

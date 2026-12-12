@@ -19,6 +19,7 @@ internal enum AccountEmailKind
     SetApproved,
     SetReturned,
     WallComment,
+    BadgeGranted,
     AchievementsRemoved,
     AchievementsDowngraded,
     AchievementsRestored,
@@ -223,6 +224,19 @@ internal static class AccountEmails
             "{1} deixou um comentário no mural do seu perfil no RecompAchievements.",
             "Abrir seu mural",
             "Você pode desativar os e-mails de comentários no mural em Configurações."),
+
+        [(AccountEmailKind.BadgeGranted, "en")] = new(
+            "You earned the {1} badge",
+            "The RecompAchievements team gave you the {1} badge. It's on your profile now, and you can choose which badges to feature in Settings.",
+            "View Your Profile"),
+        [(AccountEmailKind.BadgeGranted, "es")] = new(
+            "Conseguiste la insignia {1}",
+            "El equipo de RecompAchievements te dio la insignia {1}. Ya está en tu perfil, y puedes elegir qué insignias destacar en Configuración.",
+            "Ver tu perfil"),
+        [(AccountEmailKind.BadgeGranted, "pt")] = new(
+            "Você ganhou o emblema {1}",
+            "A equipe do RecompAchievements deu a você o emblema {1}. Ele já está no seu perfil, e você pode escolher quais emblemas destacar em Configurações.",
+            "Ver seu perfil"),
 
         [(AccountEmailKind.AchievementsRemoved, "en")] = new(
             "Achievements were removed from your RecompAchievements account",

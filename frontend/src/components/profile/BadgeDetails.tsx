@@ -56,7 +56,7 @@ export function BadgeDetails({ details, className, children }: { details: BadgeD
             className="fixed top-0 left-0 z-50 flex w-64 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-xl border border-border-strong bg-surface-raised p-4 text-left shadow-lg"
           >
             <div className="flex items-center gap-3">
-              <BadgeIcon kind={details.kind} rarity={details.rarity} className="h-auto w-10" />
+              <BadgeIcon badgeKey={details.key} kind={details.kind} rarity={details.rarity} className="h-auto w-10" />
               <div className="flex min-w-0 flex-col">
                 <p className="font-display leading-tight font-semibold wrap-anywhere text-foreground">{details.name}</p>
                 <p className="text-xs text-muted">{details.kindLabel}</p>

@@ -22,7 +22,7 @@ public sealed class PlayerEndpointsTests(ApiFactory factory) : IClassFixture<Api
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-        Assert.Equal(["avatar", "createdAt", "lastActiveOn", "role", "username"], json.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["avatar", "badgeCount", "badges", "createdAt", "lastActiveOn", "photoBadges", "role", "username"], json.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         // A player's role is never shown.
         Assert.Equal(JsonValueKind.Null, json.GetProperty("role").ValueKind);
         Assert.Equal(username, json.GetProperty("username").GetString());

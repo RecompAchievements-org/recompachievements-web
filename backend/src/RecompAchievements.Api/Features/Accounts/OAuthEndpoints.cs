@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Features.Notifications;
 
@@ -107,6 +109,7 @@ internal static partial class OAuthEndpoints
         Sessions sessions,
         PendingSignupTokens pendingTokens,
         TimeProvider time,
+        IOptions<AlphaPhaseOptions> alphaPhase,
         CancellationToken cancellationToken)
     {
         var pending = pendingTokens.Read(request.PendingToken);
@@ -153,6 +156,7 @@ internal static partial class OAuthEndpoints
         };
         db.Users.Add(user);
         db.Subscriptions.Add(Subscription.OwnWall(user, now));
+        db.UserBadges.AddRange(BadgeAwards.ForNewAccount(user, alphaPhase.Value));
 
         try
         {

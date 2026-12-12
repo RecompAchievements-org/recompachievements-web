@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
-import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, setFeaturedBadges, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { bannerBadgeLimit, isBadgeKey, photoBadgeLimit } from "@/lib/badges";
 import { revokeConnectedGame } from "@/lib/api/deviceLinks";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
 import { clearEmailOffer, clearSession, getCurrentAccount, visitor } from "@/lib/auth/session";
@@ -121,6 +122,32 @@ export async function emailPreferencesAction(formData: FormData): Promise<void> 
   }
 
   redirect(error ? `${settings}?error=${error}` : settings);
+}
+
+export type FeaturedBadgesState = { status: "idle" | "saved" } | { status: "error"; error: AuthError };
+
+// The chosen keys, in order; the API checks again that the player holds each one.
+function readBadgeKeys(formData: FormData, field: string, limit: number): string[] | null {
+  const keys = formData.getAll(field).map(String);
+  const valid = keys.length <= limit && new Set(keys).size === keys.length && keys.every(isBadgeKey);
+  return valid ? keys : null;
+}
+
+export async function featuredBadgesAction(_previous: FeaturedBadgesState, formData: FormData): Promise<FeaturedBadgesState> {
+  const banner = readBadgeKeys(formData, "banner", bannerBadgeLimit);
+  const photo = readBadgeKeys(formData, "photo", photoBadgeLimit);
+  if (!banner || !photo) return { status: "error", error: "badges_invalid" };
+
+  try {
+    const result = await setFeaturedBadges(banner, photo, await visitor());
+    if (!result.ok) return { status: "error", error: errorFrom(result) };
+  } catch (caught) {
+    console.error("Saving featured badges failed", caught);
+    return { status: "error", error: "unavailable" };
+  }
+
+  refresh();
+  return { status: "saved" };
 }
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

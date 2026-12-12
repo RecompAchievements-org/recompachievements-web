@@ -47,7 +47,7 @@ async function ProgressPanel({ params }: Pick<Props, "params">) {
   let progress: PlayerProgress;
   try {
     const context = { clientIp: await getClientIp() };
-    const result = await getPublicPlayer(decodeURIComponent(username), context);
+    const result = await getPublicPlayer(decodeURIComponent(username), locale, context);
     if (!result.ok && result.status === 404) notFound();
     if (!result.ok) throw new Error(`Loading the player failed with status ${result.status}.`);
     player = result.data.username;

@@ -96,7 +96,7 @@ src/
 │   │                         # CategoryCard (forum home and home page news)
 │   ├── moderation/           # ReportButton, ModerationControls and UnlockReview (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
-│   │                         # BadgeDetails and PlayerPreview (client popovers), sampleBadges,
+│   │                         # BadgeDetails and PlayerPreview (client popovers), badgeDetailsData,
 │   │                         # ProfileSections
 │   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
 │   ├── seo/                  # JsonLd (schema.org structured data)
@@ -179,7 +179,8 @@ to the API. Then:
 - connecting from Settings links the platform; if the account has no confirmed email and the
   platform has a verified one, Settings offers to use it (still confirmed by our email).
 
-Settings' **Email Notifications** section turns wall comment emails on or off
+Settings' **Badges** section (`FeaturedBadgesForm`, `featuredBadgesAction`) chooses the badges the
+profile features, and its **Email Notifications** section turns wall comment emails on or off
 (`emailPreferencesAction`, `PUT /api/v1/auth/email-preferences`); account, security, and moderation
 emails are always sent.
 
@@ -194,8 +195,8 @@ account pages are `noindex` and left out of the sitemap.
 
 **Public profiles:** `/account/<username>` can be opened by anyone and shows only public data
 (`getPublicPlayer`), the player's last achievements earned, completion, and last game played
-(`getPlayerProgress` in `src/lib/api/progress.ts`, per request), labeled sample sections (badges,
-medals, subsets earned), and a
+(`getPlayerProgress` in `src/lib/api/progress.ts`, per request), the badges the player features
+(from `getPublicPlayer`), labeled sample sections (medals, subsets earned), and a
 full-width comment wall. Walls and game pages both use `SavedComments` (built on the shared
 `CommentThread`) with a thread reference, so they share posting, deleting, reports, mute notices,
 and numbered pages (`CommentPagination`, `?commentsPage=` in the URL, one page shown at a time). Every comment

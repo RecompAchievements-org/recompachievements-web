@@ -65,7 +65,7 @@ async function ProfilePanel({ params, searchParams }: Pick<Props, "params" | "se
   const requestedPage = commentPageFrom((await searchParams).commentsPage);
   const context = await visitor();
   try {
-    const result = await getPublicPlayer(username, context);
+    const result = await getPublicPlayer(username, locale, context);
     if (!result.ok && result.status === 404) notFound();
     if (!result.ok) throw new Error(`Loading the player failed with status ${result.status}.`);
     player = result.data;

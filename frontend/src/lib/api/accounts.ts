@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import type { Locale } from "@/i18n/config";
+import type { Badge } from "@/lib/badges";
 import { apiGet, apiSend, apiUpload, type ApiResult, type VisitorContext } from "./client";
 import type { UserRole } from "./moderation";
 
@@ -47,12 +48,23 @@ export interface Account {
 // The roles shown publicly; players have none, so their role is never revealed.
 export type StaffRole = "moderator" | "admin";
 
+// badges and photoBadges are the ones the profile features, out of badgeCount held.
 export interface PublicPlayer {
   username: string;
   createdAt: string;
   lastActiveOn: string;
   avatar: PlayerAvatar | null;
   role: StaffRole | null;
+  badgeCount: number;
+  badges: Badge[];
+  photoBadges: Badge[];
+}
+
+// The signed-in player's badges (rarest first) and the keys featured on the card and the photo, in order.
+export interface MyBadges {
+  held: Badge[];
+  banner: string[];
+  photo: string[];
 }
 
 export interface OAuthStart {
@@ -103,9 +115,14 @@ export const uploadPhoto = (content: ArrayBuffer, visitor: VisitorContext) =>
 
 export const deletePhoto = (visitor: VisitorContext) => apiSend<void>("DELETE", `${base}/photo`, undefined, visitor);
 
-// A player's public information; a 404 means no such active player.
-export const getPublicPlayer = (username: string, visitor: VisitorContext) =>
-  apiSend<PublicPlayer>("GET", `/api/v1/users/${encodeURIComponent(username)}`, undefined, visitor);
+// A player's public information, with badge text in the page's language; a 404 means no such active player.
+export const getPublicPlayer = (username: string, locale: Locale, visitor: VisitorContext) =>
+  apiSend<PublicPlayer>("GET", `/api/v1/users/${encodeURIComponent(username)}?lang=${locale}`, undefined, visitor);
+
+export const getMyBadges = (locale: Locale, visitor: VisitorContext) => apiSend<MyBadges>("GET", `${base}/badges?lang=${locale}`, undefined, visitor);
+
+export const setFeaturedBadges = (banner: string[], photo: string[], visitor: VisitorContext) =>
+  apiSend<void>("PUT", `${base}/badges/featured`, { banner, photo }, visitor);
 
 // The platforms offered for sign-in (those configured on the API); the same for every visitor.
 export async function getPlatforms(): Promise<Platform[]> {

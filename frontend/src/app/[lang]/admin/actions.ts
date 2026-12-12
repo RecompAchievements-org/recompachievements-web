@@ -6,14 +6,26 @@ import { isLocale, localizePath } from "@/i18n/config";
 import { artModes, originalPlatforms, runAdminOperation, searchAdminUsers, type AdminOperation, type AdminUser, type ArtImage, type ArtMode } from "@/lib/api/admin";
 import { gamePlatforms, type GamePlatform } from "@/lib/api/dev";
 import { usernamePattern } from "@/lib/auth/forms";
+import { isBadgeKey } from "@/lib/badges";
 import { visitor } from "@/lib/auth/session";
 
 // Problem codes the admin API returns, plus the website's own outcomes.
-export type AdminError = "invalid" | "slug_taken" | "user_not_found" | "already_developer" | "key_retired" | "not_found" | "rateLimited" | "unavailable";
+export type AdminError =
+  | "invalid"
+  | "slug_taken"
+  | "user_not_found"
+  | "already_developer"
+  | "key_retired"
+  | "badge_not_grantable"
+  | "badge_held"
+  | "badge_not_held"
+  | "not_found"
+  | "rateLimited"
+  | "unavailable";
 
 export type AdminState = { status: "idle" } | { status: "done" } | { status: "error"; error: AdminError; fields: string[] };
 
-const apiCodes: readonly AdminError[] = ["slug_taken", "user_not_found", "already_developer", "key_retired"];
+const apiCodes: readonly AdminError[] = ["slug_taken", "user_not_found", "already_developer", "key_retired", "badge_not_grantable", "badge_held", "badge_not_held"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const keyIdPattern = /^[0-9a-f]{16}$/;
 
@@ -28,7 +40,18 @@ function readImage(formData: FormData, prefix: string): ArtImage | null {
   return url && sourceUrl && author ? { url, sourceUrl, author } : null;
 }
 
+// Badge changes name an account and a badge instead of a game.
+function readBadgeOperation(formData: FormData, op: "grant_badge" | "revoke_badge"): AdminOperation | null {
+  const username = text(formData, "username");
+  const key = text(formData, "key");
+  const reason = text(formData, "reason");
+  if (!usernamePattern.test(username) || !isBadgeKey(key)) return null;
+  return reason && reason.length <= 500 ? { op, username, key, reason } : null;
+}
+
 function readOperation(formData: FormData): AdminOperation | null {
+  const op = text(formData, "op");
+  if (op === "grant_badge" || op === "revoke_badge") return readBadgeOperation(formData, op);
   const slug = text(formData, "slug");
   if (!slugPattern.test(slug) || slug.length > 64) return null;
   const reason = text(formData, "reason");

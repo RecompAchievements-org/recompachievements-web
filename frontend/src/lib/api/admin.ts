@@ -1,7 +1,10 @@
 import "server-only";
+import type { Locale } from "@/i18n/config";
+import type { BadgeKind } from "@/lib/badges";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
 import type { PlayerAvatar } from "./accounts";
 import type { GamePlatform, LocalizedText } from "./dev";
+import type { RarityTier } from "./games";
 import type { UserRole } from "./moderation";
 
 /** The admin area's API. Everything answers 404 to anyone but an enabled admin; every call is per
@@ -78,6 +81,20 @@ export interface AdminUser {
 export const searchAdminUsers = (query: string, visitor: VisitorContext) =>
   apiSend<AdminUser[]>("GET", `${base}/users?query=${name(query)}`, undefined, visitor);
 
+// One catalog badge for a player: grantedAt is set when they hold it; grantable ones are given by admins.
+export interface AdminBadge {
+  key: string;
+  kind: BadgeKind;
+  rarity: RarityTier;
+  name: string;
+  description: string;
+  grantable: boolean;
+  grantedAt: string | null;
+}
+
+export const getAdminUserBadges = (username: string, locale: Locale, visitor: VisitorContext) =>
+  apiSend<{ username: string; badges: AdminBadge[] }>("GET", `${base}/users/${name(username)}/badges?lang=${locale}`, undefined, visitor);
+
 export function getAdminLog(before: string | null, visitor: VisitorContext) {
   return apiSend<{ actions: AdminAction[]; nextCursor: string | null }>("GET", `${base}/log${before ? `?before=${name(before)}` : ""}`, undefined, visitor);
 }
@@ -100,7 +117,9 @@ export type AdminOperation =
     }
   | { op: "add_developer"; slug: string; username: string }
   | { op: "remove_developer"; slug: string; username: string; reason: string }
-  | { op: "retire_key"; slug: string; keyId: string; reason: string };
+  | { op: "retire_key"; slug: string; keyId: string; reason: string }
+  | { op: "grant_badge"; username: string; key: string; reason: string }
+  | { op: "revoke_badge"; username: string; key: string; reason: string };
 
 export function runAdminOperation(operation: AdminOperation, visitor: VisitorContext): Promise<ApiResult<unknown>> {
   switch (operation.op) {
@@ -118,5 +137,9 @@ export function runAdminOperation(operation: AdminOperation, visitor: VisitorCon
       return apiSend("POST", `${base}/games/${name(operation.slug)}/developers/${name(operation.username)}/remove`, { reason: operation.reason }, visitor);
     case "retire_key":
       return apiSend("POST", `${base}/games/${name(operation.slug)}/keys/${name(operation.keyId)}/retire`, { reason: operation.reason }, visitor);
+    case "grant_badge":
+      return apiSend("POST", `${base}/users/${name(operation.username)}/badges/${name(operation.key)}`, { reason: operation.reason }, visitor);
+    case "revoke_badge":
+      return apiSend("POST", `${base}/users/${name(operation.username)}/badges/${name(operation.key)}/revoke`, { reason: operation.reason }, visitor);
   }
 }

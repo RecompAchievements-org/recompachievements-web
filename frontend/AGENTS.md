@@ -27,9 +27,9 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   backend directly. That layer calls the .NET API (`backend/`) from server code only, using a
   server-only base URL environment variable; the browser never talks to the API. Features are
   built end to end (database → API → page), so there is no mock-data layer. The exceptions, by
-  the owner's request, are `components/progress/sampleProgress.ts` (medals and subsets on public
-  profiles) and `components/profile/sampleBadges.ts`: they must stay labeled "sample data" on
-  screen, those pages stay `noindex`, and they're deleted when real data exists.
+  the owner's request, is `components/progress/sampleProgress.ts` (medals and subsets on public
+  profiles): it must stay labeled "sample data" on screen, those pages stay `noindex`, and it's
+  deleted when real data exists.
 - `src/lib/api/client.ts` (`apiPost`, typed `ApiResult`, ProblemDetails) is the only place that
   attaches the website's API credentials and request context. Every file under `src/lib/api/` starts
   with `import "server-only"`.
@@ -214,7 +214,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   change keeps what was typed. The header menu offers it to developers and admins
 - `/admin` — admins only (`requireAdmin`, `noindex`): every game and the new-game form;
   `/admin/games/[slug]` edits a game's admin fields and art, its developers (with an account
-  search), and retires its keys with a reason (Active and History tabs); `/admin/log` is the admin log. Forms reuse the
+  search), and retires its keys with a reason (Active and History tabs); `/admin/badges` finds a
+  player and grants or revokes badges with a reason; `/admin/log` is the admin log. Forms reuse the
   portal's `usePanelForm` and `ConfirmButton`; game changes call `updateTag` for the game's tags
 
 `/`, `/privacy`, `/content-policy`, `/games`,
@@ -310,8 +311,14 @@ src/
 - `PlayerPreview` is a player’s photo that links to their profile. Its preview opens on mouse hover,
   keyboard focus, or the first tap on touch screens (a second tap follows the link), and loads public
   player data only when opened, once per player in each comment section. It also lists up to three
-  featured badges (sample data until real badges exist; by the owner's choice the card has no
-  label, and the profile page carries the sample-data notice). It and `BadgeDetails` share `ui/useFloatingPanel`.
+  badges the player features on their photo. It and `BadgeDetails` share `ui/useFloatingPanel`.
+- Badges come from the API with their name and description already translated (`getPublicPlayer`
+  sends the page's locale); the site's messages only hold kind and rarity labels. Shared badge
+  types and limits are in `lib/badges.ts`, which client components may import. Settings' Badges
+  section (`FeaturedBadgesForm`) orders the featured badges with buttons, not drag-and-drop.
+  `BadgeIcon` draws every badge as one inline SVG: the rarity sets the color, and each badge has its
+  own glyph by key (`badgeGlyphs`), falling back to its kind's glyph. A new badge in the API's
+  catalog gets its glyph there too, drawn as original line art in the same 48-unit grid.
 - Below `lg`, the header's main links (Games, Forum, GitHub) move into `SiteMenu`, a menu button that
   opens on tap or click and closes on Escape, an outside press, or choosing a link. The release
   badge is always visible: beside the logo from `lg`, and in a strip below the header row before

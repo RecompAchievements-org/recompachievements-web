@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "What We Collect",
-        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
+        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, the badges you hold and the ones you feature, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
       },
       {
         "title": "Comments",
@@ -327,7 +327,8 @@
       "nothing_to_remove": "None of the chosen achievements can be changed this way.",
       "already_restored": "This achievement was already restored.",
       "already_blocked": "This player is already blocked from this game.",
-      "not_blocked": "This player isn’t blocked from this game."
+      "not_blocked": "This player isn’t blocked from this game.",
+      "badges_invalid": "Choose badges you hold, each once, within the limits."
     },
     "signIn": {
       "metaTitle": "Sign In",
@@ -435,7 +436,7 @@
       "offerDismiss": "No, Thanks",
       "notificationsHeading": "Email Notifications",
       "notificationsIntro": "Account, security, and moderation emails are always sent.",
-      "wallCommentsLabel": "Email me when someone comments on my wall (at most one email for a burst of comments)",
+      "wallCommentsLabel": "Email me when someone comments on my wall",
       "notificationsSave": "Save",
       "notificationsSaving": "Saving…",
       "notificationsNeedEmail": "Confirm an email to choose notifications.",
@@ -511,6 +512,26 @@
       "currentAlt": "Your profile photo",
       "muted": "Your account is muted, so you can’t change your photo right now.",
       "needsEmail": "Add and confirm an email to upload a photo."
+    },
+    "badges": {
+      "heading": "Badges",
+      "intro": "Choose which badges your profile features: up to six on the badges card and up to three on your photo. Until you choose, your rarest badges are shown.",
+      "none": "You don’t have any badges yet. Taking part in the community earns them.",
+      "unavailable": "We couldn’t load your badges. Try again in a moment.",
+      "card": "Card",
+      "photo": "Photo",
+      "toggleCard": "Feature {badge} on the badges card",
+      "togglePhoto": "Show {badge} on your photo",
+      "cardList": "Badges card ({count}/{max})",
+      "photoList": "Photo ({count}/{max})",
+      "cardEmpty": "Pick at least one badge for the badges card.",
+      "photoEmpty": "No badges on your photo.",
+      "moveUp": "Move {badge} up",
+      "moveDown": "Move {badge} down",
+      "remove": "Remove {badge}",
+      "save": "Save Badges",
+      "saving": "Saving…",
+      "saved": "Your featured badges were saved."
     }
   },
   "link": {
@@ -568,7 +589,7 @@
     "unavailable": "We couldn’t load this profile right now. Please try again in a few minutes.",
     "progressLink": "Completion Progress",
     "settingsLink": "Account Settings",
-    "sampleText": "Badges, medals, and subsets on this page are examples, not this player’s real progress. Real ones will come with scoring.",
+    "sampleText": "Medals and subsets on this page are examples, not this player’s real progress. Real ones will come with scoring.",
     "sectionsUnavailable": "We couldn’t load this section right now. Please try again in a few minutes.",
     "medalsHeading": "Medals Earned",
     "medalTiers": {
@@ -622,26 +643,6 @@
         "role": "Site Role",
         "event": "Event",
         "contribution": "Contribution"
-      },
-      "items": {
-        "recompPioneer": "Recomp Pioneer",
-        "sdkContributor": "SDK Contributor",
-        "communityMarathon": "Community Marathon",
-        "communityTranslator": "Community Translator",
-        "bugHunter": "Bug Hunter",
-        "communityMember": "Community Member",
-        "weeklyChallenge": "Achievement of the Week",
-        "firstComment": "First Comment"
-      },
-      "descriptions": {
-        "recompPioneer": "Helped launch RecompAchievements in its earliest days.",
-        "sdkContributor": "Made a significant contribution to the achievement SDK.",
-        "communityMarathon": "Took part in a community marathon.",
-        "communityTranslator": "Helps translate the site for the community.",
-        "bugHunter": "Reported bugs that were confirmed and fixed.",
-        "communityMember": "Joined the RecompAchievements community.",
-        "weeklyChallenge": "Earned the highlighted achievement of the week in hardcore.",
-        "firstComment": "Posted a first comment on a profile wall."
       },
       "unlocked": "Unlocked {date}"
     },
@@ -1275,6 +1276,7 @@
     "nav": {
       "label": "Admin sections",
       "games": "Games",
+      "badges": "Badges",
       "log": "Admin Log"
     },
     "games": {
@@ -1387,6 +1389,24 @@
       "retireBody": "Builds signed with this key stop working with RecompAchievements right away. This can’t be undone.",
       "reason": "Reason (recorded in the admin log)"
     },
+    "badges": {
+      "heading": "Badges",
+      "intro": "Grant and revoke the badges the platform can’t award by itself. Every change needs a reason, is saved in the admin log, and a granted badge is emailed to the player.",
+      "search": "Find a player",
+      "searchHint": "Type at least two characters of the username.",
+      "notFound": "There’s no active account with this username.",
+      "automatic": "Awarded automatically",
+      "granted": "Granted by admins",
+      "heldSince": "Held since {date}",
+      "notHeld": "Not held",
+      "grant": "Grant",
+      "revoke": "Revoke",
+      "reason": "Reason (saved in the admin log)",
+      "grantTitle": "Grant {badge}?",
+      "grantBody": "{username} will get the {badge} badge on their profile and an email about it.",
+      "revokeTitle": "Revoke {badge}?",
+      "revokeBody": "{username} will lose the {badge} badge. They aren’t emailed."
+    },
     "log": {
       "heading": "Admin Log",
       "recent": "Recent Changes",
@@ -1400,7 +1420,9 @@
         "update_game": "edited the game",
         "add_developer": "added a developer",
         "remove_developer": "removed a developer",
-        "retire_key": "retired a key"
+        "retire_key": "retired a key",
+        "grant_badge": "granted a badge",
+        "revoke_badge": "revoked a badge"
       }
     },
     "errors": {
@@ -1409,6 +1431,9 @@
       "user_not_found": "There’s no active account with this username.",
       "already_developer": "This account already develops this game.",
       "key_retired": "This key was already retired.",
+      "badge_not_grantable": "The platform awards this badge by itself.",
+      "badge_held": "The player already holds this badge.",
+      "badge_not_held": "The player doesn’t hold this badge.",
       "not_found": "This game or account no longer exists.",
       "rateLimited": "Too many changes in a short time. Please wait a moment.",
       "unavailable": "Something went wrong. Please try again in a few minutes."

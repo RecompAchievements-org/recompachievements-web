@@ -20,8 +20,8 @@ traditional emulators.
 > player accounts (email and password, Discord, or GitHub) with public profiles, profile photos, and
 > comments, community moderation, and a forum for project news. Recomp developers manage their games
 > in the developer portal, and the stable SDK API (`/api/sdk/v1`) links games to player accounts and
-> records sessions and unlocks, which game pages and profiles show. Badges, medals, subsets, and
-> scores are still previews with sample data. The website has no versions: it improves over time.
+> records sessions and unlocks, which game pages and profiles show, and players earn badges. Medals,
+> subsets, and scores are still previews with sample data. The website has no versions: it improves over time.
 
 ---
 
@@ -162,10 +162,18 @@ Discord or GitHub; the other methods can be connected later from Settings.
   platform never changes the account email.
 - Signing in with email needs a confirmed email and a password. Accounts created through Discord or
   GitHub get their first password through the emailed "set or reset your password" link.
-- Every account created during the alpha, before the final launch (`AlphaPhase:EndsAt`), keeps an
-  **Alpha tester** badge in Settings (including the accounts made from the earlier alpha sign-up
-  list, whose confirmed sign-ups became accounts before the list was deleted); nothing extra is
-  stored.
+- Every account created before `AlphaPhase:EndsAt` gets an **Alpha Tester** badge: the alpha and
+  the first weeks after the final launch (including the accounts made from the earlier alpha
+  sign-up list, whose confirmed sign-ups became accounts before the list was deleted). It's
+  awarded automatically only; admins can't grant or revoke it.
+- **Badges** recognize what a player does for the community. The platform awards some by itself
+  (Community Member, First Comment, Alpha Tester until `AlphaPhase:EndsAt`, and the Recomp
+  Developer, Moderator, and Administrator role badges, which follow the current role); admins
+  grant the rest from
+  `/admin/badges`, with a reason in the admin log and an email to the player. Players choose in
+  Settings which badges their profile features (up to six on the badges card and three on the
+  photo; the rarest until they choose). The catalog, with each badge's text in English, Spanish,
+  and Portuguese, lives in the API's code (`BadgeCatalog`); `user_badges` records who holds what.
 - Every player has a **public profile** at `/account/<username>` with a comment **wall**. Anyone
   can read it; accounts with a confirmed email can post; a comment's author or the wall's owner can
   delete it. The owner is emailed about new comments (one email for a burst), unless they turn it
@@ -217,7 +225,7 @@ developers with a note.
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
 | `/welcome` | After a Discord/GitHub sign-up: shows the account email (or that there is none yet) and picks the username |
 | `/account` | Sends signed-in players to their own profile |
-| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (badges, medals, and subsets are labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
+| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (medals and subsets are labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
 | `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, connected platforms, password, sign out |
 | `/account/messages` | Placeholder for messages between players (future feature) |
 | `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, points, and every game played, most recent first |
@@ -226,7 +234,7 @@ developers with a note.
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
 | `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block), achievement set reviews (`/moderation/sets`), and the audit log |
-| `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
+| `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
 | `/games` | Game directory |
 | `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks marked), and saved player comments |
 | `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, and keys |
@@ -313,6 +321,7 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] Moderator tools for achievements not legitimately earned: reports, removing or downgrading
   unlocks (by achievement, session, or game), restoring them, and blocking a player from a game
 - [ ] An automated bot that flags suspicious unlocks for moderators
+- [x] Badges: automatic and admin-granted, featured by each player from Settings
 - [ ] Leaderboards, live presence, and the public API docs
 
 ## Legal & content policy

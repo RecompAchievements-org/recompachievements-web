@@ -26,6 +26,8 @@ internal static class AdminActionKinds
     public const string AddDeveloper = "add_developer";
     public const string RemoveDeveloper = "remove_developer";
     public const string RetireKey = "retire_key";
+    public const string GrantBadge = "grant_badge";
+    public const string RevokeBadge = "revoke_badge";
 }
 
 // How a game gets its art: picked from SteamGridDB, none at all, or images an admin chose.

@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "Qué recogemos",
-        "body": "Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos si quieres recibir correos sobre comentarios en tu muro, cuándo se te envió el último, cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
+        "body": "Cuenta: tu nombre de usuario, tu correo (cuando lo confirmas), una contraseña cifrada de forma segura si creas una, el idioma del sitio y, si inicias sesión con Discord o GitHub, el ID de tu cuenta en esa plataforma (y su correo, solo cuando la plataforma indica que está verificado y lo usas para tu cuenta). También registramos si quieres recibir correos sobre comentarios en tu muro, cuándo se te envió el último, cuándo se creó y se modificó por última vez tu cuenta, tu última actividad y si está activada. Tu perfil público muestra tu nombre de usuario, cuándo te uniste, el día de tu última actividad (nunca la hora), tu rol si eres moderador o administrador, las insignias que tienes y las que destacas, y los comentarios de tu muro; tu progreso de logros también será público. Tu correo y tus plataformas conectadas nunca se muestran. No guardamos tu dirección IP."
       },
       {
         "title": "Comentarios",
@@ -327,7 +327,8 @@
       "nothing_to_remove": "Ninguno de los logros elegidos se puede cambiar así.",
       "already_restored": "Este logro ya se restauró.",
       "already_blocked": "Este jugador ya está bloqueado en este juego.",
-      "not_blocked": "Este jugador no está bloqueado en este juego."
+      "not_blocked": "Este jugador no está bloqueado en este juego.",
+      "badges_invalid": "Elige insignias que tengas, cada una una sola vez, dentro de los límites."
     },
     "signIn": {
       "metaTitle": "Iniciar sesión",
@@ -435,7 +436,7 @@
       "offerDismiss": "No, gracias",
       "notificationsHeading": "Notificaciones por correo",
       "notificationsIntro": "Los correos de cuenta, seguridad y moderación se envían siempre.",
-      "wallCommentsLabel": "Avisarme por correo cuando alguien comente en mi muro (como mucho un correo por cada tanda de comentarios)",
+      "wallCommentsLabel": "Avisarme por correo cuando alguien comente en mi muro",
       "notificationsSave": "Guardar",
       "notificationsSaving": "Guardando…",
       "notificationsNeedEmail": "Confirma un correo para elegir tus notificaciones.",
@@ -511,6 +512,26 @@
       "currentAlt": "Tu foto de perfil",
       "muted": "Tu cuenta está silenciada, así que ahora no puedes cambiar tu foto.",
       "needsEmail": "Añade y confirma un correo para subir una foto."
+    },
+    "badges": {
+      "heading": "Insignias",
+      "intro": "Elige qué insignias destaca tu perfil: hasta seis en la tarjeta de insignias y hasta tres en tu foto. Mientras no elijas, se muestran las más raras.",
+      "none": "Aún no tienes insignias. Participar en la comunidad te las hará ganar.",
+      "unavailable": "No pudimos cargar tus insignias. Inténtalo de nuevo en un momento.",
+      "card": "Tarjeta",
+      "photo": "Foto",
+      "toggleCard": "Destacar {badge} en la tarjeta de insignias",
+      "togglePhoto": "Mostrar {badge} en tu foto",
+      "cardList": "Tarjeta de insignias ({count}/{max})",
+      "photoList": "Foto ({count}/{max})",
+      "cardEmpty": "Elige al menos una insignia para la tarjeta.",
+      "photoEmpty": "Ninguna insignia en tu foto.",
+      "moveUp": "Subir {badge}",
+      "moveDown": "Bajar {badge}",
+      "remove": "Quitar {badge}",
+      "save": "Guardar insignias",
+      "saving": "Guardando…",
+      "saved": "Se guardaron tus insignias destacadas."
     }
   },
   "link": {
@@ -568,7 +589,7 @@
     "unavailable": "No pudimos cargar este perfil. Inténtalo de nuevo en unos minutos.",
     "progressLink": "Progreso de compleción",
     "settingsLink": "Ajustes de la cuenta",
-    "sampleText": "Las insignias, medallas y subsets de esta página son ejemplos, no el progreso real de esta persona. Los reales llegarán con las puntuaciones.",
+    "sampleText": "Las medallas y subsets de esta página son ejemplos, no el progreso real de esta persona. Los reales llegarán con las puntuaciones.",
     "sectionsUnavailable": "No pudimos cargar esta sección. Inténtalo de nuevo en unos minutos.",
     "medalsHeading": "Medallas obtenidas",
     "medalTiers": {
@@ -622,26 +643,6 @@
         "role": "Rol del sitio",
         "event": "Evento",
         "contribution": "Contribución"
-      },
-      "items": {
-        "recompPioneer": "Espíritu pionero",
-        "sdkContributor": "Colaboración en el SDK",
-        "communityMarathon": "Maratón de la comunidad",
-        "communityTranslator": "Traducción comunitaria",
-        "bugHunter": "Caza de bugs",
-        "communityMember": "Miembro de la comunidad",
-        "weeklyChallenge": "Logro de la semana",
-        "firstComment": "Primer comentario"
-      },
-      "descriptions": {
-        "recompPioneer": "Ayudó a lanzar RecompAchievements en sus primeros días.",
-        "sdkContributor": "Hizo una contribución importante al SDK de logros.",
-        "communityMarathon": "Participó en una maratón de la comunidad.",
-        "communityTranslator": "Ayuda a traducir el sitio para la comunidad.",
-        "bugHunter": "Reportó errores que se confirmaron y corrigieron.",
-        "communityMember": "Se unió a la comunidad de RecompAchievements.",
-        "weeklyChallenge": "Consiguió el logro destacado de la semana en hardcore.",
-        "firstComment": "Publicó su primer comentario en un muro de perfil."
       },
       "unlocked": "Desbloqueada el {date}"
     },
@@ -1275,6 +1276,7 @@
     "nav": {
       "label": "Secciones de administración",
       "games": "Juegos",
+      "badges": "Insignias",
       "log": "Registro de administración"
     },
     "games": {
@@ -1387,6 +1389,24 @@
       "retireBody": "Las compilaciones firmadas con esta clave dejan de funcionar con RecompAchievements de inmediato. No se puede deshacer.",
       "reason": "Motivo (queda en el registro de administración)"
     },
+    "badges": {
+      "heading": "Insignias",
+      "intro": "Otorga y retira las insignias que la plataforma no puede dar por sí sola. Cada cambio necesita un motivo, queda en el registro de administración, y cada insignia otorgada se avisa por correo.",
+      "search": "Buscar a una persona",
+      "searchHint": "Escribe al menos dos caracteres del nombre de usuario.",
+      "notFound": "No hay ninguna cuenta activa con este nombre de usuario.",
+      "automatic": "Se otorga automáticamente",
+      "granted": "La otorga la administración",
+      "heldSince": "La tiene desde el {date}",
+      "notHeld": "No la tiene",
+      "grant": "Otorgar",
+      "revoke": "Retirar",
+      "reason": "Motivo (queda en el registro de administración)",
+      "grantTitle": "¿Otorgar {badge}?",
+      "grantBody": "{username} recibirá la insignia {badge} en su perfil y un correo avisándole.",
+      "revokeTitle": "¿Retirar {badge}?",
+      "revokeBody": "{username} perderá la insignia {badge}. No se le avisa por correo."
+    },
     "log": {
       "heading": "Registro de administración",
       "recent": "Cambios recientes",
@@ -1400,7 +1420,9 @@
         "update_game": "editó el juego",
         "add_developer": "añadió a un desarrollador",
         "remove_developer": "quitó a un desarrollador",
-        "retire_key": "retiró una clave"
+        "retire_key": "retiró una clave",
+        "grant_badge": "otorgó una insignia",
+        "revoke_badge": "retiró una insignia"
       }
     },
     "errors": {
@@ -1409,6 +1431,9 @@
       "user_not_found": "No hay ninguna cuenta activa con este nombre de usuario.",
       "already_developer": "Esta cuenta ya desarrolla este juego.",
       "key_retired": "Esta clave ya estaba retirada.",
+      "badge_not_grantable": "La plataforma otorga esta insignia por sí sola.",
+      "badge_held": "Ya tiene esta insignia.",
+      "badge_not_held": "No tiene esta insignia.",
       "not_found": "Este juego o esta cuenta ya no existe.",
       "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
       "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."

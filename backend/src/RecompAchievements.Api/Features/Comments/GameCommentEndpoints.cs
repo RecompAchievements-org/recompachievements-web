@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
@@ -94,6 +95,7 @@ internal static class GameCommentEndpoints
         var comment = new Comment { GameId = gameId, AuthorId = author.Id, Body = CommentText.Clean(request.Body), CreatedAt = now };
         db.Comments.Add(comment);
         await db.SaveChangesAsync(cancellationToken);
+        await BadgeAwards.AwardAsync(db, author.Id, BadgeKeys.FirstComment, now, cancellationToken);
 
         return TypedResults.Created(
             $"/api/v1/games/{Uri.EscapeDataString(slug)}/comments/{comment.Id}",

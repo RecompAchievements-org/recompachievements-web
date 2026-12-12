@@ -7,10 +7,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useFloatingPanel } from "@/components/ui/useFloatingPanel";
 import type { PlayerAvatar, StaffRole } from "@/lib/api/accounts";
 import type { RarityTier } from "@/lib/api/games";
+import type { BadgeKind } from "@/lib/badges";
 import { BadgeIcon } from "./BadgeIcon";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { StaffTag } from "./StaffRole";
-import type { BadgeKind } from "./sampleBadges";
 
 const hoverOpenDelayMs = 200;
 
@@ -124,7 +124,7 @@ export function PlayerPreview({
                     ? [0, 1, 2].map((row) => <Skeleton key={row} className="h-7 w-full rounded-md" />)
                     : preview.badges.map((badge) => (
                         <li key={badge.id} className="flex h-7 items-center gap-2">
-                          <BadgeIcon kind={badge.kind} rarity={badge.rarity} className="h-6 w-auto" />
+                          <BadgeIcon badgeKey={badge.id} kind={badge.kind} rarity={badge.rarity} className="h-6 w-auto" />
                           <span className="min-w-0 flex-1 truncate text-sm text-foreground">{badge.name}</span>
                           <span className="shrink-0 text-xs text-subtle">{badge.rarityLabel}</span>
                         </li>

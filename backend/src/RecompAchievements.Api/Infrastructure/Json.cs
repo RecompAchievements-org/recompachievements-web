@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -34,6 +35,9 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(ConnectResponse))]
 [JsonSerializable(typeof(MeResponse))]
 [JsonSerializable(typeof(PublicPlayerResponse))]
+[JsonSerializable(typeof(MyBadgesResponse))]
+[JsonSerializable(typeof(FeaturedBadgesRequest))]
+[JsonSerializable(typeof(AdminUserBadgesResponse))]
 [JsonSerializable(typeof(PlayerProgressResponse))]
 [JsonSerializable(typeof(PlayerGameUnlockResponse[]))]
 [JsonSerializable(typeof(CreateCommentRequest))]

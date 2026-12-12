@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
-import { searchUsersAction } from "@/app/[lang]/admin/actions";
+import { useId, useState } from "react";
 import { Field, inputClasses } from "@/components/auth/FormParts";
 import { ConfirmButton, PendingButton, secondaryButton } from "@/components/dev/DevParts";
 import { featuredPhotoClasses, ProfilePhoto } from "@/components/profile/ProfilePhoto";
@@ -11,12 +10,10 @@ import { localizePath, type Locale } from "@/i18n/config";
 import { formatDate, interpolate } from "@/i18n/format";
 import type { AdminUser } from "@/lib/api/admin";
 import { cx } from "@/lib/cx";
-import { AdminMessage, useAdminForm, type AdminCopy } from "./AdminParts";
+import { AdminMessage, useAdminForm, useUserSearch, type AdminCopy } from "./AdminParts";
 
 // Developers arrive with their dates already formatted by the page, in the visitor's language.
 export type ShownDeveloper = { username: string; addedText: string; addedBy: string | null };
-
-type Search = { query: string; users: AdminUser[] };
 
 /** Who develops the game. Admins find an account by username (from two characters, after a short
  *  pause), pick it from the matches, and check its photo, role, and join date before adding it, so
@@ -26,35 +23,20 @@ export function DevelopersPanel({ slug, developers, locale, copy }: { slug: stri
   const { state, pending, pendingOp, send, onSubmit } = useAdminForm();
   const id = useId();
   const text = copy.developers;
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState<Search | null>(null);
+  const { query, setQuery, trimmed, results, clear } = useUserSearch();
   const [selected, setSelected] = useState<AdminUser | null>(null);
-  const latest = useRef("");
-  const trimmed = query.trim();
   const developerNames = new Set(developers.map((developer) => developer.username.toLowerCase()));
-
-  useEffect(() => {
-    latest.current = trimmed;
-    if (trimmed.length < 2) return;
-    const timer = setTimeout(async () => {
-      const users = await searchUsersAction(trimmed);
-      if (latest.current === trimmed) setSearch({ query: trimmed, users });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [trimmed]);
 
   // After a change goes through, the search empties for the next developer.
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state.status === "done") {
-      setQuery("");
-      setSearch(null);
+      clear();
       setSelected(null);
     }
   }
 
-  const results = trimmed.length >= 2 && search?.query === trimmed ? search.users : null;
   const joined = (user: AdminUser) => interpolate(text.joined, { date: formatDate(locale, new Date(user.createdAt), { dateStyle: "medium", timeZone: "UTC" }) });
 
   return (

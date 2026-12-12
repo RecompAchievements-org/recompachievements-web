@@ -124,6 +124,15 @@ Testcontainers.
   reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
   (`Listed()`).
+- Badges: the catalog is `BadgeCatalog` (key, kind, rarity, `Grantable`, order, and the name and
+  description in en/es/pt); a new badge is one entry there (plus its glyph in the website's
+  `BadgeIcon`), and a key is never renamed or reused.
+  Automatic badges are awarded where their fact changes, with one small statement
+  (`BadgeAwards.AwardAsync`, or `SyncRoleBadgesAsync` for role and developer changes); a new
+  automatic badge also ships a migration that awards it to existing accounts that already qualify
+  (`migrationBuilder.Sql`, `INSERT … ON CONFLICT DO NOTHING`, like `Badges.AwardExistingAccountsSql`),
+  so every database gets it exactly once. Players' badges ride on the existing public
+  player response; don't add a separate per-profile request.
 - Optional notification emails go through `subscriptions` (`Features/Notifications/`): one row per
   account and followed thing (`target_type` + `target_id`), and `last_emailed_at` keeps a burst of
   activity to one email, claimed with a single conditional update. A new kind of notification adds

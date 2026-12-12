@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Admin;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
@@ -42,6 +43,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GameBlock> GameBlocks => Set<GameBlock>();
     public DbSet<SetReview> SetReviews => Set<SetReview>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
+    public DbSet<UserBadge> UserBadges => Set<UserBadge>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

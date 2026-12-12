@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using RecompAchievements.Api.Features.Badges;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
@@ -70,7 +71,16 @@ public sealed record ConnectResponse(string Provider, string? EmailOffer);
 
 // What anyone can see about a player; never add private fields.
 // Role is "moderator" or "admin" for staff and null for players, so a player's role is never shown.
-public sealed record PublicPlayerResponse(string Username, DateTimeOffset CreatedAt, DateOnly LastActiveOn, PlayerAvatarResponse? Avatar, string? Role);
+// Badges are the ones the profile features (up to six for the card, up to three for the photo), out of BadgeCount held.
+public sealed record PublicPlayerResponse(
+    string Username,
+    DateTimeOffset CreatedAt,
+    DateOnly LastActiveOn,
+    PlayerAvatarResponse? Avatar,
+    string? Role,
+    int BadgeCount,
+    BadgeResponse[] Badges,
+    BadgeResponse[] PhotoBadges);
 
 public sealed record MeResponse(
     Guid Id,

@@ -1,14 +1,17 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
 /** Public information about a player, available to anyone, including a staff role (moderator or
- *  admin) so official accounts are recognizable. Never add an email, platform ID, alpha status, or
- *  exact activity time here. Disabled accounts and unconfirmed registrations don't exist publicly.
+ *  admin) so official accounts are recognizable, and the badges their profile features. Never add an
+ *  email, platform ID, alpha status, or exact activity time here. Disabled accounts and unconfirmed
+ *  registrations don't exist publicly.
 **/
 internal static class PlayerEndpoints
 {
@@ -37,20 +40,28 @@ internal static class PlayerEndpoints
         string username,
         AppDbContext db,
         IMediaStore media,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [AllowedValues("en", "es", "pt")] string lang = "en")
     {
         var player = await db.Users
             .PublicByUsername(username)
-            .Select(u => new { u.Username, u.CreatedAt, u.LastActivityAt, u.AvatarKey, u.Role })
+            .Select(u => new { u.Id, u.Username, u.CreatedAt, u.LastActivityAt, u.AvatarKey, u.Role })
             .FirstOrDefaultAsync(cancellationToken);
+        if (player is null)
+        {
+            return TypedResults.NotFound();
+        }
 
-        return player is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(new PublicPlayerResponse(
-                player.Username,
-                player.CreatedAt,
-                DateOnly.FromDateTime(player.LastActivityAt.UtcDateTime),
-                AvatarImages.Urls(media, player.AvatarKey),
-                player.Role == UserRoles.Player ? null : player.Role));
+        var held = await BadgeAwards.HeldAsync(db, player.Id, cancellationToken);
+        var (banner, photo) = BadgeAwards.Featured(held);
+        return TypedResults.Ok(new PublicPlayerResponse(
+            player.Username,
+            player.CreatedAt,
+            DateOnly.FromDateTime(player.LastActivityAt.UtcDateTime),
+            AvatarImages.Urls(media, player.AvatarKey),
+            player.Role == UserRoles.Player ? null : player.Role,
+            held.Count,
+            [.. banner.Select(b => BadgeAwards.ToResponse(b, lang))],
+            [.. photo.Select(b => BadgeAwards.ToResponse(b, lang))]));
     }
 }

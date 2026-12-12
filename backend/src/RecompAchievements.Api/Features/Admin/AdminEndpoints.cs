@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
@@ -16,7 +17,7 @@ namespace RecompAchievements.Api.Features.Admin;
  *  route re-reads the role from the database and answers 404 to anyone but an enabled admin. Each
  *  change commits together with its entry in the admin log.
 **/
-internal static class AdminEndpoints
+internal static partial class AdminEndpoints
 {
     private const string AdminKey = "admin-user";
     private const int PageSize = 25;
@@ -39,6 +40,7 @@ internal static class AdminEndpoints
         writes.MapPost("/games/{slug}/developers", AddDeveloperAsync).WithSummary("Make an account a developer of the game");
         writes.MapPost("/games/{slug}/developers/{username}/remove", RemoveDeveloperAsync).WithSummary("Remove a developer from the game");
         writes.MapPost("/games/{slug}/keys/{keyId}/retire", RetireKeyAsync).WithSummary("Retire a game key in an emergency");
+        MapBadgeEndpoints(admin, writes);
 
         return api;
     }
@@ -281,6 +283,7 @@ internal static class AdminEndpoints
             return Problem(StatusCodes.Status409Conflict, "already_developer", "This account already develops the game");
         }
 
+        await BadgeAwards.SyncRoleBadgesAsync(db, user.Id, now, cancellationToken);
         return TypedResults.Ok((await LoadAsync(db, gameId.Value, cancellationToken))!);
     }
 
@@ -307,6 +310,7 @@ internal static class AdminEndpoints
             CreatedAt = time.GetUtcNow(),
         });
         await db.SaveChangesAsync(cancellationToken);
+        await BadgeAwards.SyncRoleBadgesAsync(db, link.UserId, time.GetUtcNow(), cancellationToken);
         return TypedResults.Ok((await LoadAsync(db, link.GameId, cancellationToken))!);
     }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
 using RecompAchievements.Api.Features.Notifications;
@@ -99,6 +100,7 @@ internal static class WallEndpoints
         var comment = new Comment { WallUserId = wallId, AuthorId = author.Id, Body = CommentText.Clean(request.Body), CreatedAt = now };
         db.Comments.Add(comment);
         await db.SaveChangesAsync(cancellationToken);
+        await BadgeAwards.AwardAsync(db, author.Id, BadgeKeys.FirstComment, now, cancellationToken);
         await NotifyOwnerAsync(db, links, wallId, author, now, cancellationToken);
 
         return TypedResults.Created(

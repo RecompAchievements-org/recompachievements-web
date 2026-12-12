@@ -9,7 +9,6 @@ import { badgeDetailsData } from "./badgeDetailsData";
 import { BadgeIcon } from "./BadgeIcon";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { StaffRibbon } from "./StaffRole";
-import { photoSampleBadges } from "./sampleBadges";
 
 const layoutClasses = "grid gap-5 p-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:p-6 lg:grid-cols-1";
 const photoFrameClasses = "mx-auto w-full max-w-64 sm:max-w-none";
@@ -41,15 +40,17 @@ export async function ProfileCard({ player, actions }: { player: PublicPlayer; a
         {/** The row overlaps the photo's bottom edge by half a badge, so badges stand out without covering a
          *  face. They match the Badges card size on smaller screens and are a little larger on desktop.
         **/}
-        <ul aria-label={profile.badges.displayed} className="relative -mt-[22px] flex justify-center gap-1 lg:-mt-[27px] lg:gap-1.5">
-          {photoSampleBadges.map((badge) => (
-            <li key={badge.id} className="w-9 lg:w-11">
-              <BadgeDetails details={badgeDetailsData(badge, player, locale, messages)} className="block w-full rounded-md">
-                <BadgeIcon kind={badge.kind} rarity={badge.rarity} className="block h-auto w-full drop-shadow-[0_3px_3px_rgb(0_0_0/0.6)]" />
-              </BadgeDetails>
-            </li>
-          ))}
-        </ul>
+        {player.photoBadges.length > 0 && (
+          <ul aria-label={profile.badges.displayed} className="relative -mt-[22px] flex justify-center gap-1 lg:-mt-[27px] lg:gap-1.5">
+            {player.photoBadges.map((badge) => (
+              <li key={badge.key} className="w-9 lg:w-11">
+                <BadgeDetails details={badgeDetailsData(badge, locale, messages)} className="block w-full rounded-md">
+                  <BadgeIcon badgeKey={badge.key} kind={badge.kind} rarity={badge.rarity} className="block h-auto w-full drop-shadow-[0_3px_3px_rgb(0_0_0/0.6)]" />
+                </BadgeDetails>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <dl className="flex flex-col divide-y divide-border self-center">
         <Stat label={copy.totalPoints}>

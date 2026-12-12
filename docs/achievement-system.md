@@ -4,8 +4,8 @@ How achievements, scores, completion medals, badges, and titles work on RecompAc
 reference for players, recomp developers, and contributors; the database schema, the API, and the
 `librecompachievements` SDK follow it.
 
-> **Status:** agreed design. Games, core sets, and achievements are implemented as **preview
-> sets** (see [Preview sets](#preview-sets)); unlocks, scoring, medals, badges, and titles are not yet.
+> **Status:** agreed design. Games, sets (see [Preview sets](#preview-sets)), achievements, sessions,
+> unlocks, and badges are implemented; scoring, medals, and titles are not yet.
 > Values marked *initial* can be tuned later without changing the model.
 
 ## Principles
@@ -315,9 +315,15 @@ Profiles show what a player is doing right now, such as "Playing World 3-2, 4 li
   | **Epic** | A major contribution to the project | Significant SDK work |
   | **Legendary** | An exceptional or foundational contribution | Helping launch the platform |
 
+- Some badges are **awarded automatically**: Community Member (a confirmed email), First Comment,
+  Alpha Tester (an account created before the alpha tester period ends on 2027-01-01, which runs
+  past the final launch), and the **role badges** Recomp Developer, Moderator, and Administrator,
+  which follow the account's current role (a role badge is removed when the role ends). The others
+  are **granted by admins**, with a reason, and can be revoked. Badges never expire otherwise.
 - A player chooses which badges to feature, in the order they pick: **one to six** in the profile's
   badges card, which also shows the total earned, and **up to three** on the bottom edge of their
-  profile photo. A player with no badges shows an empty state.
+  profile photo (none is allowed there). Until they choose, the rarest badges are featured. A
+  player with no badges shows an empty state.
 - Hovering, tapping, or focusing a badge shows its name, kind, rarity, description, and unlock date.
 - **Titles** come from two sources:
   - **Event titles**, earned from events, such as *"2027 Recompgeddon"* or *"Winter 2027 Ice-Recomp"*
@@ -370,8 +376,8 @@ the rest, and fields marked *later*, arrive with their features.
 | `achievement_stats` | `achievement_id`, `hardcore_unlockers`, `share`, `elo_bonus`, `calculated_at` (nightly) |
 | `user_set_medals` | `user_id` + `set_id` (primary key), `kind` (`core` / `subset`), `tier` (core: 1 Silver, 2 Gold, 3 Platinum; subset: 1 Beaten, 2 Mastered; enforced by a check), `tier_1_at`, `tier_2_at`, `tier_3_at` (when each tier was reached; a skipped tier stays empty), `upgraded_at`, `earned_set_revision`, `featured_position` (core sets only; 1–3 for Platinum, 1 for Gold and Silver; unique per user and tier, null when not chosen) |
 | `user_medal_events` | `user_id`, `set_id`, `from_tier`, `to_tier`, `reason` (`earned`, `upgraded`, `moderation`), `session_id`, `actor_id` (the moderator, if any), `created_at`; append-only |
-| `badges` | `key`, `name` and `description` (localized), `kind` (`award`, `recognition`, `role`, `event`, `contribution`), `rarity_tier`, `icon` |
-| `user_badges` | `user_id` + `badge_id` (primary key), `granted_at`, `granted_by` (if granted by staff), `banner_position` (1–6) and `photo_position` (1–3), each unique per user and null when not featured there |
+| Badge catalog (*built*, in code) | Not a table: `BadgeCatalog` in the API lists each badge's permanent `key`, `kind` (`award`, `recognition`, `role`, `event`, `contribution`), rarity, whether admins grant it, and its name and description in English, Spanish, and Portuguese |
+| `user_badges` (*built*) | `user_id` + `badge_key` (primary key), `granted_at`, `granted_by_id` (the admin, null when awarded automatically), `banner_position` (1–6) and `photo_position` (1–3), each unique per user and null when not featured there |
 | `titles`, `user_titles` | Title text (per language), source (`event` / `role`); which titles a user holds, and for up to three of them a display position (1–3) |
 
 ## SDK contract (summary)

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
 using RecompAchievements.Api.Features.Notifications;
@@ -68,6 +69,7 @@ internal static class AccountEndpoints
         AccountLinks links,
         IPasswordHasher<User> hasher,
         TimeProvider time,
+        IOptions<AlphaPhaseOptions> alphaPhase,
         CancellationToken cancellationToken)
     {
         var accepted = TypedResults.Accepted((string?)null, new AcceptedResponse("accepted"));
@@ -117,6 +119,7 @@ internal static class AccountEndpoints
             };
             db.Users.Add(user);
             db.Subscriptions.Add(Subscription.OwnWall(user, now));
+            db.UserBadges.AddRange(BadgeAwards.ForNewAccount(user, alphaPhase.Value));
         }
         else
         {
@@ -193,6 +196,7 @@ internal static class AccountEndpoints
         user.Email = email;
         user.EmailConfirmed = true;
         await db.SaveChangesAsync(cancellationToken);
+        await BadgeAwards.AwardAsync(db, user.Id, BadgeKeys.CommunityMember, time.GetUtcNow(), cancellationToken);
         await db.UserTokens.Where(t => t.UserId == user.Id && t.Purpose == UserTokenPurpose.ConfirmEmail).ExecuteDeleteAsync(cancellationToken);
 
         return TypedResults.Ok(new StatusResponse("confirmed"));

@@ -282,6 +282,54 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("admin_actions", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Badges.UserBadge", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("BadgeKey")
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("badge_key");
+
+                    b.Property<int?>("BannerPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("banner_position");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<Guid?>("GrantedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("granted_by_id");
+
+                    b.Property<int?>("PhotoPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("photo_position");
+
+                    b.HasKey("UserId", "BadgeKey")
+                        .HasName("pk_user_badges");
+
+                    b.HasIndex("UserId", "BannerPosition")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_badges_user_id_banner_position")
+                        .HasFilter("banner_position IS NOT NULL");
+
+                    b.HasIndex("UserId", "PhotoPosition")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_badges_user_id_photo_position")
+                        .HasFilter("photo_position IS NOT NULL");
+
+                    b.ToTable("user_badges", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_badges_banner_position", "banner_position BETWEEN 1 AND 6");
+
+                            t.HasCheckConstraint("ck_user_badges_photo_position", "photo_position BETWEEN 1 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Comments.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1757,6 +1805,16 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Badges.UserBadge", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_badges_users_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Comments.Comment", b =>

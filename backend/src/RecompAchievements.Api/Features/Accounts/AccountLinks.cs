@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using RecompAchievements.Api.Data;
+using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Email;
 
@@ -63,6 +64,19 @@ internal sealed partial class AccountLinks(
         var prefix = user.Locale is "es" or "pt" ? "/" + user.Locale : string.Empty;
         var link = new Uri(SiteBaseUrl, $"{prefix}/account/{Uri.EscapeDataString(user.Username)}");
         return TrySendAsync(AccountEmails.Build(AccountEmailKind.WallComment, user.Email!, user.Username, user.Locale, link, commenter), user.Id, cancellationToken);
+    }
+
+    // A badge an admin granted, named in the player's language, linking to their profile.
+    public Task SendBadgeGrantedNoticeAsync(User user, LocalizedText badgeName, CancellationToken cancellationToken)
+    {
+        if (!user.CanCollectAchievements)
+        {
+            return Task.CompletedTask;
+        }
+
+        var prefix = user.Locale is "es" or "pt" ? "/" + user.Locale : string.Empty;
+        var link = new Uri(SiteBaseUrl, $"{prefix}/account/{Uri.EscapeDataString(user.Username)}");
+        return TrySendAsync(AccountEmails.Build(AccountEmailKind.BadgeGranted, user.Email!, user.Username, user.Locale, link, badgeName.For(user.Locale)), user.Id, cancellationToken);
     }
 
     // A set review's outcome for one of the game's developers, linking to the game in the developer portal.

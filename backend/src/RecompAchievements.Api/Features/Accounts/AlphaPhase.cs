@@ -1,8 +1,8 @@
 namespace RecompAchievements.Api.Features.Accounts;
 
-/** When the platform's alpha phase ended: the final launch. Accounts created before it keep the
- *  Alpha tester badge (including the accounts migrated from the earlier alpha list, which were
- *  created during the alpha). Unset, every account counts as an alpha tester (development and tests).
+/** Until when new accounts get the Alpha Tester badge at sign-up (it runs past the final launch;
+ *  the Badges migration gave it to accounts created before the same moment). Unset, every new
+ *  account gets it (development and tests).
 **/
 internal sealed class AlphaPhaseOptions
 {

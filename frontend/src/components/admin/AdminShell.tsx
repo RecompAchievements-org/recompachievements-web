@@ -11,10 +11,11 @@ import { cx } from "@/lib/cx";
 export const adminDate = (locale: Locale, value: string) => formatDate(locale, new Date(value), { dateStyle: "medium", timeZone: "UTC" });
 const adminDateTime = (locale: Locale, value: string) => formatDate(locale, new Date(value), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-// The admin area's two sections, with the current one marked.
-export function AdminShell({ locale, copy, active, children }: { locale: Locale; copy: AdminCopy; active: "games" | "log"; children: ReactNode }) {
+// The admin area's sections, with the current one marked.
+export function AdminShell({ locale, copy, active, children }: { locale: Locale; copy: AdminCopy; active: "games" | "badges" | "log"; children: ReactNode }) {
   const links = [
     { key: "games", href: "/admin", label: copy.nav.games },
+    { key: "badges", href: "/admin/badges", label: copy.nav.badges },
     { key: "log", href: "/admin/log", label: copy.nav.log },
   ] as const;
   return (

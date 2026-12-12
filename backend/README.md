@@ -73,8 +73,9 @@ backend/
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
 │       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
 │       ├── Notifications/            # Subscriptions: what each account follows for email notifications
+│       ├── Badges/                   # Badge catalog (with its en/es/pt text), held badges, automatic awards, featured badges
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
-│       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, the admin log
+│       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, grant badges, the admin log
 │       ├── Progress/                 # Players' public achievement progress, read from their unlocks
 │       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
@@ -106,7 +107,7 @@ environments set these (see `.env.example`):
 | `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
 | `MediaStorage__PurgeUrl`, `MediaStorage__PurgeToken` | CDN purge endpoint and token; required with a bucket outside Development, so removed images leave the CDN |
 | `MediaStorage__EvidenceBucketName` | Optional private bucket for evidence kept under a legal hold |
-| `AlphaPhase__EndsAt` | When the alpha ended: the final launch (ISO 8601). Accounts created before it keep the Alpha tester badge (`isAlphaTester`); empty makes every account an alpha tester (development and tests) |
+| `AlphaPhase__EndsAt` | Until when new accounts get the Alpha Tester badge at sign-up (ISO 8601; production: `2027-01-01T00:00:00Z`, the same moment the `Badges` migration used for existing accounts). Empty gives it to every new account (development and tests) |
 | `Site__BaseUrl` | Website address used in email links and the device link page the SDK shows (`https://recompachievements.org`; `http://localhost:3000` locally) |
 | `SdkApi__MinimumSdkVersion` | Optional. The oldest SDK version (e.g. `1.0.0`) the SDK API still serves; older versions get `426 sdk_outdated`. Empty: every version is served |
 
@@ -146,6 +147,8 @@ next to the ProblemDetails fields.
 | `POST /sign-out` | Ends the current session (`204`) |
 | `GET /me` | The signed-in account: username, email and whether it's confirmed, password set, connected platforms, `canCollectAchievements`, `isAlphaTester`, `createdAt`, `lastActivityAt`, `role`, `isMuted`, `mutedUntil`, `avatar`, `isDeveloper` (develops at least one game), and `wallCommentEmails` |
 | `PUT /email-preferences` | Signed in: `{ wallComments }` turns wall comment emails on or off (`204`). Account, security, and moderation emails can't be turned off |
+| `GET /badges?lang=` | Signed in: every badge held (rarest first) and the keys featured on the badges card (`banner`) and the photo (`photo`), in order |
+| `PUT /badges/featured` | Signed in: `{ banner, photo }` sets the featured badges in order: held keys, each once, one to six for the card (none when nothing is held) and up to three for the photo (`204`). `400 badges_invalid` |
 | `POST /forgot-password` | Emails a single-use link (1 hour) to set or reset the password, only to a confirmed email. Always `202`. This is also how platform-created accounts set their first password |
 | `POST /reset-password` | Sets the password with that link; signs out every session and sends a notice. `404`, `410` |
 | `GET /usernames/available?username=` | Whether a username can be chosen (`available`), and whether it's `reserved` (never available, as opposed to taken by someone) |
@@ -171,7 +174,7 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Public information only: `username`, `createdAt`, `lastActiveOn` (a UTC date, never a time), `avatar` (`small` and `large` URLs, or `null`), and `role` (`moderator` or `admin` for staff, `null` for players) |
+| `GET /?lang=` | Public information only: `username`, `createdAt`, `lastActiveOn` (a UTC date, never a time), `avatar` (`small` and `large` URLs, or `null`), `role` (`moderator` or `admin` for staff, `null` for players), `badgeCount`, and the featured badges: `badges` (up to six) and `photoBadges` (up to three), each with `key`, `kind`, `rarity`, `name` and `description` in `lang`, and `grantedAt` |
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited. A comment by someone else emails the wall's owner, unless they turned it off in Settings; a burst of comments sends one email |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
@@ -227,6 +230,8 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 | `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
 | `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, each with its role, photo, and join date, for the developer search |
 | `GET /log?before=` | The admin log, newest first, 25 entries a page |
+| `GET /users/{username}/badges?lang=` | Every catalog badge for an active player: whether they hold it (`grantedAt`) and whether admins grant it (`grantable`) |
+| `POST /users/{username}/badges/{key}`, `…/{key}/revoke` | Grants or revokes an admin-granted badge with a `reason` (saved as `grant_badge` / `revoke_badge` in the admin log); a grant emails the player. `400 badge_not_grantable` for automatic badges, `409 badge_held`, `409 badge_not_held` |
 
 **Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`,
 `comment`, or another player's `achievements` in one game (with `gameSlug` and the `cheating` or

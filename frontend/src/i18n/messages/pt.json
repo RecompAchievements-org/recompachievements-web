@@ -193,7 +193,7 @@
     "sections": [
       {
         "title": "O que coletamos",
-        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
+        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador, os emblemas que você tem e os que você destaca, e os comentários do seu mural; seu progresso de conquistas também será público. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
       },
       {
         "title": "Comentários",
@@ -327,7 +327,8 @@
       "nothing_to_remove": "Nenhuma das conquistas escolhidas pode ser alterada assim.",
       "already_restored": "Esta conquista já foi restaurada.",
       "already_blocked": "Este jogador já está bloqueado neste jogo.",
-      "not_blocked": "Este jogador não está bloqueado neste jogo."
+      "not_blocked": "Este jogador não está bloqueado neste jogo.",
+      "badges_invalid": "Escolha emblemas que você tem, cada um uma vez só, dentro dos limites."
     },
     "signIn": {
       "metaTitle": "Entrar",
@@ -435,7 +436,7 @@
       "offerDismiss": "Não, obrigado",
       "notificationsHeading": "Notificações por e-mail",
       "notificationsIntro": "E-mails de conta, segurança e moderação são sempre enviados.",
-      "wallCommentsLabel": "Avisar por e-mail quando alguém comentar no meu mural (no máximo um e-mail por leva de comentários)",
+      "wallCommentsLabel": "Avisar por e-mail quando alguém comentar no meu mural",
       "notificationsSave": "Salvar",
       "notificationsSaving": "Salvando…",
       "notificationsNeedEmail": "Confirme um e-mail para escolher suas notificações.",
@@ -511,6 +512,26 @@
       "currentAlt": "Sua foto de perfil",
       "muted": "Sua conta está silenciada, então você não pode trocar sua foto agora.",
       "needsEmail": "Adicione e confirme um e-mail para enviar uma foto."
+    },
+    "badges": {
+      "heading": "Emblemas",
+      "intro": "Escolha quais emblemas seu perfil destaca: até seis no cartão de emblemas e até três na sua foto. Enquanto você não escolher, aparecem os mais raros.",
+      "none": "Você ainda não tem emblemas. Participar da comunidade faz você ganhá-los.",
+      "unavailable": "Não conseguimos carregar seus emblemas. Tente novamente em instantes.",
+      "card": "Cartão",
+      "photo": "Foto",
+      "toggleCard": "Destacar {badge} no cartão de emblemas",
+      "togglePhoto": "Mostrar {badge} na sua foto",
+      "cardList": "Cartão de emblemas ({count}/{max})",
+      "photoList": "Foto ({count}/{max})",
+      "cardEmpty": "Escolha pelo menos um emblema para o cartão.",
+      "photoEmpty": "Nenhum emblema na sua foto.",
+      "moveUp": "Subir {badge}",
+      "moveDown": "Descer {badge}",
+      "remove": "Remover {badge}",
+      "save": "Salvar emblemas",
+      "saving": "Salvando…",
+      "saved": "Seus emblemas em destaque foram salvos."
     }
   },
   "link": {
@@ -568,7 +589,7 @@
     "unavailable": "Não conseguimos carregar este perfil. Tente de novo em alguns minutos.",
     "progressLink": "Progresso de conclusão",
     "settingsLink": "Configurações da conta",
-    "sampleText": "Os emblemas, medalhas e subsets desta página são exemplos, não o progresso real desta pessoa. Os reais virão com as pontuações.",
+    "sampleText": "As medalhas e subsets desta página são exemplos, não o progresso real desta pessoa. Os reais virão com as pontuações.",
     "sectionsUnavailable": "Não conseguimos carregar esta seção. Tente de novo em alguns minutos.",
     "medalsHeading": "Medalhas conquistadas",
     "medalTiers": {
@@ -622,26 +643,6 @@
         "role": "Função no site",
         "event": "Evento",
         "contribution": "Contribuição"
-      },
-      "items": {
-        "recompPioneer": "Espírito pioneiro",
-        "sdkContributor": "Colaboração no SDK",
-        "communityMarathon": "Maratona da comunidade",
-        "communityTranslator": "Tradução comunitária",
-        "bugHunter": "Caça aos bugs",
-        "communityMember": "Membro da comunidade",
-        "weeklyChallenge": "Conquista da semana",
-        "firstComment": "Primeiro comentário"
-      },
-      "descriptions": {
-        "recompPioneer": "Ajudou a lançar o RecompAchievements nos primeiros dias.",
-        "sdkContributor": "Fez uma contribuição importante para o SDK de conquistas.",
-        "communityMarathon": "Participou de uma maratona da comunidade.",
-        "communityTranslator": "Ajuda a traduzir o site para a comunidade.",
-        "bugHunter": "Relatou bugs que foram confirmados e corrigidos.",
-        "communityMember": "Entrou para a comunidade do RecompAchievements.",
-        "weeklyChallenge": "Ganhou a conquista destacada da semana no hardcore.",
-        "firstComment": "Publicou o primeiro comentário em um mural de perfil."
       },
       "unlocked": "Desbloqueado em {date}"
     },
@@ -1275,6 +1276,7 @@
     "nav": {
       "label": "Seções de administração",
       "games": "Jogos",
+      "badges": "Emblemas",
       "log": "Registro de administração"
     },
     "games": {
@@ -1387,6 +1389,24 @@
       "retireBody": "Builds assinadas com esta chave deixam de funcionar com o RecompAchievements imediatamente. Isso não pode ser desfeito.",
       "reason": "Motivo (fica no registro de administração)"
     },
+    "badges": {
+      "heading": "Emblemas",
+      "intro": "Conceda e retire os emblemas que a plataforma não consegue dar sozinha. Toda mudança precisa de um motivo, fica no registro de administração, e cada emblema concedido é avisado por e-mail.",
+      "search": "Buscar uma pessoa",
+      "searchHint": "Digite pelo menos dois caracteres do nome de usuário.",
+      "notFound": "Não há nenhuma conta ativa com este nome de usuário.",
+      "automatic": "Concedido automaticamente",
+      "granted": "Concedido pela administração",
+      "heldSince": "Tem desde {date}",
+      "notHeld": "Não tem",
+      "grant": "Conceder",
+      "revoke": "Retirar",
+      "reason": "Motivo (fica no registro de administração)",
+      "grantTitle": "Conceder {badge}?",
+      "grantBody": "{username} vai receber o emblema {badge} no perfil e um e-mail avisando.",
+      "revokeTitle": "Retirar {badge}?",
+      "revokeBody": "{username} vai perder o emblema {badge}. Não há aviso por e-mail."
+    },
     "log": {
       "heading": "Registro de administração",
       "recent": "Alterações recentes",
@@ -1400,7 +1420,9 @@
         "update_game": "editou o jogo",
         "add_developer": "adicionou um desenvolvedor",
         "remove_developer": "removeu um desenvolvedor",
-        "retire_key": "retirou uma chave"
+        "retire_key": "retirou uma chave",
+        "grant_badge": "concedeu um emblema",
+        "revoke_badge": "retirou um emblema"
       }
     },
     "errors": {
@@ -1409,6 +1431,9 @@
       "user_not_found": "Não há nenhuma conta ativa com este nome de usuário.",
       "already_developer": "Esta conta já desenvolve este jogo.",
       "key_retired": "Esta chave já foi retirada.",
+      "badge_not_grantable": "A plataforma concede este emblema sozinha.",
+      "badge_held": "Já tem este emblema.",
+      "badge_not_held": "Não tem este emblema.",
       "not_found": "Este jogo ou esta conta não existe mais.",
       "rateLimited": "Muitas alterações em pouco tempo. Aguarde um momento.",
       "unavailable": "Algo deu errado. Tente novamente em alguns minutos."

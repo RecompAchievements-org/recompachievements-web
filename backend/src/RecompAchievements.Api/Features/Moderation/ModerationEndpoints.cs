@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Infrastructure;
 using RecompAchievements.Api.Infrastructure.Media;
@@ -673,6 +674,7 @@ internal static partial class ModerationEndpoints
         user.Role = request.Role;
         await RecordAsync(db, time, staff, user.Id, ModerationActionKinds.ChangeRole, request.Reason, null, null, null, evidence, null, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await BadgeAwards.SyncRoleBadgesAsync(db, user.Id, time.GetUtcNow(), cancellationToken);
         return TypedResults.Ok(new ModerationResultResponse("changed", true));
     }
 

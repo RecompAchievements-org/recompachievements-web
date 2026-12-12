@@ -41,6 +41,7 @@ export type AuthError =
   | "already_restored"
   | "already_blocked"
   | "not_blocked"
+  | "badges_invalid"
   | "flow"
   | "not_signed_in"
   | "challenge"
@@ -72,6 +73,7 @@ const apiCodes: readonly AuthError[] = [
   "already_restored",
   "already_blocked",
   "not_blocked",
+  "badges_invalid",
   "not_signed_in",
 ];
 

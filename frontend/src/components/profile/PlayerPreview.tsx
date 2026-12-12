@@ -9,6 +9,7 @@ import type { PlayerAvatar, StaffRole } from "@/lib/api/accounts";
 import type { RarityTier } from "@/lib/api/games";
 import type { BadgeKind } from "@/lib/badges";
 import { BadgeIcon } from "./BadgeIcon";
+import { PresenceLine } from "./PresenceLine";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { StaffTag } from "./StaffRole";
 
@@ -21,6 +22,8 @@ export interface PlayerPreviewData {
   avatar: PlayerAvatar | null;
   // A staff role; null for players.
   role: StaffRole | null;
+  // What the player is playing right now, already worded; null when not playing or hidden.
+  presence: string | null;
   // Up to three featured badges.
   badges: { id: string; kind: BadgeKind; rarity: RarityTier; name: string; rarityLabel: string }[];
 }
@@ -117,6 +120,7 @@ export function PlayerPreview({
                 {preview && preview !== "failed" && preview.role && <StaffTag role={preview.role} />}
               </div>
             </div>
+            {preview && preview !== "failed" && preview.presence && <PresenceLine label={preview.presence} />}
             {preview !== "failed" && (preview === null || preview.badges.length > 0) && (
               <section className="border-y border-border py-2.5">
                 <ul className="flex flex-col gap-1">

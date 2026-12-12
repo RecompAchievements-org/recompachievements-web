@@ -10,6 +10,7 @@ import {
   toggleClassifications,
   type AchievementInput,
   type DevOperation,
+  type DevPresenceTemplate,
   type DevToggle,
   type GamePlatform,
   type LocalizedText,
@@ -45,6 +46,7 @@ const keyIdPattern = /^[0-9a-f]{16}$/;
 const maxAchievements = 300;
 const maxToggles = 100;
 const maxMods = 200;
+const maxPresenceTemplates = 100;
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
 const optional = (value: string) => (value === "" ? null : value);
@@ -114,6 +116,13 @@ function readMods(value: unknown) {
     : null;
 }
 
+function readPresenceTemplates(value: unknown): DevPresenceTemplate[] | null {
+  if (!Array.isArray(value) || value.length > maxPresenceTemplates) return null;
+  const templates = value.map((item) => item as Record<string, unknown>);
+  const read = templates.map((t) => ({ key: isString(t?.key) ? t.key.trim() : null, text: readLocalized(t?.text) }));
+  return read.every((t) => t.key !== null && t.text !== null) ? read.map((t) => ({ key: t.key!, text: t.text! })) : null;
+}
+
 function readOperation(formData: FormData): DevOperation | null {
   switch (text(formData, "op")) {
     case "details": {
@@ -173,6 +182,10 @@ function readOperation(formData: FormData): DevOperation | null {
     case "mods": {
       const mods = readMods(readJson(formData, "mods"));
       return mods ? { op: "mods", mods } : null;
+    }
+    case "presence_templates": {
+      const templates = readPresenceTemplates(readJson(formData, "templates"));
+      return templates ? { op: "presence_templates", templates } : null;
     }
     case "issue_key":
       return { op: "issue_key" };

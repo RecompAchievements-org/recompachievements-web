@@ -14,32 +14,45 @@ export const achievementIconClasses = {
   legendary: "border-rarity-legendary/40 text-rarity-legendary",
 } as const;
 
-// unlock marks the row as earned by the signed-in player.
-export async function AchievementRow({ achievement: item, unlock }: { achievement: Achievement; unlock?: GameUnlock }) {
+// unlock marks the row as earned by the signed-in player; locked dims one they haven't earned yet.
+export async function AchievementRow({ achievement: item, unlock, locked = false }: { achievement: Achievement; unlock?: GameUnlock; locked?: boolean }) {
   const locale = await getLocale();
   const { achievement, rarity, game } = await getMessages();
   const day = (value: string) => formatDate(locale, dayDate(value), { dateStyle: "medium", timeZone: "UTC" });
 
   return (
-    <li className={`flex items-start gap-4 rounded-xl border bg-surface p-4 ${unlock ? "border-success/50" : "border-border"}`}>
+    <li className={`flex items-start gap-4 rounded-xl border p-4 ${unlock ? "border-success/50" : "border-border"} ${locked ? "bg-surface/50" : "bg-surface"}`}>
+      {/** A locked achievement keeps the theme's colors but steps back: a lock instead of the
+       *  rarity star, softer text, and neutral badges.
+      **/}
       <div
         aria-hidden="true"
-        className={`grid size-12 shrink-0 place-items-center rounded-lg border bg-surface-raised font-display text-xl ${achievementIconClasses[item.rarityTier]}`}
+        className={`grid size-12 shrink-0 place-items-center rounded-lg border bg-surface-raised font-display text-xl ${locked ? "border-border text-subtle" : achievementIconClasses[item.rarityTier]}`}
       >
-        ★
+        {locked ? <LockIcon /> : "★"}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="font-semibold">{item.title}</h3>
-        <p className="text-sm text-muted">{item.description}</p>
+        <h3 className={`font-semibold ${locked ? "text-muted" : ""}`}>{item.title}</h3>
+        <p className={`text-sm ${locked ? "text-subtle" : "text-muted"}`}>{item.description}</p>
         <div className="mt-1 flex flex-wrap gap-2">
-          <Badge tone="gold">{plural(locale, item.points, achievement.points)}</Badge>
-          <Badge tone={item.rarityTier}>{rarity[item.rarityTier]}</Badge>
+          <Badge tone={locked ? undefined : "gold"}>{plural(locale, item.points, achievement.points)}</Badge>
+          <Badge tone={locked ? undefined : item.rarityTier}>{rarity[item.rarityTier]}</Badge>
           {item.kind !== "standard" && <Badge>{game.kind[item.kind]}</Badge>}
           {unlock && <Badge tone="success">{interpolate(game.unlockedOn, { date: day(unlock.unlockedOn) })}</Badge>}
           {unlock?.hardcoreOn && <Badge tone="accent">{game.hardcore}</Badge>}
         </div>
       </div>
     </li>
+  );
+}
+
+// The lock on locked achievements and their dropdown; size-5 unless a className sets another size.
+export function LockIcon({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
   );
 }
 

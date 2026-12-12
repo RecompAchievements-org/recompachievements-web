@@ -20,7 +20,8 @@ traditional emulators.
 > player accounts (email and password, Discord, or GitHub) with public profiles, profile photos, and
 > comments, community moderation, and a forum for project news. Recomp developers manage their games
 > in the developer portal, and the stable SDK API (`/api/sdk/v1`) links games to player accounts and
-> records sessions and unlocks, which game pages and profiles show, and players earn badges. Medals,
+> records sessions and unlocks, which game pages and profiles show, and players earn badges. Profiles
+> and the home page show who is playing right now, with each game's presence text, and playtime. Medals,
 > subsets, and scores are still previews with sample data. The website has no versions: it improves over time.
 
 ---
@@ -40,8 +41,8 @@ routine runs) instead of watching memory addresses.
 
 1. **A standard for recomp achievements.** One lightweight, open SDK any recomp can drop in:
    `rca_unlock(client, "BOSS_GASCOIGNE")`.
-2. **A home for players.** Profiles, completion percentages, rarity stats, recent unlocks, and
-   (later) leaderboards and live "currently playing" presence.
+2. **A home for players.** Profiles, completion percentages, rarity stats, recent unlocks, live
+   "currently playing" presence and playtime, and (later) leaderboards.
 3. **Tools for recomp developers.** A portal to register a recomp, define achievement sets, and
    manage API keys.
 4. **Mod-friendly by design.** Support quality-of-life mods and randomizers, with a hardcore mode
@@ -99,7 +100,7 @@ What that means for design decisions:
 | Frontend | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 | Server rendering for SEO and Discord/OpenGraph embeds; English, Spanish, and Portuguese (Brazil) |
 | Backend API | .NET 10 (LTS) · ASP.NET Core Minimal APIs · EF Core | Raw performance for the high-frequency SDK telemetry API; strong typing; built-in OpenAPI |
 | Database | PostgreSQL 17 | Relational integrity; unique constraints prevent duplicate unlocks |
-| Cache / rate limit | Redis (or Valkey), added when needed | Live presence heartbeats, cross-instance rate limits, cached rarity (in-memory rate limiting until then) |
+| Cache / rate limit | Redis (or Valkey), added when needed | Cross-instance rate limits and cached rarity (in-memory rate limiting until then; live presence reads PostgreSQL sessions) |
 | Media storage | S3-compatible object storage behind a CDN | Player profile photos, processed by the API and served from a separate media address |
 | Hosting (frontend) | Vercel | First-party support for Next.js 16 features (proxy, Cache Components, partial prerendering); preview deploy per PR |
 
@@ -108,7 +109,10 @@ What that means for design decisions:
 - **Public & web API — `/api/v1/...`**: called by the website's server with its internal key;
   signed-in visitors are identified by an opaque session token that the website keeps in an
   HttpOnly cookie (the browser never calls the API). API keys for community tools come later.
-  e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`.
+  e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`,
+  `GET /api/v1/presence` (who is playing now), `GET /api/v1/presence/history` (players online over
+  the last 24 hours), and
+  `GET /api/v1/stats` (platform totals).
 - **Game client / SDK API — `/api/sdk/v1/...`** (live at `https://api.recompachievements.org`):
   called only by the SDK. Every request is signed with the game's key; players link a game once with a short code
   approved on the website (`/link`), which gives the game a player token for that game only.
@@ -177,15 +181,16 @@ Discord or GitHub; the other methods can be connected later from Settings.
 - Every player has a **public profile** at `/account/<username>` with a comment **wall**. Anyone
   can read it; accounts with a confirmed email can post; a comment's author or the wall's owner can
   delete it. The owner is emailed about new comments (one email for a burst), unless they turn it
-  off in Settings. Profiles show only the username, join date, last active day, score fields, and a
-  **Moderator** or **Admin** role for staff accounts, and stay out of search engines for now. Email and sign-in details live in private Settings.
+  off in Settings. Profiles show only the username, join date, last active day, score fields,
+  playtime per game, what the player is playing right now (unless they turn it off in Settings), and
+  a **Moderator** or **Admin** role for staff accounts, and stay out of search engines for now. Email and sign-in details live in private Settings.
 - An account can be **disabled** without deleting it: it can't sign in or use its sessions or
   emailed links, and its email and platform IDs stay reserved.
 - Established accounts with a confirmed email can upload a **profile photo**, confirming they may
   use the image. The API re-creates every upload as a square WebP without metadata.
 
 Data: `users` (username, email, confirmation, Discord and GitHub IDs, password hash, enabled flag,
-role, mute end, profile photo, created, edited, and last activity dates), `user_sessions`
+role, mute end, profile photo, whether presence is shown, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
 (plain-text comments on profile walls and game pages), `moderation_reports`, the append-only
 `moderation_actions` audit log, `unlock_removals` and `game_blocks` for achievement moderation, and
@@ -219,16 +224,16 @@ developers with a note.
 
 | Route | Page |
 |---|---|
-| `/` | Home: a call to action (Create Your Account), featured recomps slider, games, and Latest News at the bottom (the news category's pinned and five most recent posts). On narrower screens, the header's Games, Forum, and GitHub links move into a menu button |
+| `/` | Home: a call to action (Create Your Account, shown only when signed out), Community Stats as a strip under the hero (live games and achievements, players, hardcore and softcore unlocks, hours played, each with an icon; refreshed hourly), featured recomps slider (full-bleed banners with progress bars), Playing Now (how many players are in a game, up to 20 of them with what they're doing in a scrolling list with profile previews, and a chart of players online over the last 24 hours with its now, peak, average, and low, and each bar's count on hover or tap; refreshed every minute), games, and Latest News at the bottom (the news category's pinned and five most recent posts, as cards that scroll sideways, under a title that opens the News forum). On narrower screens, the header's Games, Forum, and GitHub links move into a menu button |
 | `/sign-up`, `/sign-in` | Create an account or sign in: email and password, Discord, or GitHub |
 | `/confirm-email` | Confirms an account email with the emailed link |
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
 | `/welcome` | After a Discord/GitHub sign-up: shows the account email (or that there is none yet) and picks the username |
 | `/account` | Sends signed-in players to their own profile |
-| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last achievements earned, subsets earned (Mastered and Beaten), completion, and last game played (medals and subsets are labeled sample data for now) beside a card with the username on top, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
-| `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, connected platforms, password, sign out |
+| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last game played with its playtime, last achievements earned, completion with playtime per game, and subsets earned (Mastered and Beaten); medals and subsets are labeled sample data for now. All of it sits beside a card with the username on top, a green line saying what the player is playing right now, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
+| `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, email notifications, privacy (show what you're playing), connected platforms, password, sign out |
 | `/account/messages` | Placeholder for messages between players (future feature) |
-| `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, points, and every game played, most recent first |
+| `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, and points (tinted tiles with icons, like the home stats), and every game played with its playtime, most recent first |
 | `/privacy` | Privacy notice |
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
@@ -236,8 +241,8 @@ developers with a note.
 | `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block), achievement set reviews (`/moderation/sets`), and the audit log |
 | `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
 | `/games` | Game directory |
-| `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks marked), and saved player comments |
-| `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, and keys |
+| `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
+| `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, presence text, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
 Brazil** (`/pt/...`). See [`frontend/README.md`](frontend/README.md#internationalization).
@@ -273,6 +278,10 @@ npm run dev                  # http://localhost:3000
 docker compose up -d         # PostgreSQL 17 on localhost:5432
 dotnet watch --no-hot-reload --project backend/src/RecompAchievements.Api   # http://localhost:5080, restarts on changes
 ```
+
+Under `npm run dev`, a **Dev Menu** button in the bottom-right corner switches mock data on for live
+presence, community stats, achievement progress, playtime, and news posts, to check those layouts without running a game; it doesn't
+exist in production builds.
 
 More commands (tests, migrations, Docker image) are in [`frontend/README.md`](frontend/README.md)
 and [`backend/README.md`](backend/README.md).
@@ -322,7 +331,9 @@ Account, DNS, and email configuration are kept outside this repository.
   unlocks (by achievement, session, or game), restoring them, and blocking a player from a game
 - [ ] An automated bot that flags suspicious unlocks for moderators
 - [x] Badges: automatic and admin-granted, featured by each player from Settings
-- [ ] Leaderboards, live presence, and the public API docs
+- [x] Live presence: who is playing now on profiles and the home page, with presence text developers
+  write in the portal, playtime, players online over the last 24 hours, and community stats
+- [ ] Leaderboards and the public API docs
 
 ## Legal & content policy
 

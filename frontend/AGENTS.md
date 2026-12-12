@@ -27,9 +27,14 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   backend directly. That layer calls the .NET API (`backend/`) from server code only, using a
   server-only base URL environment variable; the browser never talks to the API. Features are
   built end to end (database → API → page), so there is no mock-data layer. The exceptions, by
-  the owner's request, is `components/progress/sampleProgress.ts` (medals and subsets on public
-  profiles): it must stay labeled "sample data" on screen, those pages stay `noindex`, and it's
-  deleted when real data exists.
+  the owner's request, are `components/progress/sampleProgress.ts` (medals and subsets on public
+  profiles), which must stay labeled "sample data" on screen, with those pages `noindex`, and is
+  deleted when real data exists; and the local developer menu (`lib/devtools/`,
+  `components/devtools/`), whose mocks replace API data only under `next dev`. Every devtools
+  check goes through `devToolsEnabled` (NODE_ENV, inlined at build time), so a production build
+  never reads its cookie, renders the menu, or accepts its action. New mocks hook into
+  `lib/api/` the same way: an uncached wrapper that returns the mock, or the real data when the
+  option is off.
 - `src/lib/api/client.ts` (`apiPost`, typed `ApiResult`, ProblemDetails) is the only place that
   attaches the website's API credentials and request context. Every file under `src/lib/api/` starts
   with `import "server-only"`.
@@ -139,16 +144,31 @@ language on unprefixed visits.
 Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pages live in
 `src/app/[lang]/`.
 
-- `/` — home: featured recomps slider (`FeaturedSlider`), games, and the news `CategoryCard`
-  (Latest News) at full width at the bottom; primary call to action: Create Your Account, which opens
-  `/sign-up`
+- `/` — home: Community Stats (`CommunityStats`, cached hourly) as a strip of tiles right under the
+  hero, without a heading (each stat with its own icon and color tint, and an "Updated every hour"
+  footnote on the right), featured recomps slider
+  (`FeaturedSlider`: full-bleed banners with the text on a gradient, and slim progress bars plus a
+  pause button under the card), Playing Now (`PlayingNow`: up to 20 players who
+  show their presence as same-height list rows in two columns (one-line presence ending in "…",
+  the photo opening `PlayerPreview`) in a fixed-height panel that scrolls, and the 24-hour
+  `ActivityChart` (its headline number is everyone in a game right now; hovering or tapping a bar shows its
+  count through `ActivityBarsTooltip`), first on phones and beside the list on desktop at the same height;
+  cached for a minute, so it's resolved per request inside its `<Suspense>`), games, and Latest News at
+  the bottom (`LatestNews`: the News category's pinned and recent posts as upright cards in one
+  row that scrolls sideways and snaps to each card, under a title that links to the News forum with
+  the forum home's `CategoryTitleLink`); primary call to action: Create Your
+  Account, which opens `/sign-up` and is hidden from signed-in players (`JoinButton`, in its own
+  `<Suspense>` with an invisible button holding its place as the fallback, like the header's
+  account link, so neither flashes the signed-out state)
 - `/privacy` — privacy notice; update its `lastUpdated` date and translations whenever data
   handling changes
 - `/content-policy` — what the site hosts, image sources, removal requests; keep it in step with the
   image guardrail
 - `/games` — game directory (`GameGrid`)
 - `/games/[slug]` — game detail: info, preview notice, and achievements on the left (for a
-  published set, `ViewerAchievementList` marks the signed-in player's unlocks in its own
+  published set, `ViewerAchievementList` marks the signed-in player's unlocks, and adds their playtime; once they
+  have at least one, unlocked achievements come first and the rest sit dimmed, with a lock icon, in a
+  closed Locked Achievements dropdown, in its own
   `<Suspense>`, with the plain cached list as the fallback); a sticky
   `GameDetailsCard` on the right (download and repository links, what the player must own,
   platforms, version, license); on phones the card follows the header. Below both, saved player
@@ -162,21 +182,24 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/account` — redirects to the signed-in player's profile, or to `/sign-in`
 - `/account/[username]` — public profile: a compact badges card (one to six featured with the
   total earned; two rows of three on phones, one row of six from tablets up; up to three also
-  overlap the photo's bottom edge), medal counters with
+  overlap the photo's bottom edge), then, in this order, the sample data notice, medal counters with
   featured games (icon, name, platform; up to four in the tall Platinum card, listed from the top, one each in the
   Gold and Silver rows beside it; original medal icon, never official
-  trophy icons), last achievements earned, subsets
+  trophy icons), last game played (its playtime on the right of the progress line, as in
+  completion), last achievements earned, completion (each game with its playtime), and subsets
   earned (Mastered and Beaten counters with a list; medals, achievements, and subsets each
-  show a short "none earned" legend when empty), completion, and last game played on the left
+  show a short "none earned" legend when empty) on the left
   (`ProfileSections`: achievements, completion, and last game come from the player's unlocks;
   medals and subsets are labeled sample data); `ProfileCard` on the right (first on phones) with
-  the username on top, photo (staff accounts get a small `StaffRibbon` tab hanging from the middle of its top edge,
+  the username on top with the green `PresenceLine` under it while the player is in a game (also in
+  the comment preview card; hidden when they turn it off in Settings), photo (staff accounts get a small `StaffRibbon` tab hanging from the middle of its top edge,
   with a thin line along that edge in the same color: Admin in purple, Moderator in gold, named the
   same in every language; the comment preview card shows the same role as a `StaffTag`), points, Elo, ranking (empty until scoring exists), last
   active day, member since, and the progress, settings, and report buttons at the bottom; the comment wall
   below at full width. `noindex`; other casings redirect to the real username
 - `/account/settings` — private: profile information (username, account type, member since, last
-  activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), email (add and confirm one when missing), connected platforms,
+  activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), email (add and confirm one when missing), email notifications, Privacy (show
+  what you're playing), connected platforms,
   connected games (one entry per game and device, each disconnected after a confirmation dialog),
   password (worded as "change" or "set" depending on whether one exists), sign out
 - `/link` — Link a Game: a signed-in player enters the code a game shows (or arrives with
@@ -189,7 +212,7 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   (`?page=`), and admins also see drafts and New Post; `/forum/[category]/[slug]` shows a post;
   `/forum/[category]/new` and `/forum/[category]/[slug]/edit` are the admin editor (`requireAdmin`,
   `noindex`). Published reads are cached with the `forum` tag; editor actions call `updateTag`
-  (`CategoryCard` is shared with the home page's Latest News)
+  (the home page's `LatestNews` reads the same cached categories)
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
   `/moderation/log` review a report, an account, and the audit log;
   `/moderation/users/[username]/games/[slug]` lists a player's unlocks in one game with their
@@ -197,8 +220,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
   it or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
-- `/progress/[username]` — public completion progress from the player's unlocks (every game
-  played, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
+- `/progress/[username]` — public completion progress from the player's unlocks (average completion, achievements, and
+  points as tinted tiles with icons in the home stats style, then every game played with its playtime, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
   the profile. Signed-in visitors get a Report button per game on someone else's progress
   (`achievements` target)
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
@@ -207,7 +230,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   `/dev/games/[slug]` manages one: details, the set draft (sent for review; CSV import and export
   run in the browser and only fill the editor, the API checks the set on save), verified builds
   (edited in place, retired and restored; Delete appears only while no session has used one),
-  toggles, allowed mods, and game keys (the Game Keys section also shows the game ID to copy into
+  toggles, allowed mods, presence text (`PresenceTemplatesEditor`, per key in three languages with a
+  preview), and game keys (the Game Keys section also shows the game ID to copy into
   `rca_config.game_id`). Builds and keys are listed in Active and History tabs, built on `ui/Tabs`. `noindex`;
   it shows the not-found page to anyone the API answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
   game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
@@ -310,7 +334,8 @@ src/
   clip it, and its button name carries the same details for screen readers.
 - `PlayerPreview` is a player’s photo that links to their profile. Its preview opens on mouse hover,
   keyboard focus, or the first tap on touch screens (a second tap follows the link), and loads public
-  player data only when opened, once per player in each comment section. It also lists up to three
+  player data only when opened, once per player in each comment section (and on the home page's
+  Playing Now rows, through `PlayingNowPreview`). It also lists up to three
   badges the player features on their photo. It and `BadgeDetails` share `ui/useFloatingPanel`.
 - Badges come from the API with their name and description already translated (`getPublicPlayer`
   sends the page's locale); the site's messages only hold kind and rarity labels. Shared badge

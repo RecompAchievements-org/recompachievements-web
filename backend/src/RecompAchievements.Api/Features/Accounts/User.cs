@@ -39,6 +39,9 @@ public sealed class User
     // Starts at creation; moved forward by Sessions. It outlives sessions, and isn't an edit.
     public required DateTimeOffset LastActivityAt { get; set; }
 
+    // Whether the profile and the home page show what the player is playing right now.
+    public bool ShowPresence { get; set; } = true;
+
     public bool CanCollectAchievements => IsEnabled && Email is not null && EmailConfirmed;
 
     public bool IsMutedAt(DateTimeOffset now) => MutedUntil > now;

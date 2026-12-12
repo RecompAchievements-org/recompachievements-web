@@ -15,7 +15,7 @@ export async function EmailRequiredBanner() {
   const { auth } = await getMessages();
   return (
     <div role="status" className="border-b border-gold/30 bg-surface">
-      <p className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-gold sm:px-6">
+      <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-gold sm:px-6">
         <span>{auth.emailRequiredBanner}</span>
         <Link href={localizePath(locale, "/account/settings")} className="font-semibold underline hover:text-foreground">
           {auth.emailRequiredAction}

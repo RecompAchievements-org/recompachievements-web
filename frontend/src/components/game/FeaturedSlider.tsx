@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { localizePath } from "@/i18n/config";
-import { formatDate, interpolate, plural } from "@/i18n/format";
+import { interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getGames, type GameSummary } from "@/lib/api/games";
 import { GameArt } from "./GameArt";
@@ -14,6 +14,8 @@ import { SliderControls } from "./SliderControls";
 // The slider keeps to five recomps; the home grid shows six, and /games lists every game.
 const maxSlides = 5;
 const newReleaseDays = 30;
+// Every slide and the skeleton share one height, with the text at the bottom on phones and centered on desktop.
+const slideClasses = "relative flex h-full min-h-[26rem] flex-col justify-end sm:min-h-[28rem] lg:justify-center";
 
 /** Featured games in the platform's display order (the API already sorts by it), so the order is
  *  curated: the launch target stays first even when newer games are featured. If none are
@@ -26,11 +28,9 @@ function pickSlides(games: GameSummary[]) {
   return games.toSorted(byRelease).slice(0, maxSlides);
 }
 
-const releaseDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
-
 // Runs at request time (the slider loads after connection()), so "now" is the visit's time.
 function isNewRelease(game: GameSummary) {
-  return game.releasedAt !== null && Date.now() - releaseDate(game.releasedAt).getTime() < newReleaseDays * 86_400_000;
+  return game.releasedAt !== null && Date.now() - new Date(`${game.releasedAt}T00:00:00Z`).getTime() < newReleaseDays * 86_400_000;
 }
 
 /** Homepage slider of featured recomps. Loads at request time like GameGrid (render it inside
@@ -40,7 +40,7 @@ function isNewRelease(game: GameSummary) {
 export async function FeaturedSlider() {
   await connection();
   const locale = await getLocale();
-  const { slider, game: gameText, games: gamesText } = await getMessages();
+  const { slider, games: gamesText } = await getMessages();
 
   let games;
   try {
@@ -52,53 +52,54 @@ export async function FeaturedSlider() {
 
   const slides = games.map((game, index) => {
     const href = localizePath(locale, `/games/${game.slug}`);
-    const release = [
-      game.latestVersion && interpolate(gameText.version, { version: game.latestVersion }),
-      game.releasedAt &&
-        interpolate(gameText.released, { date: formatDate(locale, releaseDate(game.releasedAt), { dateStyle: "medium", timeZone: "UTC" }) }),
-    ].filter(Boolean);
-
+    const newRelease = isNewRelease(game);
     return (
-      <div key={game.slug} className="grid h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="order-2 flex flex-col justify-center gap-4 p-6 sm:p-10 lg:order-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge tone={isNewRelease(game) ? "gold" : "accent"}>
-              {isNewRelease(game) ? slider.newRelease : slider.featured}
+      <div key={game.slug} className={slideClasses}>
+        {/** The art fills the card; a dark gradient (from the bottom on phones, from the left on
+         *  desktop) keeps the text readable over it.
+        **/}
+        <div className="absolute inset-0">
+          <GameArt
+            image={game.art?.hero}
+            game={game}
+            variant="wide"
+            sizes="(min-width: 1280px) 1216px, 100vw"
+            loading={index === 0 ? "eager" : undefined}
+            fetchPriority={index === 0 ? "high" : undefined}
+            className="h-full"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-linear-to-t from-background via-background/85 to-background/10 lg:bg-linear-to-r lg:via-background/70 lg:to-transparent"
+        />
+        <div className="relative flex max-w-xl flex-col gap-3 p-6 sm:gap-4 sm:p-10">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Badge tone={newRelease ? "gold" : "accent"}>
+              {newRelease ? slider.newRelease : slider.featured}
             </Badge>
-            <span className="text-sm text-muted">{consoleName(game.originalPlatform)}</span>
+            <span className="text-sm text-muted">
+              {consoleName(game.originalPlatform)} · {plural(locale, game.achievementCount, gamesText.achievementCount)}
+            </span>
           </div>
-          <h3 translate="no" className="font-display text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+          <h3 translate="no" className="font-display text-3xl leading-tight font-bold tracking-tight text-balance wrap-anywhere sm:text-5xl">
             {game.title}
           </h3>
-          <p className="line-clamp-3 leading-relaxed text-muted">{game.summary}</p>
-          <p className="font-mono text-sm text-subtle">
-            {[...release, plural(locale, game.achievementCount, gamesText.achievementCount)].join(" · ")}
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <p className="line-clamp-2 leading-relaxed text-muted sm:text-lg">{game.summary}</p>
+          <div className="pt-1">
             <ButtonLink href={href} prefetch>
               {slider.viewAchievements}
             </ButtonLink>
           </div>
         </div>
-        <div className="relative order-1 flex flex-col lg:order-2">
-          <GameArt
-            image={game.art?.hero}
-            game={game}
-            variant="wide"
-            sizes="(min-width: 1024px) 640px, 100vw"
-            loading={index === 0 ? "eager" : undefined}
-            fetchPriority={index === 0 ? "high" : undefined}
-            className="min-h-56 flex-1 sm:min-h-72 lg:min-h-96"
-          />
-          {game.art?.hero && (
-            <ExternalLink
-              href={game.art.hero.sourceUrl}
-              className="absolute right-3 bottom-2 rounded bg-background/75 px-2 py-0.5 text-xs text-muted hover:text-foreground"
-            >
-              {interpolate(slider.artCredit, { author: game.art.hero.author })}
-            </ExternalLink>
-          )}
-        </div>
+        {game.art?.hero && (
+          <ExternalLink
+            href={game.art.hero.sourceUrl}
+            className="absolute top-3 right-3 rounded bg-background/75 px-2 py-0.5 text-xs text-muted hover:text-foreground lg:top-auto lg:bottom-2"
+          >
+            {interpolate(slider.artCredit, { author: game.art.hero.author })}
+          </ExternalLink>
+        )}
       </div>
     );
   });
@@ -108,58 +109,45 @@ export async function FeaturedSlider() {
       slides={slides}
       backdrops={games.map((game) => game.art?.hero?.url ?? null)}
       rail={games.map((game, index) => ({
+        slug: game.slug,
         title: game.title,
-        subtitle: consoleName(game.originalPlatform),
         slideLabel: interpolate(slider.slide, { current: index + 1, total: games.length }),
       }))}
       labels={{
         carousel: slider.carousel,
         pause: slider.pause,
         play: slider.play,
-        previous: slider.previous,
-        next: slider.next,
       }}
     />
   );
 }
 
-/** Same structure and sizes as a slide plus the rail and controls (SliderControls), so the home
- *  page doesn't shift when the slider arrives. The title and the meta line take two lines each,
- *  like the longest slides.
+/** Same structure and sizes as a slide plus the progress bars and pause button (SliderControls),
+ *  so the home page doesn't shift when the slider arrives.
 **/
 export function FeaturedSliderSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-3">
-      <div className="grid overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="order-2 flex flex-col justify-center gap-4 p-6 sm:p-10 lg:order-1">
+      <div className={`${slideClasses} rounded-2xl border border-border bg-surface`}>
+        <div className="relative flex w-full max-w-xl flex-col gap-3 p-6 sm:gap-4 sm:p-10">
           <div className="flex items-center gap-3">
             <Skeleton className="h-[22px] w-24" />
-            <SkeletonText widths={["w-24"]} className="text-sm" />
+            <SkeletonText widths={["w-40"]} className="text-sm" />
           </div>
-          <SkeletonText widths={["w-4/5", "w-1/2"]} className="font-display text-3xl leading-tight sm:text-4xl" />
-          <SkeletonText widths={["w-full", "w-full", "w-2/3"]} className="leading-relaxed" />
-          <SkeletonText widths={["w-3/4", "w-1/3"]} className="font-mono text-sm" />
-          <div className="pt-2">
+          <SkeletonText widths={["w-4/5"]} className="font-display text-3xl leading-tight sm:text-5xl" />
+          <SkeletonText widths={["w-full", "w-2/3"]} className="leading-relaxed sm:text-lg" />
+          <div className="pt-1">
             <Skeleton className="h-11 w-44 rounded-lg" />
           </div>
         </div>
-        <Skeleton className="order-1 min-h-56 rounded-none sm:min-h-72 lg:order-2 lg:min-h-96" />
       </div>
-      <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 gap-2 overflow-hidden pb-1">
+      <div className="flex items-center gap-3">
+        <div className="flex flex-1 gap-2">
           {Array.from({ length: maxSlides }, (_, index) => (
-            <div key={index} className="flex min-w-40 flex-1 flex-col gap-1 rounded-lg border border-border bg-surface px-3 py-2">
-              <SkeletonText widths={["w-3/4"]} className="text-sm" />
-              <SkeletonText widths={["w-1/2"]} className="text-xs" />
-              <Skeleton className="mt-1 h-0.5 rounded-full" />
-            </div>
+            <Skeleton key={index} className="my-2.5 h-1 flex-1 rounded-full" />
           ))}
         </div>
-        <div className="flex shrink-0 gap-1">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="size-10 rounded-lg" />
-          ))}
-        </div>
+        <Skeleton className="size-9 rounded-lg" />
       </div>
     </div>
   );

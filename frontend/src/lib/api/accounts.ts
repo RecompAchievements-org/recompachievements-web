@@ -2,8 +2,10 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import type { Locale } from "@/i18n/config";
 import type { Badge } from "@/lib/badges";
+import { devMockPlayer, devPlayerPresence } from "@/lib/devtools/mocks";
 import { apiGet, apiSend, apiUpload, type ApiResult, type VisitorContext } from "./client";
 import type { UserRole } from "./moderation";
+import type { PlayerPresence } from "./presence";
 
 export const platforms = ["discord", "github"] as const;
 export type Platform = (typeof platforms)[number];
@@ -42,6 +44,8 @@ export interface Account {
   // Develops at least one game, so the header menu offers the developer portal.
   isDeveloper: boolean;
   wallCommentEmails: boolean;
+  // Whether the profile and the home page show what the player is playing.
+  showPresence: boolean;
 }
 
 // What anyone can see about a player. lastActiveOn is a date (YYYY-MM-DD) with no time.
@@ -58,6 +62,8 @@ export interface PublicPlayer {
   badgeCount: number;
   badges: Badge[];
   photoBadges: Badge[];
+  // What the player is playing right now; null when not playing or hidden.
+  presence: PlayerPresence | null;
 }
 
 // The signed-in player's badges (rarest first) and the keys featured on the card and the photo, in order.
@@ -116,8 +122,15 @@ export const uploadPhoto = (content: ArrayBuffer, visitor: VisitorContext) =>
 export const deletePhoto = (visitor: VisitorContext) => apiSend<void>("DELETE", `${base}/photo`, undefined, visitor);
 
 // A player's public information, with badge text in the page's language; a 404 means no such active player.
-export const getPublicPlayer = (username: string, locale: Locale, visitor: VisitorContext) =>
-  apiSend<PublicPlayer>("GET", `/api/v1/users/${encodeURIComponent(username)}?lang=${locale}`, undefined, visitor);
+export async function getPublicPlayer(username: string, locale: Locale, visitor: VisitorContext): Promise<ApiResult<PublicPlayer>> {
+  const result = await apiSend<PublicPlayer>("GET", `/api/v1/users/${encodeURIComponent(username)}?lang=${locale}`, undefined, visitor);
+  if (!result.ok) {
+    const mock = result.status === 404 ? await devMockPlayer(username, locale) : null;
+    return mock ? { ok: true, status: 200, data: mock } : result;
+  }
+  const presence = await devPlayerPresence(locale, result.data.username);
+  return presence === undefined ? result : { ...result, data: { ...result.data, presence } };
+}
 
 export const getMyBadges = (locale: Locale, visitor: VisitorContext) => apiSend<MyBadges>("GET", `${base}/badges?lang=${locale}`, undefined, visitor);
 
@@ -151,3 +164,6 @@ export const disconnectPlatform = (platform: Platform, visitor: VisitorContext) 
 
 export const setEmailPreferences = (wallComments: boolean, visitor: VisitorContext) =>
   apiSend<void>("PUT", `${base}/email-preferences`, { wallComments }, visitor);
+
+export const setPresenceVisibility = (show: boolean, visitor: VisitorContext) =>
+  apiSend<void>("PUT", `${base}/presence-visibility`, { show }, visitor);

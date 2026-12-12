@@ -7,12 +7,14 @@ import type { PublicPlayer } from "@/lib/api/accounts";
 import { BadgeDetails } from "./BadgeDetails";
 import { badgeDetailsData } from "./badgeDetailsData";
 import { BadgeIcon } from "./BadgeIcon";
+import { PresenceLine, presenceLabel } from "./PresenceLine";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { StaffRibbon } from "./StaffRole";
 
 const layoutClasses = "grid gap-5 p-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:p-6 lg:grid-cols-1";
 const photoFrameClasses = "mx-auto w-full max-w-64 sm:max-w-none";
-const usernameClasses = "col-span-full min-w-0 font-display text-3xl font-bold tracking-tight wrap-anywhere";
+const headingClasses = "col-span-full flex min-w-0 flex-col gap-1.5";
+const usernameClasses = "font-display text-3xl font-bold tracking-tight wrap-anywhere";
 const actionsClasses = "col-span-full flex flex-col gap-3 sm:flex-row lg:flex-col";
 const dateOptions = { dateStyle: "medium", timeZone: "UTC" } as const;
 
@@ -31,7 +33,10 @@ export async function ProfileCard({ player, actions }: { player: PublicPlayer; a
 
   return (
     <Card aria-label={copy.label} role="region" className={layoutClasses}>
-      <h1 className={usernameClasses}>{player.username}</h1>
+      <div className={headingClasses}>
+        <h1 className={usernameClasses}>{player.username}</h1>
+        {player.presence && <PresenceLine label={presenceLabel(player.presence, profile.presence)} />}
+      </div>
       <div className={photoFrameClasses}>
         <div className="relative">
           <ProfilePhoto avatar={player.avatar} variant="large" label={copy.photoAlt} className="block aspect-square h-auto w-full rounded-lg" />

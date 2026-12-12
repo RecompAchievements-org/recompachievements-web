@@ -21,7 +21,8 @@ public sealed record GameProgressResponse(
     int Unlocked,
     int HardcoreUnlocked,
     int Points,
-    DateOnly LastPlayedOn);
+    DateOnly LastPlayedOn,
+    int PlayedSeconds);
 
 public sealed record RecentUnlockResponse(
     string GameSlug,
@@ -35,3 +36,6 @@ public sealed record RecentUnlockResponse(
 
 // HardcoreOn is null while the unlock is softcore only.
 public sealed record PlayerGameUnlockResponse(string ApiKeyName, DateOnly UnlockedOn, DateOnly? HardcoreOn);
+
+// A player's achievements in one game and the time they've played it online.
+public sealed record PlayerGameUnlocksResponse(PlayerGameUnlockResponse[] Unlocks, int PlayedSeconds);

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Presence;
 
 namespace RecompAchievements.Api.Features.Portal;
 
@@ -16,6 +17,7 @@ public sealed record DevGameResponse(
     DevBuildResponse[] Builds,
     DevToggle[] Toggles,
     DevMod[] Mods,
+    DevPresenceTemplate[] PresenceTemplates,
     DevKeyResponse[] Keys,
     string[] Developers);
 
@@ -153,6 +155,40 @@ public sealed record ReplaceModsRequest([property: Required] DevMod[] Mods) : IV
             if (Mods[index].Version is not { Length: >= 1 and <= 32 } || Mods[index].Version.Any(char.IsWhiteSpace))
             {
                 yield return new ValidationResult("A mod version is 1–32 characters without spaces.", [$"mods[{index}].version"]);
+            }
+        }
+    }
+}
+
+// The text shown for one presence key, in each site language (English required).
+public sealed record DevPresenceTemplate(string Key, LocalizedText Text);
+
+public sealed record ReplacePresenceTemplatesRequest([property: Required] DevPresenceTemplate[] Templates) : IValidatableObject
+{
+    public const int MaxTemplates = 100;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Templates.Length > MaxTemplates)
+        {
+            yield return new ValidationResult($"A game can have at most {MaxTemplates} presence templates.", ["templates"]);
+        }
+
+        if (Templates.Select(template => template.Key).Distinct().Count() != Templates.Length)
+        {
+            yield return new ValidationResult("Each presence key can appear once.", ["templates"]);
+        }
+
+        for (var index = 0; index < Templates.Length; index++)
+        {
+            if (!PortalNames.IsKey(Templates[index].Key))
+            {
+                yield return new ValidationResult("A presence key is lowercase letters, digits, and underscores (max 64).", [$"templates[{index}].key"]);
+            }
+
+            foreach (var problem in PresenceText.Check(Templates[index].Text, $"templates[{index}].text"))
+            {
+                yield return problem;
             }
         }
     }

@@ -25,6 +25,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GameBuild> GameBuilds => Set<GameBuild>();
     public DbSet<GameToggle> GameToggles => Set<GameToggle>();
     public DbSet<AllowedMod> AllowedMods => Set<AllowedMod>();
+    public DbSet<GamePresenceTemplate> GamePresenceTemplates => Set<GamePresenceTemplate>();
     public DbSet<GameKey> GameKeys => Set<GameKey>();
     public DbSet<SdkLinkRequest> SdkLinkRequests => Set<SdkLinkRequest>();
     public DbSet<SdkToken> SdkTokens => Set<SdkToken>();

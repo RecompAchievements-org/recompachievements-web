@@ -17,7 +17,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href={localizePath(locale, "/")}
@@ -58,8 +58,17 @@ export async function SiteHeader() {
               </li>
             </ul>
           </nav>
-          {/** The account link reads the session cookie, known only per request; "Sign In" shows until then. **/}
-          <Suspense fallback={<SignInLink />}>
+          {/** The account link reads the session cookie, known only per request. Until then an invisible
+           *  "Sign In" holds its place, so a signed-in player never sees it flash and nothing shifts for
+           *  signed-out visitors.
+          **/}
+          <Suspense
+            fallback={
+              <div className="invisible">
+                <SignInLink />
+              </div>
+            }
+          >
             <AccountLink />
           </Suspense>
           {/** The switcher reads the current URL, which pages with unlisted params (games) only

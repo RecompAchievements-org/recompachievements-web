@@ -41,6 +41,7 @@ internal static class PortalEndpoints
         writes.MapDelete("/builds/{id:guid}", DeleteBuildAsync).WithSummary("Delete a build no session has used");
         writes.MapPut("/toggles", ReplaceTogglesAsync).WithSummary("Replace the game's toggles and their classification");
         writes.MapPut("/mods", ReplaceModsAsync).WithSummary("Replace the mods allowed in hardcore");
+        writes.MapPut("/presence-templates", ReplacePresenceTemplatesAsync).WithSummary("Replace the text shown for each presence key");
         writes.MapPost("/keys", IssueKeyAsync).WithSummary("Issue a game key (shown once)");
         writes.MapPost("/keys/{keyId}/retire", RetireKeyAsync).WithSummary("Retire a game key");
 
@@ -129,6 +130,8 @@ internal static class PortalEndpoints
             .Select(t => new DevToggle(t.Key, t.Classification)).ToArrayAsync(cancellationToken);
         var mods = await db.AllowedMods.Where(m => m.GameId == gameId).OrderBy(m => m.ModId).ThenBy(m => m.Version)
             .Select(m => new DevMod(m.ModId, m.Version)).ToArrayAsync(cancellationToken);
+        var presenceTemplates = await db.GamePresenceTemplates.Where(t => t.GameId == gameId).OrderBy(t => t.Key)
+            .Select(t => new DevPresenceTemplate(t.Key, t.Text)).ToArrayAsync(cancellationToken);
         var keys = await db.GameKeys.Where(k => k.GameId == gameId).OrderBy(k => k.CreatedAt)
             .Select(k => new DevKeyResponse(k.KeyId, k.CreatedAt, k.RetiredAt)).ToArrayAsync(cancellationToken);
         var developers = await db.GameDevelopers.Where(d => d.GameId == gameId)
@@ -151,6 +154,7 @@ internal static class PortalEndpoints
             builds,
             toggles,
             mods,
+            presenceTemplates,
             keys,
             developers);
     }
@@ -385,6 +389,24 @@ internal static class PortalEndpoints
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.Ok(request.Mods.OrderBy(m => m.ModId, StringComparer.Ordinal).ThenBy(m => m.Version, StringComparer.Ordinal).ToArray());
+    }
+
+    private static async Task<Ok<DevPresenceTemplate[]>> ReplacePresenceTemplatesAsync(
+        ReplacePresenceTemplatesRequest request, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var templates = request.Templates
+            .Select(t => new DevPresenceTemplate(t.Key, new LocalizedText(t.Text.En.Trim(), Optional(t.Text.Es), Optional(t.Text.Pt))))
+            .OrderBy(t => t.Key, StringComparer.Ordinal)
+            .ToArray();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.GamePresenceTemplates.Where(t => t.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
+        db.GamePresenceTemplates.AddRange(templates.Select(t => new GamePresenceTemplate { GameId = gameId, Key = t.Key, Text = t.Text }));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.Ok(templates);
+
+        static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 
     private static async Task<Results<Created<IssuedKeyResponse>, ProblemHttpResult>> IssueKeyAsync(

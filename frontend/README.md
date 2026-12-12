@@ -44,6 +44,17 @@ Without a secret key, those forms are rejected rather than accepted unchecked.
 | `npm run build` | Production build (must pass) |
 | `npm run start` | Serve the production build |
 
+**Developer menu (`npm run dev` only):** a "Dev Menu" button in the bottom-right corner switches
+mock data on and off in your browser, to check layouts without running a game: live presence (20
+players playing, or nobody), community stats, achievement progress, playtime, and news posts. The
+mocks reach the home page (including Latest News), profiles, player previews, the progress page, and game pages. Achievement progress
+uses up to four of your real games (one complete, one mostly done, one started, one with a single
+unlock) and fills a profile's last achievements, completion, and last game played; on a game page it
+marks about two thirds of the set as yours when you're signed in, preview sets included. Mock news posts
+exist only on the home page, so their links lead to the not-found page. The other mocks stress
+the layout on purpose (long names and presence text, very large numbers). Your choice is kept in a cookie until you switch it off. The
+menu, its cookie, and the mocks (`src/lib/devtools/`) do nothing in a production build.
+
 ## Project structure
 
 ```
@@ -52,8 +63,8 @@ assets/
 src/
 ├── app/
 │   ├── [lang]/
-│   │   ├── layout.tsx        # Root layout: <html lang>, metadata, header, footer, skip link
-│   │   ├── page.tsx          # Home: Create Your Account (to sign-up), featured slider, games, and Latest News
+│   │   ├── layout.tsx        # Root layout: <html lang>, metadata, header, footer, skip link, dev menu (next dev)
+│   │   ├── page.tsx          # Home: Create Your Account (signed out only), stats strip, featured slider, games, Latest News
 │   │   ├── not-found.tsx     # Localized 404 for notFound() inside pages
 │   │   ├── opengraph-image.tsx  # Social preview card (1200×630), one per locale
 │   │   │   └── confirm/      # Email confirmation: page, confirm button (client), server action
@@ -90,10 +101,13 @@ src/
 │   │                         # GameCommentsSection (saved comments, per visitor)
 │   ├── layout/               # SiteHeader, SiteFooter, Logo, LocaleSwitcher, LocaleFlag, SocialLinks, AccountLink,
 │   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner
+│   ├── devtools/             # DevTools and DevToolsForm (client): the local developer menu, actions.ts
+│   ├── home/                 # CommunityStats, JoinButton, PlayingNow, PlayingNowPreview (client), ActivityChart,
+│   │                         # ActivityBarsTooltip (client), LatestNews
 │   ├── comments/             # CommentThread, CommentAuthor, SavedComments (client), CommentsSkeleton,
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
-│   │                         # CategoryCard (forum home and home page news)
+│   │                         # CategoryCard (forum home)
 │   ├── moderation/           # ReportButton, ModerationControls and UnlockReview (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), badgeDetailsData,
@@ -111,6 +125,7 @@ src/
 ├── lib/
 │   ├── api/                  # Server-only API client (client.ts) and per-feature calls (games.ts is cached; accounts.ts, comments.ts, moderation.ts)
 │   ├── auth/                 # session.ts: the only code touching account cookies; staff.ts: moderation page guard; forms.ts: shared form rules and error codes
+│   ├── devtools/             # options.ts (next dev only, cookie) and mocks.ts: the developer menu's mock data
 │   ├── clientIp.ts           # Visitor IP from the proxy headers (forwarded to the API)
 │   ├── turnstile.ts          # Server-side verification of the human-verification challenge
 │   ├── socialImage.tsx       # Shared size, colors, font, and logo for social preview images
@@ -182,7 +197,8 @@ to the API. Then:
 Settings' **Badges** section (`FeaturedBadgesForm`, `featuredBadgesAction`) chooses the badges the
 profile features, and its **Email Notifications** section turns wall comment emails on or off
 (`emailPreferencesAction`, `PUT /api/v1/auth/email-preferences`); account, security, and moderation
-emails are always sent.
+emails are always sent. Its **Privacy** section chooses whether the profile and the home page show
+what the player is playing (`presenceVisibilityAction`, `PUT /api/v1/auth/presence-visibility`).
 
 The header shows signed-in players their photo and a menu with Profile, Completion Progress
 (`/progress/<username>`, public), Messages (placeholder), Settings, Moderation (staff only), and
@@ -194,9 +210,10 @@ Signed-in accounts without a confirmed email see a banner under the header
 account pages are `noindex` and left out of the sitemap.
 
 **Public profiles:** `/account/<username>` can be opened by anyone and shows only public data
-(`getPublicPlayer`), the player's last achievements earned, completion, and last game played
-(`getPlayerProgress` in `src/lib/api/progress.ts`, per request), the badges the player features
-(from `getPublicPlayer`), labeled sample sections (medals, subsets earned), and a
+(`getPublicPlayer`), in this order: the badges the player features (from `getPublicPlayer`), the
+sample data notice, medals, last game played, last achievements earned, completion (the player's
+unlocks from `getPlayerProgress` in `src/lib/api/progress.ts`, per request), subsets earned (medals
+and subsets are labeled sample data), and a
 full-width comment wall. Walls and game pages both use `SavedComments` (built on the shared
 `CommentThread`) with a thread reference, so they share posting, deleting, reports, mute notices,
 and numbered pages (`CommentPagination`, `?commentsPage=` in the URL, one page shown at a time). Every comment
@@ -204,6 +221,22 @@ section shows each author’s photo, username, and join date (`CommentAuthor`); 
 previews their profile and links to it.
 Signed-out visitors can read; accounts with a confirmed email can post; a comment's author and
 the wall's owner can delete it. Reads and writes are per visitor and never cached.
+
+**Live presence and playtime:** what a player is playing right now comes with the public player
+(`presence`) and shows in green under the username on the profile card and in `PlayerPreview`
+(`PresenceLine`, `presenceLabel`): the game's presence text, or "Playing <game>". The home page
+shows Community Stats as a strip right under the hero (`CommunityStats`, `getPlatformStats`, cached
+for an hour; each stat with its own icon and color tint) and Playing Now
+(`PlayingNow`, `getPresence`, a one-minute cache that keeps it out of the prerendered shell; the
+players are cached per language and the 24-hour history once for all, then merged): up
+to 20 players in a fixed-height list that scrolls (each photo opens the player's preview,
+`PlayingNowPreview`), and `ActivityChart`, a plain SVG bar chart of players online over the last
+24 hours, with a y-axis whose round steps adjust to the peak and each bar's count in a tooltip on
+hover or tap (`ActivityBarsTooltip`, client); below the bars, the count of everyone
+in a game right now stands out in large green type, beside the peak, average, and low. It's as
+tall as the list on desktop (relative times, so no time zone is needed). Playtime
+(`formatPlaytime` in `src/i18n/format.ts`) shows in green (`PlaytimeText`) on progress rows and the Last Game Played
+card, and beside the signed-in player's progress on a game page.
 
 **Profile photos:** Settings shrinks a chosen JPEG, PNG, or WebP in the browser and sends it through
 a Server Action; the API checks it and creates the stored files. `ProfilePhoto` shows them without
@@ -223,7 +256,8 @@ are `noindex` and show the not-found page to everyone else; the API enforces eve
 and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
 set, imported from or exported to CSV, then sent for review), verified builds (corrected in
 place, retired and restored, or deleted while no session has used them), toggles, allowed mods,
-and game keys (with the game ID the SDK needs); builds and keys list active and retired ones in
+presence text (`PresenceTemplatesEditor`: one row per key in English, Spanish, and Portuguese, with
+a preview of the green line), and game keys (with the game ID the SDK needs); builds and keys list active and retired ones in
 separate tabs. Data goes
 through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
 `op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
@@ -247,9 +281,12 @@ The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to
 
 The home page's slider (`FeaturedSlider`) shows the `featured` games in the platform's
 display order (set by admins, so the launch target stays first), with a **New Release**
-badge for releases in the last 30 days. Every slide is rendered on
-the server; `SliderControls` only switches between them (auto-advance every 7 seconds, pause button,
-arrow keys, swipe, and no movement with reduced motion).
+badge for releases in the last 30 days. Each slide is a full-bleed banner: the art fills the card,
+and a dark gradient (from the bottom on phones, from the left on desktop) carries the badge, title,
+summary, and button. Every slide is rendered on the server; `SliderControls` only switches between
+them, with slim progress bars under the card (one per game, the active one filling up; tap one to
+jump to it), auto-advance every 7 seconds, a pause button, arrow keys, swipe, and no movement with
+reduced motion.
 
 Game art comes from SteamGridDB through the game's `art` (see the backend README) and is
 shown by `GameArt`, which falls back to `GeneratedArt`:
@@ -260,7 +297,7 @@ shown by `GameArt`, which falls back to `GeneratedArt`:
 | Game page backdrop (`GameBackdrop`) | `hero`, blurred and dimmed, fading into the page; scrolls away with it | full width, top of the page |
 | Home page backdrop | the visible slide's `hero` (same `GameBackdrop`), crossfading whenever the slide changes; loaded the first time a slide shows | full width, top of the page |
 | Game cards (`/games`, home) | `hero`, cropped | 16:9 |
-| Featured slider | `hero`, with an "Art by …" credit overlay | wide panel |
+| Featured slider | `hero`, filling the slide, with an "Art by …" credit overlay | full-bleed banner |
 | Details card thumbnail | `icon`, else `cover` | square |
 
 Images load from SteamGridDB's CDN through `next/image` (allowed in `next.config.ts`, optimized

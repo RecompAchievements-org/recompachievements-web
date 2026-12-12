@@ -14,6 +14,9 @@ export type ModerationState =
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const roles: readonly UserRole[] = ["player", "moderator", "admin"];
+const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const apiKeyNamePattern = /^[A-Z0-9]+(_[A-Z0-9]+)*$/;
+const maxApiKeyNames = 300;
 
 function readOperation(formData: FormData): ModerationOperation | null {
   const op = String(formData.get("op") ?? "");
@@ -46,9 +49,51 @@ function readOperation(formData: FormData): ModerationOperation | null {
       const role = String(formData.get("role") ?? "") as UserRole;
       return usernamePattern.test(username) && roles.includes(role) ? { op, username, reason, role } : null;
     }
+    case "remove_unlocks":
+      return readUnlockRemoval(formData, username, reason, reportId);
+    case "restore_unlock": {
+      const slug = String(formData.get("slug") ?? "");
+      const removalId = String(formData.get("removalId") ?? "");
+      return usernamePattern.test(username) && slugPattern.test(slug) && idPattern.test(removalId) ? { op, username, slug, removalId, reason, reportId } : null;
+    }
+    case "block_game":
+    case "unblock_game": {
+      const slug = String(formData.get("slug") ?? "");
+      return usernamePattern.test(username) && slugPattern.test(slug) ? { op, username, slug, reason, reportId } : null;
+    }
     default:
       return null;
   }
+}
+
+// Which unlocks to remove or make softcore: the checked achievements, one session's, or all of the game's.
+function readUnlockRemoval(formData: FormData, username: string, reason: string, reportId: string | null): ModerationOperation | null {
+  const slug = String(formData.get("slug") ?? "");
+  const mode = String(formData.get("mode") ?? "");
+  if (!usernamePattern.test(username) || !slugPattern.test(slug) || (mode !== "remove" && mode !== "downgrade")) return null;
+
+  let scope: Extract<ModerationOperation, { op: "remove_unlocks" }>["scope"];
+  switch (String(formData.get("scope") ?? "")) {
+    case "selected": {
+      const apiKeyNames = formData.getAll("apiKeyNames").map(String);
+      if (apiKeyNames.length === 0 || apiKeyNames.length > maxApiKeyNames || !apiKeyNames.every((key) => apiKeyNamePattern.test(key))) return null;
+      scope = { apiKeyNames };
+      break;
+    }
+    case "session": {
+      const sessionId = String(formData.get("sessionId") ?? "");
+      if (!idPattern.test(sessionId)) return null;
+      scope = { sessionId };
+      break;
+    }
+    case "all":
+      scope = { all: true };
+      break;
+    default:
+      return null;
+  }
+
+  return { op: "remove_unlocks", username, slug, mode, scope, blockGame: formData.get("blockGame") === "on", reason, reportId };
 }
 
 // Who may do what is decided by the API, using the signed-in staff member's current role.

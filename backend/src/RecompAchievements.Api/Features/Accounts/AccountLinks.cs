@@ -46,6 +46,12 @@ internal sealed partial class AccountLinks(
             ? TrySendAsync(AccountEmails.Build(kind, user.Email, user.Username, user.Locale, detail: reason, until: until), user.Id, cancellationToken)
             : Task.CompletedTask;
 
+    // A moderation change to the player's unlocks or block in one game, with the game's title and the reason.
+    public Task SendUnlockModerationNoticeAsync(User user, AccountEmailKind kind, string gameTitle, string reason, CancellationToken cancellationToken) =>
+        user is { Email: not null, EmailConfirmed: true }
+            ? TrySendAsync(AccountEmails.Build(kind, user.Email, user.Username, user.Locale, detail: gameTitle, note: reason), user.Id, cancellationToken)
+            : Task.CompletedTask;
+
     // A set review's outcome for one of the game's developers, linking to the game in the developer portal.
     public Task SendSetReviewNoticeAsync(User user, AccountEmailKind kind, string slug, string gameTitle, string? note, CancellationToken cancellationToken)
     {

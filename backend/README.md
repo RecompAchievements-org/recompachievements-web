@@ -226,8 +226,10 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 | `GET /users?query=` | Up to 10 enabled accounts whose username starts with the query, each with its role, photo, and join date, for the developer search |
 | `GET /log?before=` | The admin log, newest first, 25 entries a page |
 
-**Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`, or
-`comment` (`202`, also for a repeated open report; `400 cannot_report_self`; rate limited).
+**Moderation.** `POST /api/v1/reports` lets a signed-in player report a `profile`, `photo`,
+`comment`, or another player's `achievements` in one game (with `gameSlug` and the `cheating` or
+`other` reason; `404` when they have no unlocks there) (`202`, also for a repeated open report;
+`400 cannot_report_self`; rate limited).
 Everything under `/api/v1/moderation` is for staff: anyone else gets `404`, and the role is read
 from the database on every request. Writes need a reason, are rate limited, commit with their audit
 entry, and answer `403 moderation_forbidden` when the target isn't allowed.
@@ -243,10 +245,15 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `POST /users/{username}/mute`, `/unmute` | Mutes until a date, or ends the mute |
 | `POST /users/{username}/disable`, `/enable` | Disables an account (ends its sessions and removes its photo) or enables it |
 | `PUT /users/{username}/role` | Admin only: changes a role |
+| `GET /users/{username}/games` | The games where a player has unlocks, removals, or a block, with unlock, hardcore, and removal counts |
+| `GET /users/{username}/games/{slug}?lang=` | A player's unlocks in one game, each with its session (verified build, platform, toggles, mods, offline, party, softcore reasons), the removal history, and the block |
+| `POST /users/{username}/games/{slug}/unlocks/remove` | `mode` (`remove` or `downgrade`) and exactly one scope (`apiKeyNames`, `sessionId`, or `all`), optional `reportId` and `blockGame`: records each unlock in `unlock_removals`, then deletes it or clears its hardcore date, and emails the player. `409 nothing_to_remove` |
+| `POST /users/{username}/games/{slug}/removals/{id}/restore` | Puts a removed unlock back, keeping the earliest dates if it was earned again, and emails the player. `409 already_restored` |
+| `POST /users/{username}/games/{slug}/block`, `/unblock` | Blocks the player from collecting in the game (the SDK API answers `403 cannot_collect`) or lifts it; both email the player. `409 already_blocked`, `409 not_blocked` |
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
 | `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
 | `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
-| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; an optional `note` is kept. `409 draft_invalid` when the draft breaks the set rules |
+| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; an optional `note` is kept and included in the developers' email. `409 draft_invalid` when the draft breaks the set rules |
 | `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
 
 Set reviews answer `403 review_forbidden` to the game's developers and to the draft's last editor,

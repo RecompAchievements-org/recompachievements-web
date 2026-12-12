@@ -178,21 +178,28 @@ Discord or GitHub; the other methods can be connected later from Settings.
 Data: `users` (username, email, confirmation, Discord and GitHub IDs, password hash, enabled flag,
 role, mute end, profile photo, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
-(plain-text comments on profile walls and game pages), `moderation_reports`, and the append-only
-`moderation_actions` audit log. The forum uses `forum_categories` (each decides who may post and
-whether posts take comments) and `forum_posts` (Markdown text in English with optional Spanish and
-Portuguese). Endpoints are listed in
-[`backend/README.md`](backend/README.md#endpoints).
+(plain-text comments on profile walls and game pages), `moderation_reports`, the append-only
+`moderation_actions` audit log, and `unlock_removals` and `game_blocks` for achievement moderation.
+The forum uses `forum_categories` (each decides who may post and whether posts take comments) and
+`forum_posts` (Markdown text in English with optional Spanish and Portuguese). Endpoints are listed
+in [`backend/README.md`](backend/README.md#endpoints).
 
 ### Community moderation
 
 Photos and comments are public as soon as they're posted. Signed-in players can **report** a
-profile, photo, or comment, and **moderators** review the queue. They can remove content, **mute**
+profile, photo, comment, or another player's achievements in a game, and **moderators** review the
+queue. They can remove content, **mute**
 an account (no comments or photo changes until a set date, but it can still earn achievements), or
 disable it. Each decision needs a reason, is recorded in an audit log, and is emailed to the player
 with how to appeal. **Admins** also manage roles. Copyright complaints use notice and takedown:
 valid requests to `contact@recompachievements.org` are handled within 5 business days, and repeat
 infringers are disabled. The public rules are at `/rules`.
+
+Moderators also handle **achievements not legitimately earned**: from a player's account review
+they open one game's unlocks, each with its session (build, platform, toggles, mods, offline,
+party), and remove chosen unlocks, one session's, or all of them, or downgrade them to softcore.
+They can also block the player from collecting in that game. Every removal is audited, emailed to
+the player with the reason, and can be restored.
 
 Moderators also **review achievement sets**: a new set, or a change to a published one, goes live
 only once a moderator who doesn't develop the game approves it; otherwise it goes back to its
@@ -216,7 +223,7 @@ developers with a note.
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
-| `/moderation` | Staff only: report queue, report and account reviews, achievement set reviews (`/moderation/sets`), and the audit log |
+| `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block), achievement set reviews (`/moderation/sets`), and the audit log |
 | `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, and the admin log |
 | `/games` | Game directory |
 | `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks marked), and saved player comments |
@@ -301,8 +308,9 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] Final launch: the website and the SDK API out of alpha (accounts created during the alpha
   keep an Alpha tester badge)
 - [ ] First recomps shipping achievements, integrated by their own developers with the SDK's guide
-- [ ] Moderator tools for removing achievements not legitimately earned, later assisted by an
-  automated bot
+- [x] Moderator tools for achievements not legitimately earned: reports, removing or downgrading
+  unlocks (by achievement, session, or game), restoring them, and blocking a player from a game
+- [ ] An automated bot that flags suspicious unlocks for moderators
 - [ ] Leaderboards, live presence, and the public API docs
 
 ## Legal & content policy

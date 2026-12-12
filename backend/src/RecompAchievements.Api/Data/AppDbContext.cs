@@ -37,6 +37,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ForumPost> ForumPosts => Set<ForumPost>();
     public DbSet<ModerationReport> ModerationReports => Set<ModerationReport>();
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+    public DbSet<UnlockRemoval> UnlockRemovals => Set<UnlockRemoval>();
+    public DbSet<GameBlock> GameBlocks => Set<GameBlock>();
     public DbSet<SetReview> SetReviews => Set<SetReview>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
 

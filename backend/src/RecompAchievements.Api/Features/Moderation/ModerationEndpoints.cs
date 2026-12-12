@@ -35,7 +35,7 @@ internal static partial class ModerationEndpoints
         api.MapPost("/reports", CreateReportAsync)
             .WithTags("Moderation")
             .RequireRateLimiting(RateLimiting.ReportPolicy)
-            .WithSummary("Report a profile, photo, or wall comment");
+            .WithSummary("Report a profile, photo, comment, or a player's achievements in a game");
 
         var staff = api.MapGroup("/moderation").WithTags("Moderation");
         staff.AddEndpointFilter(RequireStaffAsync);
@@ -59,6 +59,7 @@ internal static partial class ModerationEndpoints
         writes.MapPost("/users/{username}/enable", EnableAsync).WithSummary("Enable an account again");
         writes.MapPut("/users/{username}/role", ChangeRoleAsync).WithSummary("Admin: change an account's role");
         MapSetReviewEndpoints(staff, writes);
+        MapUnlockModerationEndpoints(staff, writes);
 
         return api;
     }
@@ -129,6 +130,21 @@ internal static partial class ModerationEndpoints
                 }
 
                 (targetKey, snapshot) = (comment.Id.ToString(), comment.Body);
+                break;
+            case ReportTargets.Achievements:
+                var game = await db.Games.Where(g => g.Slug == request.GameSlug).Select(g => (Guid?)g.Id).FirstOrDefaultAsync(cancellationToken);
+                var counts = game is null
+                    ? null
+                    : await GameUnlocks(db, target.Id, game.Value)
+                        .GroupBy(_ => 1)
+                        .Select(g => new { Count = g.Count(), Hardcore = g.Count(x => x.Unlock.HardcoreUnlockedAt != null) })
+                        .FirstOrDefaultAsync(cancellationToken);
+                if (counts is null)
+                {
+                    return TypedResults.NotFound();
+                }
+
+                (targetKey, snapshot) = (game!.Value.ToString(), $"{request.GameSlug}: {counts.Count} unlocks, {counts.Hardcore} hardcore");
                 break;
             case ReportTargets.Photo:
                 if (target.AvatarKey is null)
@@ -228,8 +244,12 @@ internal static partial class ModerationEndpoints
         var summary = await Summaries(db, db.ModerationReports.Where(r => r.Id == id)).SingleAsync(cancellationToken);
         var reported = await db.Users.FirstOrDefaultAsync(u => u.Id == report.ReportedUserId, cancellationToken);
         var location = await CommentLocationAsync(db, report, cancellationToken);
+        var gameSlug = report.TargetType == ReportTargets.Achievements && Guid.TryParse(report.TargetKey, out var gameId)
+            ? await db.Games.Where(g => g.Id == gameId).Select(g => g.Slug).FirstOrDefaultAsync(cancellationToken)
+            : null;
         var stillExists = report.TargetType switch
         {
+            ReportTargets.Achievements => reported is not null && gameSlug is not null,
             ReportTargets.Comment => location is not null,
             ReportTargets.Photo => reported?.AvatarKey == report.TargetKey,
             _ => reported is not null,
@@ -247,7 +267,8 @@ internal static partial class ModerationEndpoints
             report.ResolvedAt,
             report.ResolutionNote,
             location,
-            reported is null ? null : await UserSummaryAsync(db, media, time, reported, cancellationToken)));
+            reported is null ? null : await UserSummaryAsync(db, media, time, reported, cancellationToken),
+            gameSlug));
     }
 
     private static async Task<Results<Ok<ModerationUserResponse>, NotFound>> GetUserAsync(

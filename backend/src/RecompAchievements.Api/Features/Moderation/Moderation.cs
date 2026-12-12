@@ -8,6 +8,7 @@ internal static class ReportTargets
     public const string Profile = "profile";
     public const string Photo = "photo";
     public const string Comment = "comment";
+    public const string Achievements = "achievements";
 }
 
 internal static class ReportStatuses
@@ -29,10 +30,16 @@ internal static class ModerationActionKinds
     public const string ResolveReport = "resolve_report";
     public const string DismissReport = "dismiss_report";
     public const string LegalHold = "legal_hold";
+    public const string RemoveUnlocks = "remove_unlocks";
+    public const string DowngradeUnlocks = "downgrade_unlocks";
+    public const string RestoreUnlocks = "restore_unlocks";
+    public const string BlockGame = "block_game";
+    public const string UnblockGame = "unblock_game";
 }
 
-/** A player's report about a profile, photo, or wall comment. TargetKey identifies what was
- *  reported, and Snapshot keeps reported text so a review still works after the author deletes it.
+/** A player's report about a profile, photo, comment, or a player's achievements in one game.
+ *  TargetKey identifies what was reported (the game's ID for achievements), and Snapshot keeps
+ *  reported text (or the unlock counts) so a review still works after it changes.
  *  User IDs aren't foreign keys, so the record survives when an account is deleted.
 **/
 public sealed class ModerationReport

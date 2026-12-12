@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { GameArt } from "@/components/game/GameArt";
 import { Card } from "@/components/ui/Card";
 import { localizePath, type Locale } from "@/i18n/config";
@@ -30,7 +31,8 @@ export function progressLine({ unlocked, achievementCount, points }: GameProgres
   });
 }
 
-export function ProgressRow({ row, locale, messages }: { row: GameProgress; locale: Locale; messages: Messages }) {
+// `action` adds a control under the progress line, such as reporting the row.
+export function ProgressRow({ row, locale, messages, action }: { row: GameProgress; locale: Locale; messages: Messages; action?: ReactNode }) {
   const { game } = row;
   const percent = completionPercent(row);
 
@@ -46,7 +48,10 @@ export function ProgressRow({ row, locale, messages }: { row: GameProgress; loca
             <span className="shrink-0 font-mono text-sm font-semibold text-gold">{`${formatNumber(locale, percent)}%`}</span>
           </div>
           <ProgressBar label={game.title} percent={percent} />
-          <p className="text-sm text-muted">{progressLine(row, locale, messages)}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="text-sm text-muted">{progressLine(row, locale, messages)}</p>
+            {action}
+          </div>
         </div>
       </Card>
     </li>

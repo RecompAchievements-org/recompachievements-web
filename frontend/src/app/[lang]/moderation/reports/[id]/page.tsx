@@ -76,6 +76,14 @@ async function ReportPanel({ params }: Pick<Props, "params">) {
                 {copy.viewAccount}
               </Link>
             )}
+            {user && report.targetType === "achievements" && result.data.gameSlug && (
+              <Link
+                href={localizePath(locale, `/moderation/users/${user.username}/games/${result.data.gameSlug}${report.status === "open" ? `?report=${report.id}` : ""}`)}
+                className="text-sm font-semibold text-accent underline hover:text-accent-strong"
+              >
+                {copy.reviewAchievements}
+              </Link>
+            )}
             {contextHref && (
               <Link href={contextHref} className="text-sm font-semibold text-accent underline hover:text-accent-strong">
                 {copy.viewInContext}
@@ -90,7 +98,7 @@ async function ReportPanel({ params }: Pick<Props, "params">) {
           )}
           {snapshot && (
             <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-semibold">{copy.reportedText}</h2>
+              <h2 className="text-sm font-semibold">{report.targetType === "achievements" ? copy.reportedCounts : copy.reportedText}</h2>
               <p className="rounded-md bg-surface-raised p-3 text-sm leading-relaxed wrap-anywhere whitespace-pre-line">{snapshot}</p>
             </div>
           )}

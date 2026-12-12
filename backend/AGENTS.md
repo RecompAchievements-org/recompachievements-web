@@ -109,6 +109,10 @@ Testcontainers.
   picked once after startup by `GameArtFiller` through `SteamGridDbClient` (official API only, never
   crawling the website); hand-picked art and `{}` opt-outs always win, and a new SteamGridDB id
   drops picked art so it's picked again.
+- **Verified builds** are identified by their hash, which never changes. Developers can correct a
+  build's platform, architecture, and label, and delete a build only while no session (verified or
+  not) has reported its hash; after that it stays on record and can only be retired (and restored
+  if that was a mistake), because it's what those sessions were judged against.
 - **Game keys** are 32 random bytes shown to the developer once (`rca_gk_` + base64url). The
   database keeps only AES-256-GCM ciphertext (`GameKeyVault`), bound to the game and key id, under
   a master key from configuration (`SdkKeys`, never in the repository); `MasterKeyId` allows

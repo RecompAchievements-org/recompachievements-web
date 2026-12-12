@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
+import { Tabs } from "@/components/ui/Tabs";
 import { interpolate } from "@/i18n/format";
 import type { DevKey } from "@/lib/api/dev";
 import { ConfirmButton, DevMessage, secondaryButton, useDevForm, type DevCopy } from "./DevParts";
@@ -29,6 +30,41 @@ export function KeysPanel({ slug, gameId, keys, copy }: { slug: string; gameId: 
     } catch {
       setCopied(null);
     }
+  }
+
+  // The active keys or the retired ones, one tab each.
+  function list(shown: ShownKey[], empty: string) {
+    if (shown.length === 0) return <p className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-muted">{empty}</p>;
+    return (
+      <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+        {shown.map((key) => (
+          <li key={key.keyId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm" translate="no">
+                  {interpolate(text.keyId, { keyId: key.keyId })}
+                </span>
+                {key.retiredText ? <Badge tone="gold">{interpolate(text.retired, { date: key.retiredText })}</Badge> : <Badge tone="success">{text.active}</Badge>}
+              </p>
+              <p className="text-xs text-subtle">{interpolate(text.created, { date: key.createdText })}</p>
+            </div>
+            {!key.retiredAt && (
+              <ConfirmButton
+                label={text.retire}
+                title={text.retireTitle}
+                body={text.retireBody}
+                confirmLabel={text.retire}
+                cancelLabel={copy.cancel}
+                fields={{ op: "retire_key", slug, keyId: key.keyId }}
+                action={send}
+                pending={pending}
+                className="w-full shrink-0 sm:w-auto"
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   return (
@@ -62,34 +98,13 @@ export function KeysPanel({ slug, gameId, keys, copy }: { slug: string; gameId: 
       {keys.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-muted">{text.none}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-          {keys.map((key) => (
-            <li key={key.keyId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm" translate="no">
-                    {interpolate(text.keyId, { keyId: key.keyId })}
-                  </span>
-                  {key.retiredText ? <Badge tone="gold">{interpolate(text.retired, { date: key.retiredText })}</Badge> : <Badge tone="success">{text.active}</Badge>}
-                </p>
-                <p className="text-xs text-subtle">{interpolate(text.created, { date: key.createdText })}</p>
-              </div>
-              {!key.retiredAt && (
-                <ConfirmButton
-                  label={text.retire}
-                  title={text.retireTitle}
-                  body={text.retireBody}
-                  confirmLabel={text.retire}
-                  cancelLabel={copy.cancel}
-                  fields={{ op: "retire_key", slug, keyId: key.keyId }}
-                  action={send}
-                  pending={pending}
-                  className="w-full shrink-0 sm:w-auto"
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+        <Tabs
+          label={text.heading}
+          tabs={[
+            { id: "active", label: text.activeTab, content: list(keys.filter((key) => !key.retiredAt), text.noActive) },
+            { id: "history", label: text.historyTab, content: list(keys.filter((key) => key.retiredAt), text.noRetired) },
+          ]}
+        />
       )}
 
       <ConfirmButton

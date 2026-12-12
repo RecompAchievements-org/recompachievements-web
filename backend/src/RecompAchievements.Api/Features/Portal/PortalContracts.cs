@@ -69,7 +69,8 @@ public sealed record DevBuildResponse(
     string Sha256,
     string Label,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? RetiredAt);
+    DateTimeOffset? RetiredAt,
+    bool InUse);
 
 public sealed record AddBuildRequest(
     [property: Required] string Platform,
@@ -77,23 +78,18 @@ public sealed record AddBuildRequest(
     [property: Required, RegularExpression("^[0-9a-fA-F]{64}$")] string Sha256,
     [property: Required, MaxLength(64)] string Label) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (!BuildPlatforms.Platforms.Contains(Platform))
-        {
-            yield return new ValidationResult($"platform must be one of {string.Join(", ", BuildPlatforms.Platforms)}.", ["platform"]);
-        }
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        BuildPlatforms.Check(Platform, Arch, Label);
+}
 
-        if (!BuildPlatforms.Archs.Contains(Arch))
-        {
-            yield return new ValidationResult($"arch must be one of {string.Join(", ", BuildPlatforms.Archs)}.", ["arch"]);
-        }
-
-        if (string.IsNullOrWhiteSpace(Label))
-        {
-            yield return new ValidationResult("label is required.", ["label"]);
-        }
-    }
+// A correction to a registered build. Its SHA-256 never changes: a different executable is a new build.
+public sealed record UpdateBuildRequest(
+    [property: Required] string Platform,
+    [property: Required] string Arch,
+    [property: Required, MaxLength(64)] string Label) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        BuildPlatforms.Check(Platform, Arch, Label);
 }
 
 public sealed record DevToggle(string Key, string Classification);

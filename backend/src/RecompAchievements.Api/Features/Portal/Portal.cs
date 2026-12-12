@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RecompAchievements.Api.Features.Games;
@@ -17,14 +18,16 @@ public sealed class GameDeveloper
 }
 
 /** An official build of a game, identified by the SHA-256 of its executable. Sessions started from
- *  a verified build can earn hardcore unlocks. Retired builds stay on record but no longer verify.
+ *  a verified build can earn hardcore unlocks. Its platform, architecture, and label can be
+ *  corrected, never its hash. Retired builds stay on record but no longer verify until restored;
+ *  a build no session has used yet can be deleted instead.
 **/
 public sealed class GameBuild
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public Guid GameId { get; init; }
-    public required string Platform { get; init; }
-    public required string Arch { get; init; }
+    public required string Platform { get; set; }
+    public required string Arch { get; set; }
     public required string Sha256 { get; init; }
     public required string Label { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
@@ -123,6 +126,24 @@ internal static class BuildPlatforms
 {
     public static readonly string[] Platforms = ["windows", "linux", "macos"];
     public static readonly string[] Archs = ["x86_64", "arm64"];
+
+    public static IEnumerable<ValidationResult> Check(string platform, string arch, string label)
+    {
+        if (!Platforms.Contains(platform))
+        {
+            yield return new ValidationResult($"platform must be one of {string.Join(", ", Platforms)}.", ["platform"]);
+        }
+
+        if (!Archs.Contains(arch))
+        {
+            yield return new ValidationResult($"arch must be one of {string.Join(", ", Archs)}.", ["arch"]);
+        }
+
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            yield return new ValidationResult("label is required.", ["label"]);
+        }
+    }
 }
 
 internal sealed class GameDeveloperConfiguration : IEntityTypeConfiguration<GameDeveloper>

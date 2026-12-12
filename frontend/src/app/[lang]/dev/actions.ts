@@ -23,6 +23,7 @@ export type DevError =
   | "published_achievement_removed"
   | "no_draft"
   | "build_exists"
+  | "build_in_use"
   | "too_many_keys"
   | "keys_unavailable"
   | "not_found"
@@ -37,7 +38,7 @@ export type DevState =
   | { status: "done"; issuedKey: { keyId: string; key: string } | null }
   | { status: "error"; error: DevError; fields: string[] };
 
-const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "build_exists", "too_many_keys", "keys_unavailable"];
+const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "build_exists", "build_in_use", "too_many_keys", "keys_unavailable"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const keyIdPattern = /^[0-9a-f]{16}$/;
@@ -150,9 +151,20 @@ function readOperation(formData: FormData): DevOperation | null {
         ? { op: "add_build", platform, arch, sha256, label }
         : null;
     }
-    case "retire_build": {
+    case "update_build": {
       const buildId = text(formData, "buildId");
-      return idPattern.test(buildId) ? { op: "retire_build", buildId } : null;
+      const platform = text(formData, "platform");
+      const arch = text(formData, "arch");
+      const label = text(formData, "label");
+      return idPattern.test(buildId) && buildPlatforms.includes(platform as never) && buildArchs.includes(arch as never) && label && label.length <= 64
+        ? { op: "update_build", buildId, platform, arch, label }
+        : null;
+    }
+    case "retire_build":
+    case "restore_build":
+    case "delete_build": {
+      const buildId = text(formData, "buildId");
+      return idPattern.test(buildId) ? { op: text(formData, "op") as "retire_build" | "restore_build" | "delete_build", buildId } : null;
     }
     case "toggles": {
       const toggles = readToggles(readJson(formData, "toggles"));

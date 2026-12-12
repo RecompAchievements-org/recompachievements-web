@@ -201,15 +201,16 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);
   `/dev/games/[slug]` manages one: details, the set draft (sent for review; CSV import and export
-  run in the browser and only fill the editor, the API checks the set on save), verified builds,
+  run in the browser and only fill the editor, the API checks the set on save), verified builds
+  (edited in place, retired and restored; Delete appears only while no session has used one),
   toggles, allowed mods, and game keys (the Game Keys section also shows the game ID to copy into
-  `rca_config.game_id`). `noindex`; it shows the not-found page to anyone the API
-  answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
+  `rca_config.game_id`). Builds and keys are listed in Active and History tabs, built on `ui/Tabs`. `noindex`;
+  it shows the not-found page to anyone the API answers 404 (not the game's developer or an admin). Saving details calls `updateTag` for the
   game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
   change keeps what was typed. The header menu offers it to developers and admins
 - `/admin` — admins only (`requireAdmin`, `noindex`): every game and the new-game form;
   `/admin/games/[slug]` edits a game's admin fields and art, its developers (with an account
-  search), and retires its keys with a reason; `/admin/log` is the admin log. Forms reuse the
+  search), and retires its keys with a reason (Active and History tabs); `/admin/log` is the admin log. Forms reuse the
   portal's `usePanelForm` and `ConfirmButton`; game changes call `updateTag` for the game's tags
 
 `/`, `/privacy`, `/content-policy`, `/games`,

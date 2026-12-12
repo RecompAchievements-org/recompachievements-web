@@ -94,7 +94,7 @@ src/
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
 │   │                         # CategoryCard (forum home and home page news)
-│   ├── moderation/           # ReportButton, ModerationControls (client), ModerationShell, UserSearch
+│   ├── moderation/           # ReportButton, ModerationControls and UnlockReview (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), sampleBadges,
 │   │                         # ProfileSections
@@ -204,8 +204,11 @@ the wall's owner can delete it. Reads and writes are per visitor and never cache
 a Server Action; the API checks it and creates the stored files. `ProfilePhoto` shows them without
 the image optimizer, so a removed photo leaves no copy on the website.
 
-**Moderation:** signed-in players report profiles, photos, and comments with `ReportButton`. Staff
-use `/moderation` for the report queue, report and account reviews, and the audit log, and
+**Moderation:** signed-in players report profiles, photos, comments, and another player's
+achievements in a game (from `/progress/[username]`) with `ReportButton`. Staff use `/moderation`
+for the report queue, report and account reviews, and the audit log;
+`/moderation/users/[username]/games/[slug]` (`UnlockReview`) to remove, downgrade, or restore a
+player's unlocks in one game and block them from it; and
 `/moderation/sets` to review achievement set drafts: each draft achievement is marked new, changed
 (with its live version), or unchanged against the live set, and the reviewer approves it or returns
 it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages

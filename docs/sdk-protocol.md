@@ -273,7 +273,7 @@ integration against the SDK's mock server, or a local platform with a developmen
 
 Problems: `401 invalid_signature` (`gameId` isn't the game of the signing key), `403 cannot_collect`
 (the account has no confirmed email, so the game should ask the player to confirm one on the
-website), `404 unknown_game`, `409 set_not_active` (the game's sets are previews and accept
+website, or a moderator has blocked the player from collecting in this game), `404 unknown_game`, `409 set_not_active` (the game's sets are previews and accept
 no unlocks yet), `426 sdk_outdated` (this SDK version is no longer supported).
 
 ### `PATCH /sessions/{sessionId}`
@@ -447,7 +447,7 @@ The SDK acts on `code` (or on the status when there is no `code`):
 | `401` | `key_revoked` | This build's game key has been replaced | Keep unlocks queued; tell the player to update the game |
 | `401` | `stale_request` | Timestamp too far from the server's, or a repeated nonce | Correct the clock offset from `Date`, re-sign with a new nonce, retry once |
 | `403` | `access_denied` | The player denied the device link | Stop polling |
-| `403` | `cannot_collect` | The account can't collect achievements (no confirmed email) | Keep unlocks queued; tell the player |
+| `403` | `cannot_collect` | The account can't collect achievements in this game (no confirmed email, or a moderator blocked the player from the game) | Keep unlocks queued; tell the player |
 | `404` | `unknown_game` | No game has this `gameId` | Stop; log it (wrong configuration) |
 | `404` | `unknown_session` | No session has this `sessionId` for this token | Start a new session; send queued unlocks with an offline session |
 | `404` | `unknown_achievement` | No achievement has this `apiKeyName` in the session's sets | Drop the unlock; log it |

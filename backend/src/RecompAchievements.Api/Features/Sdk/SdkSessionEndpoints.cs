@@ -4,6 +4,7 @@ using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure;
 
@@ -57,7 +58,7 @@ internal static class SdkSessionEndpoints
         Problem(StatusCodes.Status409Conflict, "session_expired", "The session is too old for late unlocks");
 
     private static ProblemHttpResult CannotCollect() =>
-        Problem(StatusCodes.Status403Forbidden, "cannot_collect", "The account can't collect achievements; confirm an email first");
+        Problem(StatusCodes.Status403Forbidden, "cannot_collect", "The account can't collect achievements in this game");
 
     private static ProblemHttpResult SetNotActive() =>
         Problem(StatusCodes.Status409Conflict, "set_not_active", "The game's sets don't accept unlocks yet");
@@ -94,7 +95,7 @@ internal static class SdkSessionEndpoints
         }
 
         var user = await db.Users.Where(u => u.Id == player.UserId).Select(u => new { u.Username, u.Email, u.EmailConfirmed }).FirstAsync(cancellationToken);
-        if (user.Email is null || !user.EmailConfirmed)
+        if (user.Email is null || !user.EmailConfirmed || await IsBlockedAsync(db, player.UserId, caller.GameId, cancellationToken))
         {
             return CannotCollect();
         }
@@ -269,7 +270,7 @@ internal static class SdkSessionEndpoints
             return Invalid("earnedAt", "The unlock is dated before the session started.");
         }
 
-        if (!await CanCollectAsync(db, session.UserId, cancellationToken))
+        if (!await CanCollectAsync(db, session.UserId, session.GameId, cancellationToken))
         {
             return CannotCollect();
         }
@@ -312,7 +313,7 @@ internal static class SdkSessionEndpoints
             return SetNotActive();
         }
 
-        if (!await CanCollectAsync(db, player.UserId, cancellationToken))
+        if (!await CanCollectAsync(db, player.UserId, caller.GameId, cancellationToken))
         {
             return CannotCollect();
         }
@@ -439,8 +440,13 @@ internal static class SdkSessionEndpoints
     private static IQueryable<Achievement> PublishedAchievements(AppDbContext db, Guid gameId) =>
         db.Achievements.Where(a => db.AchievementSets.Any(s => s.Id == a.SetId && s.GameId == gameId && s.Status == AchievementSetStatus.Published));
 
-    private static Task<bool> CanCollectAsync(AppDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        db.Users.AnyAsync(u => u.Id == userId && u.IsEnabled && u.Email != null && u.EmailConfirmed, cancellationToken);
+    // An enabled account with a confirmed email that staff haven't blocked from this game.
+    private static async Task<bool> CanCollectAsync(AppDbContext db, Guid userId, Guid gameId, CancellationToken cancellationToken) =>
+        await db.Users.AnyAsync(u => u.Id == userId && u.IsEnabled && u.Email != null && u.EmailConfirmed, cancellationToken) &&
+        !await IsBlockedAsync(db, userId, gameId, cancellationToken);
+
+    private static Task<bool> IsBlockedAsync(AppDbContext db, Guid userId, Guid gameId, CancellationToken cancellationToken) =>
+        db.GameBlocks.AnyAsync(b => b.UserId == userId && b.GameId == gameId, cancellationToken);
 
     /** Why a session with this build, toggles, and mods can't be hardcore: a build that isn't one of
      *  the game's verified builds, a toggle that's on and not classified as allowed (an assist, or

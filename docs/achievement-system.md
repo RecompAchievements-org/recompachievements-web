@@ -228,13 +228,17 @@ Beaten becomes Mastered once the remaining unlocks are upgraded.
   forged or triggered by hand, and unlocks earned with a **hidden in-game hack** (an assist the game
   reports already makes the unlock softcore). Recomps run on the player's own machine, so verified
   builds make cheating harder but can't rule it out.
-- **Removal is a moderator's decision.** Once a moderator confirms a case, they remove those
-  achievements in one audited action. That removes the unlocks and their points from the player's
-  totals, and the set's medal is recalculated from the unlocks that remain: it's lowered, or removed
-  if it no longer qualifies. Automation may assist moderators later.
-- **Removed achievements can be earned again** through legitimate play, under the normal rules.
-  For repeat or serious cheating, a moderator **disables the account**, which blocks all further
-  use while keeping its records.
+- **Removal is a moderator's decision.** Once a moderator confirms a case, they act in one audited
+  action on chosen achievements, on every unlock of one session, or on every unlock of the player
+  in one game. They either **remove** the unlocks, which takes them and their points out of the
+  player's totals, or **downgrade** them to softcore, which keeps the unlock but drops its hardcore
+  status. The set's medal is recalculated from what remains: it's lowered, or removed if it no
+  longer qualifies. Each removal is recorded as it was, so a moderator can **restore** it, and the
+  player is emailed the reason. Automation may assist moderators later.
+- **Removed achievements can be earned again** through legitimate play, under the normal rules,
+  unless a moderator also **blocks the player from the game**: until the block is lifted, that
+  account can't start sessions or send unlocks for it. For repeat or serious cheating, a moderator
+  **disables the account**, which blocks all further use while keeping its records.
 - **Set changes don't take a medal away.** A player keeps it if achievements are added later. When achievements are added after a medal was earned, the profile can show that new ones
   are available.
 - **Profile counters** show Platinum, Gold, and Silver for core sets. Each set counts once, at its
@@ -268,10 +272,13 @@ WHERE m.tier < EXCLUDED.tier;
 Counters and featured games are read from this table through an index on
 `(user_id, kind, tier, upgraded_at DESC)`, so there are no separate counter columns to drift.
 
-A **moderator removal** runs in one transaction: it records each removed unlock in
-`unlock_removals`, deletes it from `user_unlocks`, recalculates the set's medal (clearing the dates
-of tiers no longer held, or deleting the row), and adds a `moderation` event. Scores reflect the
-removal right away; shares and Elo bonuses update at the next nightly recalculation.
+A **moderator removal** runs in one transaction: it records each unlock as it was in
+`unlock_removals`, then deletes it from `user_unlocks` (remove) or clears its
+`hardcore_unlocked_at` (downgrade), and writes the `moderation_actions` entry. Once medals exist,
+the same transaction recalculates the set's medal (clearing the dates of tiers no longer held, or
+deleting the row) and adds a `moderation` event; scores reflect the removal right away, and shares
+and Elo bonuses update at the next nightly recalculation. A **restore** puts the recorded unlock
+back, keeping the earliest dates if the player has earned it again since.
 
 ## Progress counters
 
@@ -325,7 +332,7 @@ Profiles show what a player is doing right now, such as "Playing World 3-2, 4 li
 | **Signed requests** | Every SDK request is signed with the game's secret key; unsigned, altered, stale, or repeated requests are rejected |
 | **Integrity checks** | Server-side checks on every unlock that impossible or implausible play is rejected or flagged |
 | **Anomaly flags** | Automatic flags for suspicious activity, reviewed by moderators |
-| **Reports and moderation** | Players can report profiles or unlocks; moderators review flags and reports and can remove achievements not legitimately earned, with their points and medals (audited), remove hardcore status, or disable accounts for repeat or serious cheating |
+| **Reports and moderation** | Players can report profiles, photos, comments, or another player's achievements in a game; moderators review flags and reports and can remove achievements not legitimately earned, with their points and medals, or downgrade them to softcore (audited and restorable), block a player from collecting in one game, or disable accounts for repeat or serious cheating |
 
 ## Data model impact
 
@@ -336,7 +343,7 @@ the rest, and fields marked *later*, arrive with their features.
 |---|---|
 | `users` (*built*) | `username` (unique ignoring case), `email` (unique), `email_confirmed`, `discord_id` and `github_id` (each unique), `password_hash` (null until a password is set), `locale`, `is_enabled`, `created_at`, `edited_at` (null until first edited), `last_activity_at`; only enabled accounts with a confirmed email can collect achievements; `role` (`player`, `moderator`, `admin`), `muted_until`, `avatar_key`, `avatar_terms_accepted_at` |
 | `comments` (*built*) | `wall_user_id` or `game_id` (exactly one), `author_id`, `body` (plain text, up to 1000 characters), `created_at` (comments on profile walls and game pages) |
-| `moderation_reports` (*built*) | `reporter_id`, `reported_user_id`, `target_type` (`profile`, `photo`, `comment`), `target_key`, `reason`, `details`, `snapshot`, `status` (`open`, `resolved`, `dismissed`), `resolved_by_id`, `resolved_at`, `resolution_note`, `created_at`; one open report per reporter and target |
+| `moderation_reports` (*built*) | `reporter_id`, `reported_user_id`, `target_type` (`profile`, `photo`, `comment`, `achievements`), `target_key`, `reason`, `details`, `snapshot`, `status` (`open`, `resolved`, `dismissed`), `resolved_by_id`, `resolved_at`, `resolution_note`, `created_at`; one open report per reporter and target |
 | `forum_categories` (*built*) | `key`, `name` and `description` (localized), `admin_only` (who may start posts), `comments_enabled`, `display_order` |
 | `forum_posts` (*built*) | `category_id`, `slug` (unique per category, fixed once published), `title` and `body` (localized Markdown), `status` (`draft`, `published`), `author_id`, `created_at`, `published_at`, `edited_at`, `pinned_at` (set while pinned) |
 | `set_reviews` (*built*) | `game_id`, `set_id`, `reviewer_id`, `decision` (`approved`, `returned`), `note`, `revision` (the set's revision after the decision), `achievement_count`, `submitted_by_id`, `submitted_at`, `created_at`; append-only log of set review decisions (no foreign keys, so entries outlive what they name) |
@@ -357,7 +364,8 @@ the rest, and fields marked *later*, arrive with their features.
 | `sdk_tokens` (*built*) | `user_id`, `game_id`, `token_hash`, `device_name`, `created_at`, `last_used_at`; one player token per player, game, and device (linking the same game again on that device replaces it), listed in Settings as a connected game; revoking deletes it |
 | `game_sessions` (*built*) | `user_id`, `game_id`, `sdk_token_id`, `game_key_id` (the key that started it, to see how many players still use an old build), `game_version`, `platform`, `arch`, `build_hash`, `toggles` and `mods` (JSON, the latest state the game reported), `offline` (played without a connection and synced later; its unlocks are softcore; its ID is generated by the SDK), `party_id` (groups the sessions of one co-op run), `softcore_reasons` (why it isn't hardcore: `unverified_build`, `assist_on`, `mod_not_allowed`), `downgraded_at` (when it lost hardcore), `presence_key` and `presence_values` (the latest presence), `started_at`, `last_heartbeat_at`, `ended_at` (set when the game ends it, or by the server when heartbeats stop) |
 | `user_unlocks` (*built*) | `user_id`, `achievement_id`, `softcore_unlocked_at` (the first unlock of any kind), `hardcore_unlocked_at` (the first hardcore one), `session_id` and `build_hash` (of the session behind the row's latest change); unique on `(user_id, achievement_id)` |
-| `unlock_removals` | `user_id`, `achievement_id`, `softcore_unlocked_at`, `hardcore_unlocked_at`, `session_id`, `build_hash`, `points_removed`, `moderator_id`, `reason`, `removed_at`; append-only record of each unlock a moderator removed |
+| `unlock_removals` (*built*) | `user_id`, `achievement_id`, `game_id`, `kind` (`remove`, `downgrade`), `softcore_unlocked_at`, `hardcore_unlocked_at`, `session_id`, `build_hash` (the unlock as it was), `moderator_id`, `reason`, `removed_at`, `restored_by_id`, `restored_at`; one row per unlock a moderator removed or downgraded, kept after a restore |
+| `game_blocks` (*built*) | `user_id` + `game_id` (primary key), `moderator_id`, `reason`, `created_at`; a player who can't collect achievements in one game until a moderator lifts it (lifting deletes the row; the audit log keeps the history) |
 | `sdk_request_nonces` (*built*) | `game_key_id` + `nonce` (primary key), `received_at`; nonces of signed requests already accepted, recorded before the request runs so none can be replayed; old rows are cleaned up |
 | `achievement_stats` | `achievement_id`, `hardcore_unlockers`, `share`, `elo_bonus`, `calculated_at` (nightly) |
 | `user_set_medals` | `user_id` + `set_id` (primary key), `kind` (`core` / `subset`), `tier` (core: 1 Silver, 2 Gold, 3 Platinum; subset: 1 Beaten, 2 Mastered; enforced by a check), `tier_1_at`, `tier_2_at`, `tier_3_at` (when each tier was reached; a skipped tier stays empty), `upgraded_at`, `earned_set_revision`, `featured_position` (core sets only; 1–3 for Platinum, 1 for Gold and Silver; unique per user and tier, null when not chosen) |

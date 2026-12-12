@@ -3,6 +3,7 @@
 import { useActionState, useId, useRef, useState } from "react";
 import { FormMessage, inputClasses, SubmitButton } from "@/components/auth/FormParts";
 import { cx } from "@/lib/cx";
+import { reportReasons, type ReportReason } from "@/lib/moderationVocabulary";
 import { submitReport, type ReportState } from "./actions";
 
 export interface ReportLabels {
@@ -10,9 +11,9 @@ export interface ReportLabels {
   title: string;
   intro: string;
   what: string;
-  targets: { profile: string; photo: string; comment: string };
+  targets: { profile: string; photo: string; comment: string; achievements: string };
   reason: string;
-  reasons: Record<"sexual" | "violence" | "hate" | "harassment" | "copyright" | "personal_info" | "spam" | "other", string>;
+  reasons: Record<ReportReason, string>;
   details: string;
   send: string;
   sending: string;
@@ -23,11 +24,16 @@ export interface ReportLabels {
 
 type Target = keyof ReportLabels["targets"];
 
-// Reports a profile, photo, or comment through a dialog that works with touch and keyboard.
+// Achievements are reported for cheating; everything else for the other reasons.
+const reasonsFor = (target: Target): ReportReason[] =>
+  reportReasons.filter((reason) => (target === "achievements" ? reason === "cheating" || reason === "other" : reason !== "cheating"));
+
+// Reports a profile, photo, comment, or a player's achievements in a game through a dialog that works with touch and keyboard.
 export function ReportButton({
   username,
   targets,
   commentId,
+  gameSlug,
   labels,
   errors,
   accessibleLabel,
@@ -36,6 +42,7 @@ export function ReportButton({
   username: string;
   targets: Target[];
   commentId?: string;
+  gameSlug?: string;
   labels: ReportLabels;
   errors: Record<string, string>;
   accessibleLabel?: string;
@@ -77,6 +84,7 @@ export function ReportButton({
           target={target}
           onTarget={setTarget}
           commentId={commentId}
+          gameSlug={gameSlug}
           labels={labels}
           errors={errors}
           onClose={() => dialogRef.current?.close()}
@@ -93,6 +101,7 @@ function ReportForm({
   target,
   onTarget,
   commentId,
+  gameSlug,
   labels,
   errors,
   onClose,
@@ -103,6 +112,7 @@ function ReportForm({
   target: Target;
   onTarget: (target: Target) => void;
   commentId?: string;
+  gameSlug?: string;
   labels: ReportLabels;
   errors: Record<string, string>;
   onClose: () => void;
@@ -126,6 +136,7 @@ function ReportForm({
       <input type="hidden" name="targetUsername" value={username} />
       <input type="hidden" name="targetType" value={target} />
       {commentId && <input type="hidden" name="commentId" value={commentId} />}
+      {gameSlug && <input type="hidden" name="gameSlug" value={gameSlug} />}
       {targets.length > 1 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-semibold">{labels.what}</legend>
@@ -143,9 +154,9 @@ function ReportForm({
         </label>
         <select id={`${baseId}-reason`} name="reason" required defaultValue="" className={inputClasses}>
           <option value="" disabled />
-          {Object.entries(labels.reasons).map(([value, label]) => (
+          {reasonsFor(target).map((value) => (
             <option key={value} value={value}>
-              {label}
+              {labels.reasons[value]}
             </option>
           ))}
         </select>

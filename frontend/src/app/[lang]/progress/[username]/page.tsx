@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { ReportButton } from "@/components/moderation/ReportButton";
 import { ProgressRow } from "@/components/progress/ProgressRow";
 import { ProfilePhoto } from "@/components/profile/ProfilePhoto";
 import { Card } from "@/components/ui/Card";
@@ -11,6 +12,7 @@ import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getPublicPlayer, type PlayerAvatar } from "@/lib/api/accounts";
 import { completionPercent, getPlayerProgress, type PlayerProgress } from "@/lib/api/progress";
+import { getCurrentAccount } from "@/lib/auth/session";
 import { getClientIp } from "@/lib/clientIp";
 
 type Props = PageProps<"/[lang]/progress/[username]">;
@@ -60,6 +62,11 @@ async function ProgressPanel({ params }: Pick<Props, "params">) {
   }
 
   const rows = progress.games;
+  // Signed-in players can report someone else's achievements in a game.
+  const viewer = await getCurrentAccount();
+  const canReport = viewer !== null && viewer.username !== player;
+  const { moderation, auth } = messages;
+  const reportLabels = { ...moderation.report, reasons: moderation.reasons };
   const average = rows.length ? Math.floor(rows.reduce((sum, row) => sum + completionPercent(row), 0) / rows.length) : 0;
 
   return (
@@ -86,7 +93,25 @@ async function ProgressPanel({ params }: Pick<Props, "params">) {
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((row) => (
-              <ProgressRow key={row.game.slug} row={row} locale={locale} messages={messages} />
+              <ProgressRow
+                key={row.game.slug}
+                row={row}
+                locale={locale}
+                messages={messages}
+                action={
+                  canReport && (
+                    <ReportButton
+                      username={player}
+                      targets={["achievements"]}
+                      gameSlug={row.game.slug}
+                      labels={reportLabels}
+                      errors={auth.errors}
+                      accessibleLabel={interpolate(moderation.report.gameButton, { game: row.game.title })}
+                      className="text-sm font-semibold text-danger hover:underline"
+                    />
+                  )
+                }
+              />
             ))}
           </ul>
         )}

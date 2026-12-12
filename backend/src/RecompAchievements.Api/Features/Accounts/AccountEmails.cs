@@ -18,12 +18,18 @@ internal enum AccountEmailKind
     ReportDismissed,
     SetApproved,
     SetReturned,
+    AchievementsRemoved,
+    AchievementsDowngraded,
+    AchievementsRestored,
+    GameBlocked,
+    GameUnblocked,
 }
 
 // The localized account emails (English, Spanish, Brazilian Portuguese).
 internal static class AccountEmails
 {
-    private sealed record Copy(string Subject, string Body, string? Action = null, string? Footer = null);
+    // NoteLine follows the body only when a note is given (an optional reviewer's note).
+    private sealed record Copy(string Subject, string Body, string? Action = null, string? Footer = null, string? NoteLine = null);
 
     private sealed record Common(string Greeting, string Signature);
 
@@ -172,15 +178,18 @@ internal static class AccountEmails
         [(AccountEmailKind.SetApproved, "en")] = new(
             "The achievement set for {1} is live",
             "A moderator approved the achievement set draft for {1}. It’s now the live set on RecompAchievements.",
-            "Open the Developer Portal"),
+            "Open the Developer Portal",
+            NoteLine: "Their note: {3}"),
         [(AccountEmailKind.SetApproved, "es")] = new(
             "El conjunto de logros de {1} ya está publicado",
             "Un moderador aprobó el borrador del conjunto de logros de {1}. Ya es el conjunto publicado en RecompAchievements.",
-            "Abrir el portal de desarrolladores"),
+            "Abrir el portal de desarrolladores",
+            NoteLine: "Su nota: {3}"),
         [(AccountEmailKind.SetApproved, "pt")] = new(
             "O conjunto de conquistas de {1} foi publicado",
             "A moderação aprovou o rascunho do conjunto de conquistas de {1}. Agora ele é o conjunto publicado no RecompAchievements.",
-            "Abrir o portal de desenvolvedores"),
+            "Abrir o portal de desenvolvedores",
+            NoteLine: "Nota: {3}"),
 
         [(AccountEmailKind.SetReturned, "en")] = new(
             "The achievement set for {1} needs changes",
@@ -197,6 +206,65 @@ internal static class AccountEmails
             "A moderação devolveu o rascunho do conjunto de conquistas de {1}. Nota: {3}",
             "Abrir o portal de desenvolvedores",
             "Edite o rascunho e envie-o para revisão novamente quando estiver pronto. O conjunto publicado não mudou."),
+
+        [(AccountEmailKind.AchievementsRemoved, "en")] = new(
+            "Achievements were removed from your RecompAchievements account",
+            "A moderator removed some of your achievements in {1} because they weren’t earned fairly. Reason: {3}",
+            Footer: "You can earn them again by playing fairly. If you think this was a mistake, write to contact@recompachievements.org to appeal."),
+        [(AccountEmailKind.AchievementsRemoved, "es")] = new(
+            "Se retiraron logros de tu cuenta de RecompAchievements",
+            "Un moderador retiró algunos de tus logros de {1} porque no se consiguieron de forma legítima. Motivo: {3}",
+            Footer: "Puedes volver a conseguirlos jugando limpio. Si crees que es un error, escribe a contact@recompachievements.org para apelar."),
+        [(AccountEmailKind.AchievementsRemoved, "pt")] = new(
+            "Conquistas foram removidas da sua conta do RecompAchievements",
+            "A moderação removeu algumas das suas conquistas de {1} porque não foram obtidas de forma legítima. Motivo: {3}",
+            Footer: "Você pode obtê-las de novo jogando limpo. Se você acha que foi um engano, escreva para contact@recompachievements.org para recorrer."),
+
+        [(AccountEmailKind.AchievementsDowngraded, "en")] = new(
+            "Some of your RecompAchievements unlocks are now softcore",
+            "A moderator changed some of your hardcore achievements in {1} to softcore because they didn’t meet the hardcore rules. Reason: {3}",
+            Footer: "You keep them as softcore achievements. If you think this was a mistake, write to contact@recompachievements.org to appeal."),
+        [(AccountEmailKind.AchievementsDowngraded, "es")] = new(
+            "Algunos de tus logros de RecompAchievements ahora son softcore",
+            "Un moderador cambió a softcore algunos de tus logros hardcore de {1} porque no cumplían las reglas del hardcore. Motivo: {3}",
+            Footer: "Los conservas como logros softcore. Si crees que es un error, escribe a contact@recompachievements.org para apelar."),
+        [(AccountEmailKind.AchievementsDowngraded, "pt")] = new(
+            "Algumas das suas conquistas no RecompAchievements agora são softcore",
+            "A moderação mudou para softcore algumas das suas conquistas hardcore de {1} porque não cumpriam as regras do hardcore. Motivo: {3}",
+            Footer: "Você continua com elas como conquistas softcore. Se você acha que foi um engano, escreva para contact@recompachievements.org para recorrer."),
+
+        [(AccountEmailKind.AchievementsRestored, "en")] = new(
+            "An achievement was restored to your RecompAchievements account",
+            "A moderator restored one of your achievements in {1} that had been removed or changed to softcore. Note: {3}"),
+        [(AccountEmailKind.AchievementsRestored, "es")] = new(
+            "Se restauró un logro en tu cuenta de RecompAchievements",
+            "Un moderador restauró uno de tus logros de {1} que se había retirado o cambiado a softcore. Nota: {3}"),
+        [(AccountEmailKind.AchievementsRestored, "pt")] = new(
+            "Uma conquista foi restaurada na sua conta do RecompAchievements",
+            "A moderação restaurou uma das suas conquistas de {1} que tinha sido removida ou mudada para softcore. Nota: {3}"),
+
+        [(AccountEmailKind.GameBlocked, "en")] = new(
+            "You can’t collect achievements in {1} for now",
+            "A moderator blocked your account from collecting achievements in {1}. You can still play the game, but it won’t record achievements until the block is lifted. Reason: {3}",
+            Footer: "If you think this was a mistake, write to contact@recompachievements.org to appeal."),
+        [(AccountEmailKind.GameBlocked, "es")] = new(
+            "Por ahora no puedes conseguir logros en {1}",
+            "Un moderador bloqueó tu cuenta para conseguir logros en {1}. Puedes seguir jugando, pero no se registrarán logros hasta que se levante el bloqueo. Motivo: {3}",
+            Footer: "Si crees que es un error, escribe a contact@recompachievements.org para apelar."),
+        [(AccountEmailKind.GameBlocked, "pt")] = new(
+            "Por enquanto você não pode obter conquistas em {1}",
+            "A moderação bloqueou sua conta de obter conquistas em {1}. Você ainda pode jogar, mas nenhuma conquista será registrada até o bloqueio ser retirado. Motivo: {3}",
+            Footer: "Se você acha que foi um engano, escreva para contact@recompachievements.org para recorrer."),
+
+        [(AccountEmailKind.GameUnblocked, "en")] = new(
+            "You can collect achievements in {1} again",
+            "A moderator lifted the block on your account in {1}, so the game records achievements again. Note: {3}"),
+        [(AccountEmailKind.GameUnblocked, "es")] = new(
+            "Ya puedes volver a conseguir logros en {1}",
+            "Un moderador levantó el bloqueo de tu cuenta en {1}, así que el juego vuelve a registrar logros. Nota: {3}"),
+        [(AccountEmailKind.GameUnblocked, "pt")] = new(
+            "Você pode obter conquistas em {1} de novo",
+            "A moderação retirou o bloqueio da sua conta em {1}, então o jogo volta a registrar conquistas. Nota: {3}"),
     };
 
     /** Builds one email. Link is the full action URL (for kinds with a button); Detail fills "{1}"
@@ -221,7 +289,7 @@ internal static class AccountEmails
 
         var greeting = Fill(common.Greeting);
         var subject = Fill(copy.Subject);
-        var body = Fill(copy.Body);
+        var body = copy.NoteLine is not null && !string.IsNullOrWhiteSpace(note) ? $"{Fill(copy.Body)} {Fill(copy.NoteLine)}" : Fill(copy.Body);
         var url = link?.ToString();
 
         var text = string.Join("\n\n", new[]

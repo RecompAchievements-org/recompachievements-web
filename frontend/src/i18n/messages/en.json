@@ -201,7 +201,7 @@
       },
       {
         "title": "Profile Photos and Moderation",
-        "body": "If you upload a profile photo, it’s public. We store only a resized copy without its metadata, such as location, and we record when you confirmed you may use it. Your photo is deleted when you remove or replace it, when moderators remove it, or when your account is disabled. If you report content, we keep your report and share it only with moderators. We also keep a record of moderation decisions; text kept as evidence is erased after 90 days, except where the law requires us to keep it, such as serious illegal content."
+        "body": "If you upload a profile photo, it’s public. We store only a resized copy without its metadata, such as location, and we record when you confirmed you may use it. Your photo is deleted when you remove or replace it, when moderators remove it, or when your account is disabled. If you report content, we keep your report and share it only with moderators. We also keep a record of moderation decisions, including any achievements removed from your account, so they can be restored; text kept as evidence is erased after 90 days, except where the law requires us to keep it, such as serious illegal content."
       },
       {
         "title": "Linked Games",
@@ -323,7 +323,11 @@
       "photo_rights_required": "Confirm that you may use this image.",
       "photos_unavailable": "Photo uploads aren’t available right now.",
       "cannot_report_self": "You can’t report your own content.",
-      "moderation_forbidden": "You can’t take this action on this account."
+      "moderation_forbidden": "You can’t take this action on this account.",
+      "nothing_to_remove": "None of the chosen achievements can be changed this way.",
+      "already_restored": "This achievement was already restored.",
+      "already_blocked": "This player is already blocked from this game.",
+      "not_blocked": "This player isn’t blocked from this game."
     },
     "signIn": {
       "metaTitle": "Sign In",
@@ -675,6 +679,8 @@
     "reporterDetails": "Reporter’s Details",
     "reportedText": "Reported Text",
     "reportedPhoto": "Reported Photo",
+    "reportedCounts": "At Report Time",
+    "reviewAchievements": "Review Achievements",
     "targetGone": "The reported content no longer exists.",
     "resolution": "Resolution",
     "statuses": {
@@ -685,7 +691,8 @@
     "targets": {
       "profile": "Profile",
       "photo": "Photo",
-      "comment": "Comment"
+      "comment": "Comment",
+      "achievements": "Achievements"
     },
     "reasons": {
       "sexual": "Sexual content or nudity",
@@ -695,6 +702,7 @@
       "copyright": "Copyright",
       "personal_info": "Personal information",
       "spam": "Spam",
+      "cheating": "Cheating or unfair play",
       "other": "Something else"
     },
     "logActions": {
@@ -707,7 +715,12 @@
       "change_role": "Role changed",
       "resolve_report": "Report resolved",
       "dismiss_report": "Report dismissed",
-      "legal_hold": "Legal hold"
+      "legal_hold": "Legal hold",
+      "remove_unlocks": "Achievements removed",
+      "downgrade_unlocks": "Made softcore",
+      "restore_unlocks": "Achievement restored",
+      "block_game": "Blocked from a game",
+      "unblock_game": "Game block lifted"
     },
     "report": {
       "button": "Report",
@@ -717,7 +730,8 @@
       "targets": {
         "profile": "This profile",
         "photo": "This profile photo",
-        "comment": "This comment"
+        "comment": "This comment",
+        "achievements": "This player’s achievements in this game"
       },
       "reason": "Reason",
       "details": "Details (optional)",
@@ -725,7 +739,8 @@
       "sending": "Sending…",
       "cancel": "Cancel",
       "close": "Close",
-      "sent": "Thanks. Your report was sent to the moderators."
+      "sent": "Thanks. Your report was sent to the moderators.",
+      "gameButton": "Report achievements in {game}"
     },
     "actions": {
       "notAllowed": "You can’t take actions on this account.",
@@ -838,7 +853,7 @@
       "approve": "Approve",
       "approveTitle": "Approve this draft?",
       "approveBody": "The draft becomes the live set, the set is published, and its developers are emailed.",
-      "approveNote": "Note (optional, kept in the record)",
+      "approveNote": "Note (optional, kept in the record and emailed to the developers)",
       "return": "Return",
       "returnTitle": "Return this draft?",
       "returnBody": "The developers are emailed your note and can change the draft and send it again. The live set doesn’t change.",
@@ -856,6 +871,85 @@
         "rateLimited": "Too many changes in a short time. Please wait a moment.",
         "unavailable": "Something went wrong. Please try again in a few minutes."
       }
+    },
+    "unlocks": {
+      "heading": "Achievements",
+      "none": "No achievements recorded in any game.",
+      "gameLine": "{unlocks} unlocked · {hardcore} hardcore · {removals} removed",
+      "blocked": "Blocked",
+      "review": "Review",
+      "title": "Achievement Review",
+      "back": "Back to Account",
+      "blockedSince": "Blocked from collecting in this game since {date} by {moderator}. Reason: {reason}",
+      "unlocksTab": "Unlocks",
+      "historyTab": "History",
+      "noUnlocks": "No achievements in this game.",
+      "noRemovals": "Nothing removed yet.",
+      "hardcore": "Hardcore",
+      "softcore": "Softcore",
+      "earned": "Earned {date}",
+      "hardcoreAt": "Hardcore since {date}",
+      "select": "Select {title}",
+      "sessionsHeading": "Sessions",
+      "sessionLabel": "Session {number}",
+      "noSession": "No session recorded",
+      "verified": "Verified build {label}",
+      "verifiedRetired": "Verified build {label} (retired)",
+      "unverified": "Unverified build",
+      "platform": "Platform",
+      "version": "Game version",
+      "build": "Build hash",
+      "toggles": "Toggles on",
+      "mods": "Mods",
+      "nothingListed": "None",
+      "offline": "Offline session",
+      "online": "Online session",
+      "party": "Co-op party",
+      "partyWith": "With {players}",
+      "partyAlone": "No other players recorded",
+      "softcoreReasons": "Why softcore",
+      "reasons": {
+        "unverified_build": "Unverified build",
+        "assist_on": "Assist on",
+        "mod_not_allowed": "Mod not allowed"
+      },
+      "downgradedAt": "Lost hardcore {date}",
+      "started": "Started",
+      "ended": "Ended",
+      "stillOpen": "Still open",
+      "actionHeading": "Remove or Make Softcore",
+      "mode": "Action",
+      "modes": {
+        "remove": "Remove",
+        "downgrade": "Make softcore"
+      },
+      "modeHelp": {
+        "remove": "Deletes the unlock. The player can earn it again unless blocked.",
+        "downgrade": "Keeps the unlock as softcore; only unlocks with hardcore change."
+      },
+      "scope": "Which unlocks",
+      "scopes": {
+        "selected": "The achievements checked above",
+        "session": "Every unlock of one session",
+        "all": "Every unlock in this game"
+      },
+      "sessionPick": "Session",
+      "blockGame": "Also block this player from collecting in this game",
+      "submit": "Apply",
+      "restore": "Restore",
+      "restoreTitle": "Restore this unlock?",
+      "restoreBody": "Puts the unlock back as it was before this action. If the player earned it again since, the earliest dates are kept. The player is emailed.",
+      "block": "Block Game",
+      "blockTitle": "Block this player from this game?",
+      "blockBody": "The game stops recording achievements for this player until the block is lifted. The player is emailed the reason.",
+      "unblock": "Lift Block",
+      "unblockTitle": "Lift the block?",
+      "unblockBody": "The game records this player’s achievements again. The player is emailed.",
+      "removed": "Removed",
+      "downgraded": "Made softcore",
+      "restored": "Restored by {moderator} · {date}",
+      "by": "{moderator} · {date}",
+      "original": "Was earned {date}"
     }
   },
   "rules": {
@@ -878,11 +972,15 @@
       },
       {
         "title": "Reporting",
-        "body": "If you’re signed in, use the Report button on a profile, photo, or comment. You can also write to {email}. Moderators review reports, and we don’t tell the reported player who sent them."
+        "body": "If you’re signed in, use the Report button on a profile, photo, comment, or a player’s achievements in a game. You can also write to {email}. Moderators review reports, and we don’t tell the reported player who sent them."
       },
       {
         "title": "What Moderators Can Do",
         "body": "Moderators can remove content, mute an account (it can’t post or change its photo, but it can still earn achievements), or disable it. We tell you the reason by email, unless the law or the safety of others prevents it."
+      },
+      {
+        "title": "Fair Play",
+        "body": "Achievements must be earned by playing. Unlocks earned with cheats, save or memory editors, or other unfair means can be removed or changed to softcore, and a player can be blocked from collecting achievements in a game. If an achievement was removed by mistake, it can be restored."
       },
       {
         "title": "Appeals",

@@ -141,11 +141,12 @@ internal static partial class ModerationEndpoints
         set.Revision++;
         game.UpdatedAt = now;
         db.AchievementSetDrafts.Remove(draft);
-        db.SetReviews.Add(NewReview(game.Id, set.Id, set.Revision, draft, staffId, SetReviewDecisions.Approved, ModerationText.Clean(request.Note), inputs.Length, now));
+        var note = ModerationText.Clean(request.Note);
+        db.SetReviews.Add(NewReview(game.Id, set.Id, set.Revision, draft, staffId, SetReviewDecisions.Approved, note, inputs.Length, now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetApproved, null, cancellationToken);
+        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetApproved, note, cancellationToken);
         return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
     }
 

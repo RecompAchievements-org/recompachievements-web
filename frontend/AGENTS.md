@@ -90,7 +90,8 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
 - Profile photos render through `ProfilePhoto` with `unoptimized`, so removed images keep no copy in
   the image cache. Uploads go through the Settings Server Action; the API is what validates them.
 - `/moderation` pages call `requireStaff()` inside `<Suspense>` and are `noindex`. That guard only
-  hides the page; every permission is enforced by the API. New comment sections offer `ReportButton`
+  hides the page; every permission is enforced by the API. Report reasons live in
+  `lib/moderationVocabulary.ts` so client components can use them (`lib/api/` is server-only). New comment sections offer `ReportButton`
   once their comments are saved.
 - Forum posts render only through `components/forum/Markdown.tsx` (headings, paragraphs, lists,
   bold, italic, code, and links to `https://` or site paths). Never render post text as HTML or
@@ -190,13 +191,16 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   `noindex`). Published reads are cached with the `forum` tag; editor actions call `updateTag`
   (`CategoryCard` is shared with the home page's Latest News)
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
-  `/moderation/log` review a report, an account, and the audit log; `/moderation/sets` lists set
+  `/moderation/log` review a report, an account, and the audit log;
+  `/moderation/users/[username]/games/[slug]` lists a player's unlocks in one game with their
+  sessions, to remove, downgrade, restore, or block (`?report=` links the action to a report); `/moderation/sets` lists set
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
   it or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
 - `/progress/[username]` — public completion progress from the player's unlocks (every game
   played, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
-  the profile
+  the profile. Signed-in visitors get a Report button per game on someone else's progress
+  (`achievements` target)
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);

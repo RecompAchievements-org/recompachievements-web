@@ -1,10 +1,9 @@
 import "server-only";
 import { apiSend, type VisitorContext } from "./client";
+import type { ReportReason } from "@/lib/moderationVocabulary";
 import type { PlayerAvatar } from "./accounts";
 
-export const reportReasons = ["sexual", "violence", "hate", "harassment", "copyright", "personal_info", "spam", "other"] as const;
-export type ReportReason = (typeof reportReasons)[number];
-export type ReportTarget = "profile" | "photo" | "comment";
+export type ReportTarget = "profile" | "photo" | "comment" | "achievements";
 export type ReportStatus = "open" | "resolved" | "dismissed";
 export type UserRole = "player" | "moderator" | "admin";
 
@@ -54,6 +53,72 @@ export interface ReportDetail {
   // Where a reported comment is shown, while it still exists.
   commentLocation: { kind: "wall" | "game"; key: string; page: number } | null;
   reportedUser: ModerationUser | null;
+  // The game of an achievements report, while it still exists.
+  gameSlug: string | null;
+}
+
+// A game where the player has unlocks, removed unlocks, or a block.
+export interface ModerationGame {
+  slug: string;
+  title: string;
+  unlocks: number;
+  hardcoreUnlocks: number;
+  removals: number;
+  blocked: boolean;
+}
+
+export interface ModerationUnlock {
+  apiKeyName: string;
+  title: string;
+  points: number;
+  softcoreUnlockedAt: string;
+  hardcoreUnlockedAt: string | null;
+  sessionId: string | null;
+}
+
+export interface ModerationSession {
+  id: string;
+  gameVersion: string;
+  platform: string;
+  arch: string;
+  buildHash: string;
+  // The verified build's label, or null when the hash isn't a registered build.
+  verifiedBuild: string | null;
+  verifiedBuildRetired: boolean;
+  toggles: { key: string; enabled: boolean }[];
+  mods: { id: string; version: string }[];
+  offline: boolean;
+  partyId: string | null;
+  partyMembers: string[];
+  softcoreReasons: string[];
+  downgradedAt: string | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export interface UnlockRemoval {
+  id: string;
+  apiKeyName: string;
+  title: string;
+  kind: "remove" | "downgrade";
+  softcoreUnlockedAt: string;
+  hardcoreUnlockedAt: string | null;
+  moderatorUsername: string | null;
+  reason: string;
+  removedAt: string;
+  restoredByUsername: string | null;
+  restoredAt: string | null;
+}
+
+export interface ModerationGameDetail {
+  username: string;
+  role: UserRole;
+  slug: string;
+  title: string;
+  block: { moderatorUsername: string | null; reason: string; createdAt: string } | null;
+  unlocks: ModerationUnlock[];
+  sessions: ModerationSession[];
+  removals: UnlockRemoval[];
 }
 
 export interface ModerationResult {
@@ -65,7 +130,7 @@ const base = "/api/v1/moderation";
 const name = encodeURIComponent;
 
 export const createReport = (
-  input: { targetType: ReportTarget; targetUsername: string; commentId: string | null; reason: ReportReason; details: string | null },
+  input: { targetType: ReportTarget; targetUsername: string; commentId: string | null; gameSlug: string | null; reason: ReportReason; details: string | null },
   visitor: VisitorContext,
 ) => apiSend<{ status: string }>("POST", "/api/v1/reports", input, visitor);
 
@@ -79,6 +144,12 @@ export const getReport = (id: string, visitor: VisitorContext) => apiSend<Report
 export const getModerationUser = (username: string, visitor: VisitorContext) =>
   apiSend<ModerationUser>("GET", `${base}/users/${name(username)}`, undefined, visitor);
 
+export const getModerationGames = (username: string, visitor: VisitorContext) =>
+  apiSend<ModerationGame[]>("GET", `${base}/users/${name(username)}/games`, undefined, visitor);
+
+export const getModerationGame = (username: string, slug: string, locale: string, visitor: VisitorContext) =>
+  apiSend<ModerationGameDetail>("GET", `${base}/users/${name(username)}/games/${name(slug)}?lang=${locale}`, undefined, visitor);
+
 export const getModerationLog = (before: string | null, visitor: VisitorContext) =>
   apiSend<{ actions: ModerationLogEntry[]; nextCursor: string | null }>("GET", `${base}/log${before ? `?before=${name(before)}` : ""}`, undefined, visitor);
 
@@ -88,7 +159,19 @@ export type ModerationOperation =
   | { op: "remove_photo" | "legal_hold" | "disable"; username: string; reason: string; reportId: string | null }
   | { op: "mute"; username: string; reason: string; days: number; reportId: string | null }
   | { op: "unmute" | "enable"; username: string; reason: string }
-  | { op: "role"; username: string; reason: string; role: UserRole };
+  | { op: "role"; username: string; reason: string; role: UserRole }
+  | {
+      op: "remove_unlocks";
+      username: string;
+      slug: string;
+      mode: "remove" | "downgrade";
+      scope: { apiKeyNames: string[] } | { sessionId: string } | { all: true };
+      blockGame: boolean;
+      reason: string;
+      reportId: string | null;
+    }
+  | { op: "restore_unlock"; username: string; slug: string; removalId: string; reason: string; reportId: string | null }
+  | { op: "block_game" | "unblock_game"; username: string; slug: string; reason: string; reportId: string | null };
 
 export function runModeration(operation: ModerationOperation, visitor: VisitorContext) {
   const send = (method: "POST" | "PUT", path: string, body: unknown) => apiSend<ModerationResult>(method, `${base}${path}`, body, visitor);
@@ -111,5 +194,20 @@ export function runModeration(operation: ModerationOperation, visitor: VisitorCo
       return send("POST", `/users/${name(operation.username)}/${operation.op}`, { reason: operation.reason });
     case "role":
       return send("PUT", `/users/${name(operation.username)}/role`, { role: operation.role, reason: operation.reason });
+    case "remove_unlocks": {
+      const { mode, scope, blockGame, reason, reportId } = operation;
+      return send("POST", `/users/${name(operation.username)}/games/${name(operation.slug)}/unlocks/remove`, { mode, ...scope, blockGame, reason, reportId });
+    }
+    case "restore_unlock":
+      return send("POST", `/users/${name(operation.username)}/games/${name(operation.slug)}/removals/${name(operation.removalId)}/restore`, {
+        reason: operation.reason,
+        reportId: operation.reportId,
+      });
+    case "block_game":
+    case "unblock_game":
+      return send("POST", `/users/${name(operation.username)}/games/${name(operation.slug)}/${operation.op === "block_game" ? "block" : "unblock"}`, {
+        reason: operation.reason,
+        reportId: operation.reportId,
+      });
   }
 }

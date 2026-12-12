@@ -201,7 +201,7 @@
       },
       {
         "title": "Fotos de perfil y moderación",
-        "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
+        "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación, incluidos los logros retirados de tu cuenta, para poder restaurarlos; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
       },
       {
         "title": "Juegos vinculados",
@@ -323,7 +323,11 @@
       "photo_rights_required": "Confirma que puedes usar esta imagen.",
       "photos_unavailable": "Ahora mismo no se pueden subir fotos.",
       "cannot_report_self": "No puedes reportar tu propio contenido.",
-      "moderation_forbidden": "No puedes realizar esta acción en esta cuenta."
+      "moderation_forbidden": "No puedes realizar esta acción en esta cuenta.",
+      "nothing_to_remove": "Ninguno de los logros elegidos se puede cambiar así.",
+      "already_restored": "Este logro ya se restauró.",
+      "already_blocked": "Este jugador ya está bloqueado en este juego.",
+      "not_blocked": "Este jugador no está bloqueado en este juego."
     },
     "signIn": {
       "metaTitle": "Iniciar sesión",
@@ -675,6 +679,8 @@
     "reporterDetails": "Detalles del reporte",
     "reportedText": "Texto reportado",
     "reportedPhoto": "Foto reportada",
+    "reportedCounts": "Al reportarse",
+    "reviewAchievements": "Revisar logros",
     "targetGone": "El contenido reportado ya no existe.",
     "resolution": "Resolución",
     "statuses": {
@@ -685,7 +691,8 @@
     "targets": {
       "profile": "Perfil",
       "photo": "Foto",
-      "comment": "Comentario"
+      "comment": "Comentario",
+      "achievements": "Logros"
     },
     "reasons": {
       "sexual": "Contenido sexual o desnudos",
@@ -695,6 +702,7 @@
       "copyright": "Derechos de autor",
       "personal_info": "Información personal",
       "spam": "Spam",
+      "cheating": "Trampas o juego injusto",
       "other": "Otro motivo"
     },
     "logActions": {
@@ -707,7 +715,12 @@
       "change_role": "Rol cambiado",
       "resolve_report": "Reporte resuelto",
       "dismiss_report": "Reporte descartado",
-      "legal_hold": "Retención legal"
+      "legal_hold": "Retención legal",
+      "remove_unlocks": "Logros retirados",
+      "downgrade_unlocks": "Pasados a softcore",
+      "restore_unlocks": "Logro restaurado",
+      "block_game": "Bloqueado en un juego",
+      "unblock_game": "Bloqueo de juego levantado"
     },
     "report": {
       "button": "Reportar",
@@ -717,7 +730,8 @@
       "targets": {
         "profile": "Este perfil",
         "photo": "Esta foto de perfil",
-        "comment": "Este comentario"
+        "comment": "Este comentario",
+        "achievements": "Los logros de este jugador en este juego"
       },
       "reason": "Motivo",
       "details": "Detalles (opcional)",
@@ -725,7 +739,8 @@
       "sending": "Enviando…",
       "cancel": "Cancelar",
       "close": "Cerrar",
-      "sent": "Gracias. Tu reporte se envió al equipo de moderación."
+      "sent": "Gracias. Tu reporte se envió al equipo de moderación.",
+      "gameButton": "Reportar logros en {game}"
     },
     "actions": {
       "notAllowed": "No puedes realizar acciones en esta cuenta.",
@@ -838,7 +853,7 @@
       "approve": "Aprobar",
       "approveTitle": "¿Aprobar este borrador?",
       "approveBody": "El borrador pasa a ser el conjunto publicado y se envía un correo a sus desarrolladores.",
-      "approveNote": "Nota (opcional, queda en el registro)",
+      "approveNote": "Nota (opcional, queda en el registro y se envía por correo a los desarrolladores)",
       "return": "Devolver",
       "returnTitle": "¿Devolver este borrador?",
       "returnBody": "Los desarrolladores reciben tu nota por correo y pueden cambiar el borrador y volver a enviarlo. El conjunto publicado no cambia.",
@@ -856,6 +871,85 @@
         "rateLimited": "Demasiados cambios en poco tiempo. Espera un momento.",
         "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos."
       }
+    },
+    "unlocks": {
+      "heading": "Logros",
+      "none": "No hay logros registrados en ningún juego.",
+      "gameLine": "{unlocks} conseguidos · {hardcore} hardcore · {removals} retirados",
+      "blocked": "Bloqueado",
+      "review": "Revisar",
+      "title": "Revisión de logros",
+      "back": "Volver a la cuenta",
+      "blockedSince": "Bloqueado para conseguir logros en este juego desde el {date} por {moderator}. Motivo: {reason}",
+      "unlocksTab": "Logros",
+      "historyTab": "Historial",
+      "noUnlocks": "No hay logros en este juego.",
+      "noRemovals": "Aún no se ha retirado nada.",
+      "hardcore": "Hardcore",
+      "softcore": "Softcore",
+      "earned": "Conseguido el {date}",
+      "hardcoreAt": "Hardcore desde el {date}",
+      "select": "Seleccionar {title}",
+      "sessionsHeading": "Sesiones",
+      "sessionLabel": "Sesión {number}",
+      "noSession": "Sin sesión registrada",
+      "verified": "Build verificada {label}",
+      "verifiedRetired": "Build verificada {label} (retirada)",
+      "unverified": "Build no verificada",
+      "platform": "Plataforma",
+      "version": "Versión del juego",
+      "build": "Hash de la build",
+      "toggles": "Opciones activadas",
+      "mods": "Mods",
+      "nothingListed": "Ninguno",
+      "offline": "Sesión sin conexión",
+      "online": "Sesión en línea",
+      "party": "Grupo cooperativo",
+      "partyWith": "Con {players}",
+      "partyAlone": "No hay otros jugadores registrados",
+      "softcoreReasons": "Por qué es softcore",
+      "reasons": {
+        "unverified_build": "Build no verificada",
+        "assist_on": "Ayuda activada",
+        "mod_not_allowed": "Mod no permitido"
+      },
+      "downgradedAt": "Perdió el hardcore el {date}",
+      "started": "Inicio",
+      "ended": "Fin",
+      "stillOpen": "Sigue abierta",
+      "actionHeading": "Retirar o pasar a softcore",
+      "mode": "Acción",
+      "modes": {
+        "remove": "Retirar",
+        "downgrade": "Pasar a softcore"
+      },
+      "modeHelp": {
+        "remove": "Borra el logro. El jugador puede volver a conseguirlo salvo que esté bloqueado.",
+        "downgrade": "Mantiene el logro como softcore; solo cambian los que tienen hardcore."
+      },
+      "scope": "Qué logros",
+      "scopes": {
+        "selected": "Los logros marcados arriba",
+        "session": "Todos los logros de una sesión",
+        "all": "Todos los logros de este juego"
+      },
+      "sessionPick": "Sesión",
+      "blockGame": "Bloquear también a este jugador para que no consiga logros en este juego",
+      "submit": "Aplicar",
+      "restore": "Restaurar",
+      "restoreTitle": "¿Restaurar este logro?",
+      "restoreBody": "Devuelve el logro tal como estaba antes de esta acción. Si el jugador lo volvió a conseguir, se conservan las fechas más antiguas. Se avisa al jugador por correo.",
+      "block": "Bloquear juego",
+      "blockTitle": "¿Bloquear a este jugador en este juego?",
+      "blockBody": "El juego deja de registrar logros de este jugador hasta que se levante el bloqueo. Se le envía el motivo por correo.",
+      "unblock": "Levantar bloqueo",
+      "unblockTitle": "¿Levantar el bloqueo?",
+      "unblockBody": "El juego vuelve a registrar los logros de este jugador. Se le avisa por correo.",
+      "removed": "Retirado",
+      "downgraded": "Pasado a softcore",
+      "restored": "Restaurado por {moderator} · {date}",
+      "by": "{moderator} · {date}",
+      "original": "Conseguido el {date}"
     }
   },
   "rules": {
@@ -878,11 +972,15 @@
       },
       {
         "title": "Reportes",
-        "body": "Si has iniciado sesión, usa el botón Reportar en un perfil, una foto o un comentario. También puedes escribir a {email}. El equipo de moderación revisa los reportes y no le decimos a la persona reportada quién los envió."
+        "body": "Si iniciaste sesión, usa el botón Reportar en un perfil, una foto, un comentario o los logros de un jugador en un juego. También puedes escribir a {email}. Los moderadores revisan los reportes y no le decimos al jugador reportado quién los envió."
       },
       {
         "title": "Qué puede hacer la moderación",
         "body": "Puede retirar contenido, silenciar una cuenta (no puede publicar ni cambiar su foto, pero sigue pudiendo conseguir logros) o desactivarla. Te indicamos el motivo por correo, salvo que la ley o la seguridad de otras personas lo impida."
+      },
+      {
+        "title": "Juego limpio",
+        "body": "Los logros se consiguen jugando. Los logros conseguidos con trucos, editores de partidas o de memoria, u otros medios injustos se pueden retirar o pasar a softcore, y se puede bloquear a un jugador para que no consiga logros en un juego. Si un logro se retiró por error, se puede restaurar."
       },
       {
         "title": "Apelaciones",

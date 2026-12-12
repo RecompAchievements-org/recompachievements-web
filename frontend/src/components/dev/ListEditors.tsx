@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { inputClasses } from "@/components/auth/FormParts";
-import type { DevMod, DevToggle } from "@/lib/api/dev";
+import { PresenceLine } from "@/components/profile/PresenceLine";
+import { interpolate } from "@/i18n/format";
+import type { DevMod, DevPresenceTemplate, DevToggle } from "@/lib/api/dev";
 import { cx } from "@/lib/cx";
 import { DevMessage, hasFieldError, PendingButton, secondaryButton, useDevForm, type DevCopy } from "./DevParts";
 
@@ -147,6 +149,97 @@ export function ModsEditor({ slug, mods, copy }: { slug: string; mods: DevMod[];
           {text.add}
         </button>
         <PendingButton label={text.save} pendingLabel={copy.saving} pending={pendingOp === "mods"} disabled={pending} />
+      </div>
+    </form>
+  );
+}
+
+const presenceLocales = ["en", "es", "pt"] as const;
+const placeholderPattern = /\{([a-z0-9]+(?:_[a-z0-9]+)*)\}/g;
+
+/** The text shown on profiles and the home page for each presence key the game sends. A preview
+ *  shows the English line with each {value} as its name, as the API fills it in for real.
+**/
+export function PresenceTemplatesEditor({
+  slug,
+  gameTitle,
+  templates,
+  copy,
+  languages,
+  withText,
+}: {
+  slug: string;
+  gameTitle: string;
+  templates: DevPresenceTemplate[];
+  copy: DevCopy;
+  languages: Record<(typeof presenceLocales)[number], string>;
+  withText: string;
+}) {
+  const { state, pendingOp, pending, onSubmit } = useDevForm();
+  const { rows, setRows, update, remove, json } = useRows(templates);
+  const id = useId();
+  const text = copy.presence;
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <input type="hidden" name="op" value="presence_templates" />
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="templates" value={json} />
+      <DevMessage state={state} copy={copy} />
+      {rows.length === 0 && <p className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-muted">{text.none}</p>}
+      <ul className="flex flex-col gap-3">
+        {rows.map((row, index) => (
+          <li key={row.rowKey} className="flex flex-col gap-3 rounded-xl border border-border p-4">
+            <label htmlFor={`${id}-${row.rowKey}-key`} className="flex flex-col gap-2 text-sm font-semibold">
+              {text.key}
+              <input
+                id={`${id}-${row.rowKey}-key`}
+                value={row.key}
+                onChange={(event) => update(index, { key: event.target.value.toLowerCase() })}
+                required
+                maxLength={64}
+                pattern="[a-z0-9]+(_[a-z0-9]+)*"
+                aria-invalid={hasFieldError(state, `templates[${index}].key`) || undefined}
+                className={cx(inputClasses, "font-mono font-normal")}
+                translate="no"
+              />
+            </label>
+            {presenceLocales.map((locale) => (
+              <label key={locale} htmlFor={`${id}-${row.rowKey}-${locale}`} className="flex flex-col gap-2 text-sm font-semibold">
+                {languages[locale]}
+                <input
+                  id={`${id}-${row.rowKey}-${locale}`}
+                  value={row.text[locale] ?? ""}
+                  onChange={(event) => update(index, { text: { ...row.text, [locale]: event.target.value } })}
+                  required={locale === "en"}
+                  maxLength={100}
+                  aria-invalid={hasFieldError(state, `templates[${index}].text`) || undefined}
+                  className={cx(inputClasses, "font-normal")}
+                />
+              </label>
+            ))}
+            {row.text.en.trim() !== "" && (
+              <div className="flex flex-col gap-1 rounded-lg bg-surface-raised px-3 py-2">
+                <span className="text-xs text-subtle">{text.preview}</span>
+                <PresenceLine label={interpolate(withText, { game: gameTitle, text: row.text.en.replace(placeholderPattern, "‹$1›") })} />
+              </div>
+            )}
+            <button type="button" onClick={() => remove(index)} className={cx(secondaryButton, "sm:self-start")}>
+              {text.remove}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-subtle">{text.hint}</p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => setRows((current) => [...current, ...keyed<DevPresenceTemplate>([{ key: "", text: { en: "", es: null, pt: null } }])])}
+          className={secondaryButton}
+        >
+          {text.add}
+        </button>
+        <PendingButton label={text.save} pendingLabel={copy.saving} pending={pendingOp === "presence_templates"} disabled={pending} />
       </div>
     </form>
   );

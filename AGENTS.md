@@ -458,7 +458,8 @@ fixing a desktop-only layout for phones usually means rebuilding it.
 - **Mute** — until `muted_until`, an account can't post comments or change its photo, but can still
   earn achievements. It ends on its own; the indefinite block is disabling the account.
 - **Profile** — a player's public page at `/account/<username>`; shows only public fields (and a
-  moderator or admin role for staff, never a player's role), never an email or sign-in details. **Wall** — the plain-text comments on a profile.
+  moderator or admin role for staff, never a player's role, and their **presence** unless they hide
+  it), never an email or sign-in details. **Wall** — the plain-text comments on a profile.
 - **Device link** — how a player connects a game to their account: the game shows a short code,
   and the player approves it on the website at `/link`. The game then holds a **player token**
   for that game only (`sdk_tokens`), listed in Settings as a connected game and revocable there.
@@ -471,8 +472,12 @@ fixing a desktop-only layout for phones usually means rebuilding it.
 - **Unlock** — a user earning an achievement, in softcore and/or hardcore (a softcore unlock can be
   upgraded); records `build_hash` (SHA-256 of the executable).
 - **Session** — one player playing one game, started by the SDK; records the build, toggles, and
-  mods that decide whether each unlock is hardcore, and powers live presence and minimum-playtime
-  checks.
+  mods that decide whether each unlock is hardcore, and powers live presence, **playtime** (time
+  played online, measured from heartbeats; offline sessions add none), and minimum-playtime checks.
+- **Presence** — what a player is doing right now, shown in green on their profile and the home
+  page: the game sends a key and values, and the developer's **presence template** for that key
+  (written in the portal in English, Spanish, and Portuguese, e.g. `Exploring {area}`) turns them
+  into text; without one, "Playing <game>". Players can hide it in Settings.
 - **Global score** — Σ over hardcore unlocks of `points × rarity multiplier + Elo bonus`.
 - **Elo bonus** — `base value × (1 − share)`, where share = hardcore players with the achievement ÷
   hardcore players with at least one unlock in its set; recalculated nightly.

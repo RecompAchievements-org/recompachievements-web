@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { DevTools } from "@/components/devtools/DevTools";
 import { EmailRequiredBanner } from "@/components/layout/EmailRequiredBanner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { htmlLang, locales, openGraphLocale } from "@/i18n/config";
 import { getLocale, getMessages } from "@/i18n/server";
+import { devToolsEnabled } from "@/lib/devtools/options";
 import { siteConfig } from "@/lib/site";
 import { fontVariables } from "../fonts";
 import "../globals.css";
@@ -62,6 +64,12 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           {children}
         </main>
         <SiteFooter />
+        {/** The local developer menu: only under `next dev`, never in a production build. **/}
+        {devToolsEnabled && (
+          <Suspense>
+            <DevTools />
+          </Suspense>
+        )}
       </body>
     </html>
   );

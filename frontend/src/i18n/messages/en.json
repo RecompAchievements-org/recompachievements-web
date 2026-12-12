@@ -48,14 +48,51 @@
     "metaTitle": "Achievements for Native Recomps",
     "title": "Achievements for {highlight}.",
     "titleHighlight": "Native Recomps",
-    "intro": "Track your progress in static recompilations and PC ports that run outside emulators. Recomp developers trigger achievements straight from native code; you collect points, chase rare unlocks, and show off your profile.",
-    "followOnGithub": "Follow on GitHub",
-    "iBuildARecomp": "I Build a Recomp",
+    "intro": "Track your progress in static recomps and PC ports: points, rare unlocks, and a profile to show off.",
+    "joinDiscord": "Join the Discord",
     "join": "Create Your Account",
     "allGamesHeading": "All Games",
     "browseAll": "Browse All Games",
     "gamesUnavailable": "Games couldn’t be loaded right now. Please try again in a moment.",
-    "artSource": "Game art from {source}"
+    "artSource": "Game art from {source}",
+    "newsHeading": "Latest News",
+    "readPost": "Read Post",
+    "stats": {
+      "heading": "Community Stats",
+      "note": "Updated every hour.",
+      "loading": "Loading stats…",
+      "unavailable": "Stats couldn’t be loaded right now. Please try again in a moment.",
+      "labels": {
+        "games": "Live Games",
+        "achievements": "Live Achievements",
+        "players": "Players",
+        "hardcoreUnlocks": "Hardcore Unlocks",
+        "softcoreUnlocks": "Softcore Unlocks",
+        "hoursPlayed": "Hours Played"
+      }
+    },
+    "playing": {
+      "heading": "Playing Now",
+      "loading": "Loading who’s playing…",
+      "unavailable": "Live activity couldn’t be loaded right now. Please try again in a moment.",
+      "empty": "Nobody is playing right now.",
+      "chart": {
+        "heading": "Last 24 Hours",
+        "ago": "24 h ago",
+        "now": "Now",
+        "metrics": {
+          "now": "Playing Now",
+          "peak": "Peak",
+          "average": "Average",
+          "low": "Low"
+        },
+        "summary": "Players online over the last 24 hours: {now} now, {peak} at the peak, {average} on average, and {low} at the lowest.",
+        "bar": {
+          "one": "{count} player",
+          "other": "{count} players"
+        }
+      }
+    }
   },
   "achievement": {
     "points": {
@@ -113,7 +150,9 @@
     "releasedLabel": "Released",
     "license": "License",
     "noLicense": "Not specified",
-    "achievements": "Achievements"
+    "achievements": "Achievements",
+    "yourPlaytime": "You’ve played it for {time}.",
+    "lockedAchievements": "Locked Achievements"
   },
   "comments": {
     "label": "Your comment",
@@ -174,8 +213,6 @@
     "featured": "Featured",
     "pause": "Pause Slideshow",
     "play": "Play Slideshow",
-    "previous": "Previous Slide",
-    "next": "Next Slide",
     "viewAchievements": "View Achievements",
     "artCredit": "Art by {author} · SteamGridDB"
   },
@@ -193,7 +230,7 @@
     "sections": [
       {
         "title": "What We Collect",
-        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, the badges you hold and the ones you feature, and comments on your wall; your achievement progress will be public too. Your email and connected platforms are never shown. We don’t store your IP address."
+        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, whether you show what you’re playing, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, the badges you hold and the ones you feature, comments on your wall, your achievement progress, and how long you’ve played each game. While you play, your profile and the home page also show the game and what you’re doing in it, unless you turn this off in Settings; the number of players online always counts you, without your name. Your email and connected platforms are never shown. We don’t store your IP address."
       },
       {
         "title": "Comments",
@@ -205,7 +242,7 @@
       },
       {
         "title": "Linked Games",
-        "body": "If you link a game to your account, we store which game it is, the device name the game reports (such as “Steam Deck”), when you linked it and last used it, and only a secure hash of the game’s access token. You can see your linked games in Settings and disconnect any of them. While a link waits for your approval, we keep the game, the device name, and the code it showed. While you play a linked game, it reports what we need to judge your achievements: the game version, the build (a hash of the executable), the platform, which game options and mods are on, what you’re doing in the game (such as the current area), when you played, and the achievements you earn and when. We keep this with your account."
+        "body": "If you link a game to your account, we store which game it is, the device name the game reports (such as “Steam Deck”), when you linked it and last used it, and only a secure hash of the game’s access token. You can see your linked games in Settings and disconnect any of them. While a link waits for your approval, we keep the game, the device name, and the code it showed. While you play a linked game, it reports what we need to judge your achievements: the game version, the build (a hash of the executable), the platform, which game options and mods are on, what you’re doing in the game (such as the current area), when you played and for how long, and the achievements you earn and when. We keep this with your account."
       },
       {
         "title": "Why",
@@ -461,7 +498,10 @@
       "disconnectGameBody": "{game} on {device} will stop recording achievements until you link it again.",
       "disconnectGameConfirm": "Disconnect Game",
       "signOut": "Sign Out",
-      "signingOut": "Signing out…"
+      "signingOut": "Signing out…",
+      "privacyHeading": "Privacy",
+      "privacyIntro": "Choose what other players can see.",
+      "showPresenceLabel": "Show what I’m playing on my profile and the home page"
     },
     "profileCard": {
       "label": "Player summary",
@@ -581,7 +621,8 @@
     "pointsEarned": "Points Earned",
     "gamesHeading": "Games",
     "noGames": "No games played yet.",
-    "gameLine": "{unlocked} of {total} achievements · {points}"
+    "gameLine": "{unlocked} of {total} achievements · {points}",
+    "playtime": "Playtime: {time}"
   },
   "profile": {
     "metaTitle": "Player Profile",
@@ -650,6 +691,10 @@
       "heading": "{username} Wall",
       "intro": "Comments from the community for {username}.",
       "placeholder": "Write something on this wall…"
+    },
+    "presence": {
+      "playing": "Playing {game}",
+      "withText": "{game}: {text}"
     }
   },
   "moderation": {
@@ -1265,6 +1310,17 @@
       "retire": "Retire",
       "retireTitle": "Retire this key?",
       "retireBody": "Builds that use it stop being able to send unlocks. Ship a build with a new key first."
+    },
+    "presence": {
+      "heading": "Presence",
+      "intro": "The line shown on a player’s profile and the home page while they play. The game reports a key and its values with rca_presence_set(); write the text for each key here. Until a key has text, players show the game’s name.",
+      "none": "No presence text yet.",
+      "key": "Key",
+      "preview": "Preview",
+      "hint": "Keys are lowercase letters, digits, and underscores, as the game sends them. Put each value’s name in braces, like {area}. English is required; Spanish and Portuguese fall back to it.",
+      "add": "Add Presence Text",
+      "remove": "Remove",
+      "save": "Save Presence"
     }
   },
   "admin": {
@@ -1442,5 +1498,21 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "fieldError": "Check this field."
+  },
+  "devtools": {
+    "toggle": "Dev Menu",
+    "mockOn": "Mock data",
+    "heading": "Developer Menu",
+    "intro": "Local development only. Mock data replaces live data in this browser until you switch it off.",
+    "presenceLegend": "Live presence",
+    "presence": {
+      "off": "Live data",
+      "busy": "Mock: 20 players playing",
+      "empty": "Mock: nobody playing"
+    },
+    "stats": "Mock community stats",
+    "progress": "Mock achievement progress",
+    "playtime": "Mock playtime",
+    "news": "Mock news posts"
   }
 }

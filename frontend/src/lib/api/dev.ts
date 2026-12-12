@@ -70,6 +70,12 @@ export interface DevMod {
   version: string;
 }
 
+// The text shown for one presence key, in each site language (English required).
+export interface DevPresenceTemplate {
+  key: string;
+  text: LocalizedText;
+}
+
 export interface DevKey {
   keyId: string;
   createdAt: string;
@@ -96,6 +102,7 @@ export interface DevGame {
   builds: DevBuild[];
   toggles: DevToggle[];
   mods: DevMod[];
+  presenceTemplates: DevPresenceTemplate[];
   keys: DevKey[];
   developers: string[];
 }
@@ -120,6 +127,7 @@ export type DevOperation =
   | { op: "delete_build"; buildId: string }
   | { op: "toggles"; toggles: DevToggle[] }
   | { op: "mods"; mods: DevMod[] }
+  | { op: "presence_templates"; templates: DevPresenceTemplate[] }
   | { op: "issue_key" }
   | { op: "retire_key"; keyId: string };
 
@@ -152,6 +160,8 @@ export function runDevOperation(slug: string, operation: DevOperation, visitor: 
       return apiSend("PUT", `${path}/toggles`, { toggles: operation.toggles }, visitor);
     case "mods":
       return apiSend("PUT", `${path}/mods`, { mods: operation.mods }, visitor);
+    case "presence_templates":
+      return apiSend("PUT", `${path}/presence-templates`, { templates: operation.templates }, visitor);
     case "issue_key":
       return apiSend<{ keyId: string; key: string }>("POST", `${path}/keys`, undefined, visitor);
     case "retire_key":

@@ -309,10 +309,12 @@ Keeps the session alive and updates the player's presence. `presence` may be lef
 }
 ```
 
-`204 No Content`. The platform stores the latest presence. Developers will define a localized
-template per presence `key` in the developer portal (for example `Exploring {area}`), and the
-platform will then show it on the player's profile; until then presence isn't shown. A heartbeat after a gap (a
-sleeping computer, a lost connection) reopens a session the server had closed.
+`204 No Content`. The platform stores the latest presence. Developers define a localized template
+per presence `key` in the developer portal's Presence section (for example `Exploring {area}`), and
+the platform shows it on the player's profile and the home page; a key without a template, or a
+template missing one of its values, shows "Playing <game>" instead. Heartbeats also measure the
+session's playtime. A heartbeat after a gap (a sleeping computer, a lost connection) reopens a
+session the server had closed, without counting the gap as playtime.
 
 ### `POST /sessions/{sessionId}/end`
 

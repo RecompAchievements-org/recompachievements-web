@@ -7,6 +7,7 @@ using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Features.Presence;
 using RecompAchievements.Api.Features.Progress;
 using RecompAchievements.Api.Features.Sdk;
 using RecompAchievements.Api.Infrastructure.Media;
@@ -20,6 +21,9 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(EmailRequest))]
 [JsonSerializable(typeof(EmailPreferencesRequest))]
+[JsonSerializable(typeof(PresenceVisibilityRequest))]
+[JsonSerializable(typeof(PresenceResponse))]
+[JsonSerializable(typeof(StatsResponse))]
 [JsonSerializable(typeof(TokenRequest))]
 [JsonSerializable(typeof(SignInRequest))]
 [JsonSerializable(typeof(ResetPasswordRequest))]
@@ -39,7 +43,7 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(FeaturedBadgesRequest))]
 [JsonSerializable(typeof(AdminUserBadgesResponse))]
 [JsonSerializable(typeof(PlayerProgressResponse))]
-[JsonSerializable(typeof(PlayerGameUnlockResponse[]))]
+[JsonSerializable(typeof(PlayerGameUnlocksResponse))]
 [JsonSerializable(typeof(CreateCommentRequest))]
 [JsonSerializable(typeof(CommentResponse))]
 [JsonSerializable(typeof(CommentPageResponse))]
@@ -78,6 +82,8 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(DevToggle[]))]
 [JsonSerializable(typeof(ReplaceModsRequest))]
 [JsonSerializable(typeof(DevMod[]))]
+[JsonSerializable(typeof(ReplacePresenceTemplatesRequest))]
+[JsonSerializable(typeof(DevPresenceTemplate[]))]
 [JsonSerializable(typeof(IssuedKeyResponse))]
 [JsonSerializable(typeof(AdminGameSummaryResponse[]))]
 [JsonSerializable(typeof(AdminGameResponse))]

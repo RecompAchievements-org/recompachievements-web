@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { badgeDetailsData } from "@/components/profile/badgeDetailsData";
 import type { PlayerPreviewData } from "@/components/profile/PlayerPreview";
+import { presenceLabel } from "@/components/profile/PresenceLine";
 import { isLocale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { loadMessages } from "@/i18n/server";
@@ -26,6 +27,7 @@ export async function loadPlayerPreview(username: string, locale: string): Promi
       lastActive: format(result.data.lastActiveOn),
       avatar: result.data.avatar,
       role: result.data.role,
+      presence: result.data.presence && presenceLabel(result.data.presence, messages.profile.presence),
       // The badges the player features on their photo.
       badges: result.data.photoBadges.map((badge) => {
         const { kind, rarity, name, rarityLabel } = badgeDetailsData(badge, locale, messages);

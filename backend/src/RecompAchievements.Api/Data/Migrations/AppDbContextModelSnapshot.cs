@@ -111,6 +111,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasDefaultValue("player")
                         .HasColumnName("role");
 
+                    b.Property<bool>("ShowPresence")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_presence");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -1398,6 +1402,39 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("game_keys", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GamePresenceTemplate", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Text", "RecompAchievements.Api.Features.Portal.GamePresenceTemplate.Text#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.Property<string>("Es");
+
+                            b1.Property<string>("Pt");
+
+                            b1
+                                .ToJson("text")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("GameId", "Key")
+                        .HasName("pk_game_presence_templates");
+
+                    b.ToTable("game_presence_templates", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameToggle", b =>
                 {
                     b.Property<Guid>("GameId")
@@ -1480,6 +1517,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("platform");
+
+                    b.Property<int>("PlayedSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("played_seconds");
 
                     b.Property<string>("PresenceKey")
                         .HasMaxLength(64)
@@ -1569,6 +1610,12 @@ namespace RecompAchievements.Api.Data.Migrations
 
                     b.HasIndex("UserId", "GameId")
                         .HasDatabaseName("ix_game_sessions_user_id_game_id");
+
+                    b.HasIndex(new[] { "LastHeartbeatAt" }, "ix_game_sessions_last_heartbeat_at_online")
+                        .HasDatabaseName("ix_game_sessions_last_heartbeat_at_online")
+                        .HasFilter("NOT offline");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "LastHeartbeatAt" }, "ix_game_sessions_last_heartbeat_at_online"), new[] { "StartedAt", "UserId" });
 
                     b.ToTable("game_sessions", (string)null);
                 });
@@ -1974,6 +2021,16 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_game_keys_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GamePresenceTemplate", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_presence_templates_games_game_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.GameToggle", b =>

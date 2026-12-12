@@ -48,6 +48,8 @@ internal static class AccountEndpoints
             .WithSummary("The signed-in account");
         group.MapPut("/email-preferences", UpdateEmailPreferencesAsync)
             .WithSummary("Choose which optional emails the signed-in account receives");
+        group.MapPut("/presence-visibility", UpdatePresenceVisibilityAsync)
+            .WithSummary("Choose whether the profile and the home page show what the account is playing");
         group.MapPost("/forgot-password", ForgotPasswordAsync)
             .RequireRateLimiting(RateLimiting.EmailSendingPolicy)
             .WithSummary("Email a link to set or reset the password");
@@ -330,7 +332,26 @@ internal static class AccountEndpoints
             user.MutedUntil,
             AvatarImages.Urls(media, user.AvatarKey),
             isDeveloper,
-            wallCommentEmails));
+            wallCommentEmails,
+            user.ShowPresence));
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> UpdatePresenceVisibilityAsync(
+        PresenceVisibilityRequest request,
+        HttpContext context,
+        AppDbContext db,
+        Sessions sessions,
+        CancellationToken cancellationToken)
+    {
+        if (await sessions.ResolveAsync(context, cancellationToken) is not { } session)
+        {
+            return AccountProblems.NotSignedIn();
+        }
+
+        var user = await db.Users.AsTracking().FirstAsync(u => u.Id == session.UserId, cancellationToken);
+        user.ShowPresence = request.Show!.Value;
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 
     // Wall comment emails are the account's subscription to its own wall: on adds it, off removes it.

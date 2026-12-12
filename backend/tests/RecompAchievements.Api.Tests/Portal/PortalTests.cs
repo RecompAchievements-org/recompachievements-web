@@ -317,6 +317,41 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Presence_templates_are_validated_and_replaced_as_a_whole()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (developer, developerId) = await NewAccount();
+        var (stranger, _) = await NewAccount();
+        var slug = await NewGame(developerId);
+        object Templates(params (string Key, string En, string? Es)[] items) =>
+            new { templates = items.Select(item => new { key = item.Key, text = new { en = item.En, es = item.Es } }).ToArray() };
+
+        using var strangerSave = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", stranger, Templates(("exploring", "Exploring {area}", null)));
+        using var badKey = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer, Templates(("Bad Key", "Exploring", null)));
+        using var badBraces = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer, Templates(("exploring", "Exploring {Area}", null)));
+        using var noEnglish = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer, Templates(("exploring", " ", "Explorando")));
+        using var duplicate = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer,
+            Templates(("exploring", "Exploring", null), ("exploring", "Exploring again", null)));
+        using (await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer, Templates(("old_key", "Old", null))))
+        {
+        }
+
+        var saved = await Json(await Send(client, HttpMethod.Put, $"{Dev}/{slug}/presence-templates", developer,
+            Templates(("menu", "In the menus", " "), ("exploring", " Exploring {area} ", "Explorando {area}"))), HttpStatusCode.OK);
+        var game = await Json(await Send(client, HttpMethod.Get, $"{Dev}/{slug}", developer), HttpStatusCode.OK);
+
+        Assert.Equal(HttpStatusCode.NotFound, strangerSave.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badKey.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badBraces.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noEnglish.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Equal(["exploring", "menu"], saved.EnumerateArray().Select(t => t.GetProperty("key").GetString()));
+        Assert.Equal("Exploring {area}", saved[0].GetProperty("text").GetProperty("en").GetString());
+        Assert.Equal(JsonValueKind.Null, saved[1].GetProperty("text").GetProperty("es").ValueKind);
+        Assert.Equal(2, game.GetProperty("presenceTemplates").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Toggles_and_mods_are_replaced_as_a_whole()
     {
         using var client = factory.CreateWebsiteClient();

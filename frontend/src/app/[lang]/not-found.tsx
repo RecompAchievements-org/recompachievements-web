@@ -12,7 +12,7 @@ export default async function NotFound() {
   const { notFound } = await getMessages();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-24 sm:px-6">
+    <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-24 sm:px-6">
       <p className="font-mono text-sm text-accent">404</p>
       <h1 className="font-display text-4xl font-bold tracking-tight">{notFound.title}</h1>
       <p className="text-lg text-muted">{notFound.description}</p>

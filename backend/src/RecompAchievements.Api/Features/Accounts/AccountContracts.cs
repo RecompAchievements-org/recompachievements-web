@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using RecompAchievements.Api.Features.Badges;
+using RecompAchievements.Api.Features.Presence;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
@@ -80,7 +81,8 @@ public sealed record PublicPlayerResponse(
     string? Role,
     int BadgeCount,
     BadgeResponse[] Badges,
-    BadgeResponse[] PhotoBadges);
+    BadgeResponse[] PhotoBadges,
+    PlayerPresenceResponse? Presence);
 
 public sealed record MeResponse(
     Guid Id,
@@ -100,7 +102,11 @@ public sealed record MeResponse(
     DateTimeOffset? MutedUntil,
     PlayerAvatarResponse? Avatar,
     bool IsDeveloper,
-    bool WallCommentEmails);
+    bool WallCommentEmails,
+    bool ShowPresence);
 
 // The account's email choices (only wall comment emails for now; account and moderation emails are always sent).
 public sealed record EmailPreferencesRequest([property: Required] bool? WallComments);
+
+// Whether the profile and the home page show what the account is playing right now.
+public sealed record PresenceVisibilityRequest([property: Required] bool? Show);

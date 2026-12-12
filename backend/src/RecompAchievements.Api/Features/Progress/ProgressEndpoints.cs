@@ -51,8 +51,8 @@ internal static class ProgressEndpoints
         var lastSessions = await db.GameSessions
             .Where(s => s.UserId == userId)
             .GroupBy(s => s.GameId)
-            .Select(g => new { GameId = g.Key, LastAt = g.Max(s => s.LastHeartbeatAt) })
-            .ToDictionaryAsync(g => g.GameId, g => g.LastAt, cancellationToken);
+            .Select(g => new { GameId = g.Key, LastAt = g.Max(s => s.LastHeartbeatAt), PlayedSeconds = g.Sum(s => s.PlayedSeconds) })
+            .ToDictionaryAsync(g => g.GameId, cancellationToken);
 
         var gameIds = unlocks.Select(u => u.GameId).Concat(lastSessions.Keys).Distinct().ToArray();
         var games = await db.Games.Listed()
@@ -79,7 +79,8 @@ internal static class ProgressEndpoints
             {
                 var own = unlocks.Where(u => u.GameId == game.Id).ToList();
                 var lastUnlock = own.Count == 0 ? DateTimeOffset.MinValue : own.Max(u => LatestOf(u.SoftcoreUnlockedAt, u.HardcoreUnlockedAt));
-                var lastPlayed = lastSessions.TryGetValue(game.Id, out var played) && played > lastUnlock ? played : lastUnlock;
+                var sessions = lastSessions.GetValueOrDefault(game.Id);
+                var lastPlayed = sessions is not null && sessions.LastAt > lastUnlock ? sessions.LastAt : lastUnlock;
                 return (LastPlayed: lastPlayed, Row: new GameProgressResponse(
                     new ProgressGameResponse(game.Slug, game.Title, game.OriginalPlatform, GameArtResponse.From(game.Art)),
                     game.CoreSet.Count,
@@ -87,7 +88,8 @@ internal static class ProgressEndpoints
                     own.Count,
                     own.Count(u => u.HardcoreUnlockedAt is not null),
                     own.Sum(u => u.Points),
-                    DateOnly.FromDateTime(lastPlayed.UtcDateTime)));
+                    DateOnly.FromDateTime(lastPlayed.UtcDateTime),
+                    sessions?.PlayedSeconds ?? 0));
             })
             .OrderByDescending(row => row.LastPlayed)
             .ThenBy(row => row.Row.Game.Title, StringComparer.Ordinal)
@@ -132,7 +134,7 @@ internal static class ProgressEndpoints
             recent));
     }
 
-    private static async Task<Results<Ok<PlayerGameUnlockResponse[]>, NotFound>> GetGameUnlocksAsync(
+    private static async Task<Results<Ok<PlayerGameUnlocksResponse>, NotFound>> GetGameUnlocksAsync(
         string username,
         [MaxLength(64)] string slug,
         AppDbContext db,
@@ -150,13 +152,18 @@ internal static class ProgressEndpoints
             .Select(x => new { x.Achievement.ApiKeyName, x.Unlock.SoftcoreUnlockedAt, x.Unlock.HardcoreUnlockedAt })
             .ToListAsync(cancellationToken);
 
-        return TypedResults.Ok(unlocks
-            .OrderBy(u => u.ApiKeyName, StringComparer.Ordinal)
-            .Select(u => new PlayerGameUnlockResponse(
-                u.ApiKeyName,
-                DateOnly.FromDateTime(u.SoftcoreUnlockedAt.UtcDateTime),
-                u.HardcoreUnlockedAt is { } hardcore ? DateOnly.FromDateTime(hardcore.UtcDateTime) : null))
-            .ToArray());
+        var playedSeconds = await db.GameSessions
+            .Where(s => s.UserId == userId && s.GameId == gameId)
+            .SumAsync(s => s.PlayedSeconds, cancellationToken);
+
+        return TypedResults.Ok(new PlayerGameUnlocksResponse(
+            [.. unlocks
+                .OrderBy(u => u.ApiKeyName, StringComparer.Ordinal)
+                .Select(u => new PlayerGameUnlockResponse(
+                    u.ApiKeyName,
+                    DateOnly.FromDateTime(u.SoftcoreUnlockedAt.UtcDateTime),
+                    u.HardcoreUnlockedAt is { } hardcore ? DateOnly.FromDateTime(hardcore.UtcDateTime) : null))],
+            playedSeconds));
     }
 
     // The player's unlocks of achievements in core sets (the only sets that exist so far).

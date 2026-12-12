@@ -18,7 +18,7 @@ import { isAuthError } from "@/lib/auth/forms";
 import { getCurrentAccount, getEmailOffer, visitor } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/site";
 import { startPlatform } from "../../auth/actions";
-import { dismissEmailOffer, emailPreferencesAction, signOutAction } from "./actions";
+import { dismissEmailOffer, emailPreferencesAction, presenceVisibilityAction, signOutAction } from "./actions";
 import { DisconnectButton } from "./DisconnectButton";
 import { AddEmailForm } from "./EmailForms";
 import { FeaturedBadgesForm } from "./FeaturedBadgesForm";
@@ -201,6 +201,17 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
         ) : (
           <p className="text-sm text-subtle">{copy.notificationsNeedEmail}</p>
         )}
+      </Section>
+
+      <Section title={copy.privacyHeading} intro={copy.privacyIntro}>
+        <form action={presenceVisibilityAction} className="flex flex-col gap-4">
+          <input type="hidden" name="locale" value={locale} />
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="showPresence" defaultChecked={account.showPresence} className="mt-0.5 size-4 accent-accent" />
+            <span>{copy.showPresenceLabel}</span>
+          </label>
+          <SubmitButton variant="secondary" label={copy.notificationsSave} pendingLabel={copy.notificationsSaving} className="w-full sm:w-auto sm:self-start" />
+        </form>
       </Section>
 
       {shown.length > 0 && (

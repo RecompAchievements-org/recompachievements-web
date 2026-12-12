@@ -248,7 +248,11 @@ are security rules; keep every one when changing the code:
   queries for the hottest reads when measurements justify them, no per-request reflection.
 - Native AOT is **not** used: EF Core's AOT support is still experimental. Revisit only with
   measurements and the owner's agreement.
-- Redis is not used yet; add it only when a feature needs it (presence, cross-instance limits).
+- Redis is not used yet; add it only when a feature needs it (cross-instance limits). Live presence
+  reads `game_sessions` in PostgreSQL, through the partial index on live sessions; the 24-hour
+  history reads only the last day's online sessions through its own covering index
+  (`ix_game_sessions_last_heartbeat_at_online`). Presence queries must stay bounded by recent
+  activity, never scan every session ever played.
 
 ## Security
 

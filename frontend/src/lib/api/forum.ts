@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Locale } from "@/i18n/config";
+import { devNewsPosts } from "@/lib/devtools/mocks";
+import { siteConfig } from "@/lib/site";
 import type { PlayerAvatar } from "./accounts";
 import { apiGet, apiSend, type ApiResult, type VisitorContext } from "./client";
 
@@ -83,6 +85,18 @@ export async function getForumCategories(locale: Locale): Promise<ForumCategory[
   const result = await apiGet<ForumCategory[]>(`/api/v1/forum/categories?lang=${locale}`);
   if (!result.ok) throw new Error(`Loading forum categories failed with status ${result.status}.`);
   return result.data;
+}
+
+/** The News category's posts for the home page: pinned first, then the most recent, each post once.
+ *  Null when the category is missing. The developer menu's mock news replaces them under `next dev`.
+**/
+export async function getNewsPosts(locale: Locale): Promise<ForumPostSummary[] | null> {
+  const mock = await devNewsPosts();
+  if (mock) return mock;
+  const news = (await getForumCategories(locale)).find((category) => category.key === siteConfig.newsCategory);
+  if (!news) return null;
+  const pinned = new Set(news.pinnedPosts.map((post) => post.slug));
+  return [...news.pinnedPosts, ...news.recentPosts.filter((post) => !pinned.has(post.slug))];
 }
 
 // Returns null for an unknown category.

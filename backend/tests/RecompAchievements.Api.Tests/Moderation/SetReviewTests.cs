@@ -173,6 +173,7 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(JsonValueKind.Null, portal.GetProperty("set").GetProperty("draft").ValueKind);
         var email = Assert.Single(factory.Emails.To(developer.Email), m => m.Subject.Contains("Review Game", StringComparison.Ordinal));
         Assert.Contains($"/dev/games/{slug}", email.Text, StringComparison.Ordinal);
+        Assert.Contains("Their note: Looks good.", email.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -192,6 +193,8 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
         using var after = await client.GetAsync($"/api/v1/games/{slug}", Ct);
         Assert.Equal(HttpStatusCode.NotFound, before.StatusCode);
         Assert.Equal(HttpStatusCode.OK, after.StatusCode);
+        var email = Assert.Single(factory.Emails.To(developer.Email), m => m.Subject.Contains("is live", StringComparison.Ordinal));
+        Assert.DoesNotContain("Their note", email.Text, StringComparison.Ordinal);
     }
 
     [Fact]

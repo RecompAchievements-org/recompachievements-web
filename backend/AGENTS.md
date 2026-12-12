@@ -124,6 +124,9 @@ Testcontainers.
   reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
   (`Listed()`).
+- Unlock moderation (`ModerationEndpoints.Unlocks.cs`) writes each removed or downgraded unlock to
+  `unlock_removals` in the same transaction as the change and its audit entry, never deletes those
+  rows (a restore marks them), and emails the player only after the commit.
 - Each Phase 3 change adds only the tables it uses (RULE-005). Until Phase 3 reaches `main`, its
   schema lives in one migration, `DeveloperPortal`: a later PR removes it, restores the snapshot
   from `main`, and adds it again with its own changes (see "Database and migrations").
@@ -142,7 +145,9 @@ are security rules; keep every one when changing the code:
   (`User.CanCollectAchievements`). A platform
   email is used only when the platform marks it verified and no confirmed account has it; an
   unverified one is never stored. Every other email is confirmed through our own link. The SDK
-  session and unlock endpoints check it (`cannot_collect`) before recording anything.
+  session and unlock endpoints check it (`cannot_collect`) before recording anything, together
+  with the player's `game_blocks` row for the game (`CanCollectAsync`), so a moderator's game block
+  reuses the same answer and needs no SDK change.
 - **Passwords.** Email sign-in needs a confirmed email and a set `PasswordHash`; a null hash never
   matches anything. A password is set only through the emailed set-password link
   (`forgot-password` → `reset-password`), never directly by a signed-in request, and setting one

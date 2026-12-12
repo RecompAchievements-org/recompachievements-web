@@ -37,6 +37,10 @@ export type AuthError =
   | "photos_unavailable"
   | "cannot_report_self"
   | "moderation_forbidden"
+  | "nothing_to_remove"
+  | "already_restored"
+  | "already_blocked"
+  | "not_blocked"
   | "flow"
   | "not_signed_in"
   | "challenge"
@@ -64,6 +68,10 @@ const apiCodes: readonly AuthError[] = [
   "photos_unavailable",
   "cannot_report_self",
   "moderation_forbidden",
+  "nothing_to_remove",
+  "already_restored",
+  "already_blocked",
+  "not_blocked",
   "not_signed_in",
 ];
 

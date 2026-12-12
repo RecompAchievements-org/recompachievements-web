@@ -761,6 +761,39 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("games", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.GameBlock", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ModeratorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moderator_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("UserId", "GameId")
+                        .HasName("pk_game_blocks");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_game_blocks_game_id");
+
+                    b.ToTable("game_blocks", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.ModerationAction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -960,6 +993,84 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasDatabaseName("ix_set_reviews_set_id");
 
                     b.ToTable("set_reviews", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.UnlockRemoval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AchievementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<string>("BuildHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("build_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<DateTimeOffset?>("HardcoreUnlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hardcore_unlocked_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("ModeratorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moderator_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<DateTimeOffset?>("RestoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("restored_at");
+
+                    b.Property<Guid?>("RestoredById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("restored_by_id");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("SoftcoreUnlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("softcore_unlocked_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_unlock_removals");
+
+                    b.HasIndex("AchievementId")
+                        .HasDatabaseName("ix_unlock_removals_achievement_id");
+
+                    b.HasIndex("UserId", "GameId")
+                        .HasDatabaseName("ix_unlock_removals_user_id_game_id");
+
+                    b.ToTable("unlock_removals", (string)null);
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>
@@ -1672,6 +1783,40 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_achievement_sets_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.GameBlock", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_blocks_games_game_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_game_blocks_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.UnlockRemoval", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Achievement", null)
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_unlock_removals_achievements_achievement_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_unlock_removals_users_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>

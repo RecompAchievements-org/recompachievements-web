@@ -20,11 +20,12 @@ internal static class ModerationText
 }
 
 public sealed record CreateReportRequest(
-    [property: Required, AllowedValues(ReportTargets.Profile, ReportTargets.Photo, ReportTargets.Comment)] string TargetType,
+    [property: Required, AllowedValues(ReportTargets.Profile, ReportTargets.Photo, ReportTargets.Comment, ReportTargets.Achievements)] string TargetType,
     [property: Required, RegularExpression(AccountRules.UsernamePattern)] string TargetUsername,
     Guid? CommentId,
-    [property: Required, AllowedValues("sexual", "violence", "hate", "harassment", "copyright", "personal_info", "spam", "other")] string Reason,
-    [property: MaxLength(ModerationText.MaxLength)] string? Details) : IValidatableObject
+    [property: Required, AllowedValues("sexual", "violence", "hate", "harassment", "copyright", "personal_info", "spam", "cheating", "other")] string Reason,
+    [property: MaxLength(ModerationText.MaxLength)] string? Details,
+    [property: MaxLength(64)] string? GameSlug = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -36,6 +37,17 @@ public sealed record CreateReportRequest(
         if (TargetType == ReportTargets.Comment && CommentId is null)
         {
             yield return new ValidationResult("A comment report needs the comment.", [nameof(CommentId)]);
+        }
+
+        if (TargetType == ReportTargets.Achievements && string.IsNullOrWhiteSpace(GameSlug))
+        {
+            yield return new ValidationResult("An achievements report needs the game.", [nameof(GameSlug)]);
+        }
+
+        // Cheating is reported about achievements, and achievements only for cheating (or other).
+        if ((Reason == "cheating") != (TargetType == ReportTargets.Achievements) && Reason != "other")
+        {
+            yield return new ValidationResult("This reason doesn't fit what's reported.", [nameof(Reason)]);
         }
     }
 }
@@ -83,7 +95,8 @@ public sealed record ReportDetailResponse(
     DateTimeOffset? ResolvedAt,
     string? ResolutionNote,
     CommentLocationResponse? CommentLocation,
-    ModerationUserResponse? ReportedUser);
+    ModerationUserResponse? ReportedUser,
+    string? GameSlug);
 
 // Where a reported comment is shown: Kind "wall" with the wall owner's username, or "game" with its slug, and its page.
 public sealed record CommentLocationResponse(string Kind, string Key, int Page);
@@ -114,3 +127,93 @@ public sealed record ModerationUserResponse(
     ModerationActionResponse[] RecentActions);
 
 public sealed record ModerationResultResponse(string Status, bool CachePurged);
+
+/** Removes unlocks of one game (Mode "remove") or makes them softcore ("downgrade"). Exactly one
+ *  scope: the named achievements, every unlock a session recorded, or All of the game's unlocks.
+ *  BlockGame also blocks the player from collecting in the game.
+**/
+public sealed record RemoveUnlocksRequest(
+    [property: Required, AllowedValues(UnlockRemovalKinds.Remove, UnlockRemovalKinds.Downgrade)] string Mode,
+    [property: MaxLength(300)] string[]? ApiKeyNames,
+    Guid? SessionId,
+    bool All,
+    [property: Required, MaxLength(ModerationText.MaxLength)] string Reason,
+    Guid? ReportId,
+    bool BlockGame) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var scopes = (ApiKeyNames is { Length: > 0 } ? 1 : 0) + (SessionId is null ? 0 : 1) + (All ? 1 : 0);
+        if (scopes != 1)
+        {
+            yield return new ValidationResult("Choose exactly one of apiKeyNames, sessionId, or all.", [nameof(ApiKeyNames)]);
+        }
+
+        foreach (var result in ModerationText.CheckReason(Reason))
+        {
+            yield return result;
+        }
+    }
+}
+
+// A game where the player has unlocks, removed unlocks, or a block.
+public sealed record ModerationGameResponse(string Slug, string Title, int Unlocks, int HardcoreUnlocks, int Removals, bool Blocked);
+
+public sealed record ModerationBlockResponse(string? ModeratorUsername, string Reason, DateTimeOffset CreatedAt);
+
+public sealed record ModerationUnlockResponse(
+    string ApiKeyName,
+    string Title,
+    int Points,
+    DateTimeOffset SoftcoreUnlockedAt,
+    DateTimeOffset? HardcoreUnlockedAt,
+    Guid? SessionId);
+
+public sealed record ModerationSessionToggle(string Key, bool Enabled);
+
+public sealed record ModerationSessionMod(string Id, string Version);
+
+/** A game session behind some of the player's unlocks. VerifiedBuild is the label of the verified
+ *  build with its hash (null when the hash isn't a registered build); PartyMembers are the other
+ *  players whose sessions share its co-op party.
+**/
+public sealed record ModerationSessionResponse(
+    Guid Id,
+    string GameVersion,
+    string Platform,
+    string Arch,
+    string BuildHash,
+    string? VerifiedBuild,
+    bool VerifiedBuildRetired,
+    ModerationSessionToggle[] Toggles,
+    ModerationSessionMod[] Mods,
+    bool Offline,
+    Guid? PartyId,
+    string[] PartyMembers,
+    string[] SoftcoreReasons,
+    DateTimeOffset? DowngradedAt,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? EndedAt);
+
+public sealed record UnlockRemovalResponse(
+    Guid Id,
+    string ApiKeyName,
+    string Title,
+    string Kind,
+    DateTimeOffset SoftcoreUnlockedAt,
+    DateTimeOffset? HardcoreUnlockedAt,
+    string? ModeratorUsername,
+    string Reason,
+    DateTimeOffset RemovedAt,
+    string? RestoredByUsername,
+    DateTimeOffset? RestoredAt);
+
+public sealed record ModerationGameDetailResponse(
+    string Username,
+    string Role,
+    string Slug,
+    string Title,
+    ModerationBlockResponse? Block,
+    ModerationUnlockResponse[] Unlocks,
+    ModerationSessionResponse[] Sessions,
+    UnlockRemovalResponse[] Removals);

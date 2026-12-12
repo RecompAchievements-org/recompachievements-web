@@ -35,7 +35,10 @@ internal static class PortalEndpoints
         writes.MapDelete("/set/draft", DiscardDraftAsync).WithSummary("Discard the set draft");
         writes.MapPost("/set/draft/submit", SubmitDraftAsync).WithSummary("Send the set draft for review");
         writes.MapPost("/builds", AddBuildAsync).WithSummary("Register a verified build");
+        writes.MapPut("/builds/{id:guid}", UpdateBuildAsync).WithSummary("Correct a build's platform, architecture, and label");
         writes.MapPost("/builds/{id:guid}/retire", RetireBuildAsync).WithSummary("Stop verifying a build");
+        writes.MapPost("/builds/{id:guid}/restore", RestoreBuildAsync).WithSummary("Verify a retired build again");
+        writes.MapDelete("/builds/{id:guid}", DeleteBuildAsync).WithSummary("Delete a build no session has used");
         writes.MapPut("/toggles", ReplaceTogglesAsync).WithSummary("Replace the game's toggles and their classification");
         writes.MapPut("/mods", ReplaceModsAsync).WithSummary("Replace the mods allowed in hardcore");
         writes.MapPost("/keys", IssueKeyAsync).WithSummary("Issue a game key (shown once)");
@@ -119,7 +122,8 @@ internal static class PortalEndpoints
         var set = game.Sets.Single(s => s.Kind == AchievementSetKind.Core);
         var draft = await db.AchievementSetDrafts.FirstOrDefaultAsync(d => d.SetId == set.Id, cancellationToken);
         var builds = await db.GameBuilds.Where(b => b.GameId == gameId).OrderBy(b => b.CreatedAt)
-            .Select(b => new DevBuildResponse(b.Id, b.Platform, b.Arch, b.Sha256, b.Label, b.CreatedAt, b.RetiredAt))
+            .Select(b => new DevBuildResponse(
+                b.Id, b.Platform, b.Arch, b.Sha256, b.Label, b.CreatedAt, b.RetiredAt, db.GameSessions.Any(s => s.GameId == gameId && s.BuildHash == b.Sha256)))
             .ToArrayAsync(cancellationToken);
         var toggles = await db.GameToggles.Where(t => t.GameId == gameId).OrderBy(t => t.Key)
             .Select(t => new DevToggle(t.Key, t.Classification)).ToArrayAsync(cancellationToken);
@@ -282,9 +286,50 @@ internal static class PortalEndpoints
         };
         db.GameBuilds.Add(build);
         await db.SaveChangesAsync(cancellationToken);
+        var inUse = await db.GameSessions.AnyAsync(s => s.GameId == gameId && s.BuildHash == sha256, cancellationToken);
         return TypedResults.Created(
             (string?)null,
-            new DevBuildResponse(build.Id, build.Platform, build.Arch, build.Sha256, build.Label, build.CreatedAt, build.RetiredAt));
+            new DevBuildResponse(build.Id, build.Platform, build.Arch, build.Sha256, build.Label, build.CreatedAt, build.RetiredAt, inUse));
+    }
+
+    private static async Task<Results<NoContent, NotFound>> UpdateBuildAsync(
+        Guid id, UpdateBuildRequest request, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
+        if (build is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        build.Platform = request.Platform;
+        build.Arch = request.Arch;
+        build.Label = request.Label.Trim();
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /** Deletes a build registered by mistake. Once any session (verified or not) has reported its
+     *  hash, the build stays: it's what that session was judged against, so it can only be retired.
+    **/
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DeleteBuildAsync(
+        Guid id, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
+        if (build is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (await db.GameSessions.AnyAsync(s => s.GameId == gameId && s.BuildHash == build.Sha256, cancellationToken))
+        {
+            return Problem(StatusCodes.Status409Conflict, "build_in_use", "Sessions have used this build, so it can only be retired");
+        }
+
+        db.GameBuilds.Remove(build);
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Results<NoContent, NotFound>> RetireBuildAsync(
@@ -298,6 +343,22 @@ internal static class PortalEndpoints
         }
 
         build.RetiredAt ??= time.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    // Undoes a retirement made by mistake: new sessions from the build count as verified again.
+    private static async Task<Results<NoContent, NotFound>> RestoreBuildAsync(
+        Guid id, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var gameId = Access(context).GameId;
+        var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
+        if (build is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        build.RetiredAt = null;
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }

@@ -101,7 +101,7 @@ src/
 │   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
 │   ├── seo/                  # JsonLd (schema.org structured data)
 │   └── ui/                   # Primitives: Button/ButtonLink, Card, Badge, ExternalLink, Skeleton,
-│                             # HumanCheck (client, human-verification widget)
+│                             # HumanCheck (client, human-verification widget), Tabs (client)
 ├── i18n/
 │   ├── config.ts             # Locales, URL helpers, hreflang alternates
 │   ├── server.ts             # getLocale(), getMessages(), Messages type
@@ -213,7 +213,10 @@ are `noindex` and show the not-found page to everyone else; the API enforces eve
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
 and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
-set, imported from or exported to CSV, then sent for review), verified builds, toggles, allowed mods, and game keys (with the game ID the SDK needs). Data goes
+set, imported from or exported to CSV, then sent for review), verified builds (corrected in
+place, retired and restored, or deleted while no session has used them), toggles, allowed mods,
+and game keys (with the game ID the SDK needs); builds and keys list active and retired ones in
+separate tabs. Data goes
 through `src/lib/api/dev.ts` and every change through one Server Action (`dev/actions.ts`, an
 `op` field per change); the panels in `components/dev/` submit with `onSubmit` in a transition, so
 a refused change keeps what was typed. A new game key is the one secret an action returns: it's
@@ -226,7 +229,7 @@ anyone who isn't the game's developer or an admin gets the not-found page, from 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
 name, original, placement, and art, chooses its developers (the admin searches by username, picks
 an account from the matches, and checks its photo, role, and join date before adding it), and
-retires any of its keys, and `/admin/log` is the admin log. Data goes through
+retires any of its keys (active and retired keys in separate tabs), and `/admin/log` is the admin log. Data goes through
 `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`); the
 panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`, `ConfirmButton`,
 which can ask for a reason). Game changes call `updateTag` for the game's tags.

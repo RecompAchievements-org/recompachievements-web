@@ -64,6 +64,7 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(UpdateGameDetailsRequest))]
 [JsonSerializable(typeof(SaveDraftRequest))]
 [JsonSerializable(typeof(AddBuildRequest))]
+[JsonSerializable(typeof(UpdateBuildRequest))]
 [JsonSerializable(typeof(DevBuildResponse))]
 [JsonSerializable(typeof(ReplaceTogglesRequest))]
 [JsonSerializable(typeof(DevToggle[]))]

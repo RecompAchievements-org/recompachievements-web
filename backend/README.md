@@ -207,7 +207,7 @@ else gets `404`, and access is read from the database on every request. Writes a
 | `PUT /games/{slug}/details` | Summary, platforms, repository, license, latest version, release date, SteamGridDB id (a new id drops picked art). The title, slug, original game, featured flag, order, and hand-picked art stay with admins |
 | `PUT /games/{slug}/set/draft`, `DELETE …` | Saves the whole draft (validated by the set rules) or discards it. `409 draft_in_review` while it's reviewed; `409 published_achievement_removed` when a published `apiKeyName` is missing |
 | `POST /games/{slug}/set/draft/submit` | Sends the draft for review. `409 no_draft`, `409 draft_in_review` |
-| `POST /games/{slug}/builds`, `POST …/builds/{id}/retire` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`) or retires one |
+| `POST /games/{slug}/builds`, `PUT …/builds/{id}`, `POST …/builds/{id}/retire`, `POST …/builds/{id}/restore`, `DELETE …/builds/{id}` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`), corrects its platform, arch, and label (never its hash), retires one or restores a retired one, or deletes one no session has used (`409 build_in_use`). Each build says whether a session has used it (`inUse`) |
 | `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
 | `POST /games/{slug}/keys`, `POST …/keys/{keyId}/retire` | Issues a game key, returned once as `rca_gk_…` with its key id (`409 too_many_keys` at two active keys, `503 keys_unavailable` without a master key), or retires one |
 

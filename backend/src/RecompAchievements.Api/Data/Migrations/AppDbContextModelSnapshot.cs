@@ -1073,6 +1073,38 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("unlock_removals", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Notifications.Subscription", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("TargetType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("target_type");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("LastEmailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_emailed_at");
+
+                    b.HasKey("UserId", "TargetType", "TargetId")
+                        .HasName("pk_subscriptions");
+
+                    b.HasIndex("TargetType", "TargetId")
+                        .HasDatabaseName("ix_subscriptions_target_type_target_id");
+
+                    b.ToTable("subscriptions", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>
                 {
                     b.Property<Guid>("SetId")
@@ -1817,6 +1849,16 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_unlock_removals_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Notifications.Subscription", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_subscriptions_users_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>

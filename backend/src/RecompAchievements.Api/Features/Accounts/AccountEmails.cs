@@ -18,6 +18,7 @@ internal enum AccountEmailKind
     ReportDismissed,
     SetApproved,
     SetReturned,
+    WallComment,
     AchievementsRemoved,
     AchievementsDowngraded,
     AchievementsRestored,
@@ -206,6 +207,22 @@ internal static class AccountEmails
             "A moderação devolveu o rascunho do conjunto de conquistas de {1}. Nota: {3}",
             "Abrir o portal de desenvolvedores",
             "Edite o rascunho e envie-o para revisão novamente quando estiver pronto. O conjunto publicado não mudou."),
+
+        [(AccountEmailKind.WallComment, "en")] = new(
+            "{1} commented on your wall",
+            "{1} left a comment on your RecompAchievements profile wall.",
+            "Open Your Wall",
+            "You can turn off wall comment emails in Settings."),
+        [(AccountEmailKind.WallComment, "es")] = new(
+            "{1} comentó en tu muro",
+            "{1} dejó un comentario en el muro de tu perfil de RecompAchievements.",
+            "Abrir tu muro",
+            "Puedes desactivar los correos de comentarios en tu muro en Configuración."),
+        [(AccountEmailKind.WallComment, "pt")] = new(
+            "{1} comentou no seu mural",
+            "{1} deixou um comentário no mural do seu perfil no RecompAchievements.",
+            "Abrir seu mural",
+            "Você pode desativar os e-mails de comentários no mural em Configurações."),
 
         [(AccountEmailKind.AchievementsRemoved, "en")] = new(
             "Achievements were removed from your RecompAchievements account",

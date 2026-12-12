@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
-import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, signOut, uploadPhoto } from "@/lib/api/accounts";
 import { revokeConnectedGame } from "@/lib/api/deviceLinks";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
 import { clearEmailOffer, clearSession, getCurrentAccount, visitor } from "@/lib/auth/session";
@@ -101,6 +101,22 @@ export async function disconnectAction(formData: FormData): Promise<void> {
     if (!result.ok) error = errorFrom(result);
   } catch (caught) {
     console.error("Disconnecting a platform failed", caught);
+    error = "unavailable";
+  }
+
+  redirect(error ? `${settings}?error=${error}` : settings);
+}
+
+// Saves the optional email choices; an unchecked box isn't sent, so its absence means off.
+export async function emailPreferencesAction(formData: FormData): Promise<void> {
+  const settings = localizePath(localeFrom(formData), "/account/settings");
+
+  let error: AuthError | null = null;
+  try {
+    const result = await setEmailPreferences(formData.get("wallComments") === "on", await visitor());
+    if (!result.ok) error = errorFrom(result);
+  } catch (caught) {
+    console.error("Saving email preferences failed", caught);
     error = "unavailable";
   }
 

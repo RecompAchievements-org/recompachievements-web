@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Infrastructure;
+using RecompAchievements.Api.Features.Notifications;
 
 namespace RecompAchievements.Api.Features.Accounts;
 
@@ -151,6 +152,7 @@ internal static partial class OAuthEndpoints
             LastActivityAt = now,
         };
         db.Users.Add(user);
+        db.Subscriptions.Add(Subscription.OwnWall(user, now));
 
         try
         {

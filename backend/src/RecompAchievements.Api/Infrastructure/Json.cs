@@ -18,6 +18,7 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(GameDetailResponse))]
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(EmailRequest))]
+[JsonSerializable(typeof(EmailPreferencesRequest))]
 [JsonSerializable(typeof(TokenRequest))]
 [JsonSerializable(typeof(SignInRequest))]
 [JsonSerializable(typeof(ResetPasswordRequest))]

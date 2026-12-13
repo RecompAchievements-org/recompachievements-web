@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace RecompAchievements.Api.Features.Moderation;
 
 /** One decision on a submitted achievement set draft, kept in an append-only log. Approval makes the
- *  draft the live set; a return sends it back to the game's developers with a note. Game, set, and
+ *  draft the live set, published or (before its first publication) as a preview; a return sends it
+ *  back to the game's developers with a note. Game, set, and
  *  account IDs aren't foreign keys, so the record survives when any of them is deleted.
 **/
 public sealed class SetReview
@@ -27,6 +28,7 @@ public sealed class SetReview
 internal static class SetReviewDecisions
 {
     public const string Approved = "approved";
+    public const string ApprovedPreview = "approved_preview";
     public const string Returned = "returned";
 }
 

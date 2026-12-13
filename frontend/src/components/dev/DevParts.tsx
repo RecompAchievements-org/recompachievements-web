@@ -99,10 +99,11 @@ const primaryButton = cx(baseButton, "bg-accent text-on-accent hover:bg-accent-s
 const dangerOutlineButton = cx(baseButton, "border border-danger/50 bg-surface-raised text-danger hover:border-danger");
 const dangerButton = cx(baseButton, "bg-danger text-on-accent transition-opacity hover:opacity-85");
 
-/** A button that asks for confirmation in a dialog (focus starts on Cancel), then sends `fields`
- *  through `action`. With `reasonLabel`, the dialog also asks for a reason, sent as "reason"
- *  (required unless `reasonOptional`). The
- *  dialog closes before the request, so the result line is never hidden.
+/** A button that asks for confirmation in a dialog, then sends `fields` through `action`. Focus
+ *  moves to Cancel when the dialog opens (Cancel also comes first in the markup), so Enter never
+ *  confirms by accident. With `reasonLabel`, the dialog also asks for a reason, sent as "reason"
+ *  (required unless `reasonOptional`). The dialog closes before the request, so the result line is
+ *  never hidden.
 **/
 export function ConfirmButton({
   label,
@@ -113,6 +114,7 @@ export function ConfirmButton({
   fields,
   action,
   pending,
+  disabled = false,
   danger = true,
   reasonLabel,
   reasonOptional = false,
@@ -127,6 +129,7 @@ export function ConfirmButton({
   fields: Record<string, string>;
   action: (formData: FormData) => void;
   pending: boolean;
+  disabled?: boolean;
   danger?: boolean;
   reasonLabel?: string;
   reasonOptional?: boolean;
@@ -134,6 +137,7 @@ export function ConfirmButton({
   className?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const reasonId = useId();
 
@@ -148,7 +152,15 @@ export function ConfirmButton({
 
   return (
     <>
-      <button type="button" disabled={pending} onClick={() => dialogRef.current?.showModal()} className={cx(danger ? dangerOutlineButton : secondaryButton, className)}>
+      <button
+        type="button"
+        disabled={pending || disabled}
+        onClick={() => {
+          dialogRef.current?.showModal();
+          cancelRef.current?.focus();
+        }}
+        className={cx(danger ? dangerOutlineButton : secondaryButton, className)}
+      >
         {label}
       </button>
       <dialog
@@ -169,12 +181,12 @@ export function ConfirmButton({
               <textarea id={reasonId} name="reason" required={!reasonOptional} maxLength={maxReason} rows={3} className={cx(inputClasses, "resize-none")} />
             </div>
           )}
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
+          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
+            <button ref={cancelRef} type="button" onClick={() => dialogRef.current?.close()} className={cx(secondaryButton, "flex-1")}>
+              {cancelLabel}
+            </button>
             <button type="submit" className={cx(danger ? dangerButton : primaryButton, "flex-1")}>
               {confirmLabel}
-            </button>
-            <button type="button" autoFocus onClick={() => dialogRef.current?.close()} className={cx(secondaryButton, "flex-1")}>
-              {cancelLabel}
             </button>
           </div>
         </form>

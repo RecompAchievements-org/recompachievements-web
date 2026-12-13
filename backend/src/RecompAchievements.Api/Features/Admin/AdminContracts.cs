@@ -11,6 +11,7 @@ public sealed record AdminGameSummaryResponse(
     string Slug,
     string Title,
     bool Featured,
+    DateTimeOffset? ReadyAt,
     int DisplayOrder,
     string SetStatus,
     int AchievementCount,
@@ -24,14 +25,17 @@ public sealed record AdminGameResponse(
     string OriginalPlatform,
     string OriginalGame,
     bool Featured,
+    DateTimeOffset? ReadyAt,
     int DisplayOrder,
     string ArtMode,
     ArtImage? Cover,
     ArtImage? Hero,
     ArtImage? Icon,
+    GameCredit[] Credits,
     int? SteamGridDbId,
     string SetStatus,
     int AchievementCount,
+    bool HasVerifiedBuild,
     AdminDeveloperResponse[] Developers,
     AdminKeyResponse[] Keys,
     AdminActionResponse[] RecentActions);
@@ -69,6 +73,10 @@ public sealed partial record CreateGameRequest(
         {
             yield return new ValidationResult("slug is 3–64 lowercase letters, digits, and single hyphens.", ["slug"]);
         }
+        else if (ReservedSlugs.Contains(Slug))
+        {
+            yield return new ValidationResult($"slug '{Slug}' is reserved for a games route.", ["slug"]);
+        }
 
         foreach (var result in AdminRules.Identity(Title, OriginalPlatform, OriginalGame)
             .Concat(GameRules.Platforms(Platforms, "platforms"))
@@ -78,12 +86,16 @@ public sealed partial record CreateGameRequest(
         }
     }
 
+    // Paths under /api/v1/games that aren't games.
+    private static readonly string[] ReservedSlugs = ["ready"];
+
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex SlugPattern();
 }
 
-/** What only admins change: the game's name and original, its place on the site, and its art. The
- *  slug is fixed once created, because it's in every link to the game.
+/** What admins change: the game's name and original, its place on the site, and its art, which only
+ *  they edit, plus the credits for people without an account, which the game's developers can also
+ *  edit in the portal. The slug is fixed once created, because it's in every link to the game.
 **/
 public sealed record UpdateGameRequest(
     [property: Required] string Title,
@@ -94,11 +106,12 @@ public sealed record UpdateGameRequest(
     [property: Required] string ArtMode,
     ArtImage? Cover,
     ArtImage? Hero,
-    ArtImage? Icon) : IValidatableObject
+    ArtImage? Icon,
+    [property: Required] GameCredit[] Credits) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        foreach (var result in AdminRules.Identity(Title, OriginalPlatform, OriginalGame))
+        foreach (var result in AdminRules.Identity(Title, OriginalPlatform, OriginalGame).Concat(GameRules.Credits(Credits, "credits")))
         {
             yield return result;
         }

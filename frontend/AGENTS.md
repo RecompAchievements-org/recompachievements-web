@@ -147,13 +147,18 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/` — home: Community Stats (`CommunityStats`, cached hourly) as a strip of tiles right under the
   hero, without a heading (each stat with its own icon and color tint, and an "Updated every hour"
   footnote on the right), featured recomps slider
-  (`FeaturedSlider`: full-bleed banners with the text on a gradient, and slim progress bars plus a
-  pause button under the card), Playing Now (`PlayingNow`: up to 20 players who
+  (`FeaturedSlider`: full-bleed banners with the text on a gradient that crossfade like the backdrop, and slim progress bars plus a
+  pause button under the card; a Ready to Play game's slide shows the verified mark top right,
+  explained by an `IconTooltip`, so the "Art by …" credit sits top left on phones and bottom right
+  on large screens), Playing Now (`PlayingNow`: up to 20 players who
   show their presence as same-height list rows in two columns (one-line presence ending in "…",
   the photo opening `PlayerPreview`) in a fixed-height panel that scrolls, and the 24-hour
   `ActivityChart` (its headline number is everyone in a game right now; hovering or tapping a bar shows its
   count through `ActivityBarsTooltip`), first on phones and beside the list on desktop at the same height;
-  cached for a minute, so it's resolved per request inside its `<Suspense>`), games, and Latest News at
+  cached for a minute, so it's resolved per request inside its `<Suspense>`), Ready to Play
+  (`ReadyToPlay`: the games admins released, newest first, the 20 most recent as poster
+  cards (the `cover` art) in one row that scrolls sideways like Latest News (`scrollRow.ts`), with their compact `GameCredits`;
+  nothing when there are none; in its own `<Suspense>`), games, and Latest News at
   the bottom (`LatestNews`: the News category's pinned and recent posts as upright cards in one
   row that scrolls sideways and snaps to each card, under a title that links to the News forum with
   the forum home's `CategoryTitleLink`); primary call to action: Create Your
@@ -164,8 +169,10 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   handling changes
 - `/content-policy` — what the site hosts, image sources, removal requests; keep it in step with the
   image guardrail
-- `/games` — game directory (`GameGrid`)
-- `/games/[slug]` — game detail: info, preview notice, and achievements on the left (for a
+- `/games` — game directory (`GameDirectory`): All Games or only Ready to Play ones, as filter links
+  (`?show=ready`, each with its count) that work without JavaScript and can be shared
+- `/games/[slug]` — game detail: info (a Ready to Play pill beside the console pill for released
+  games, and "Made By" credits through `GameCredits`), preview notice, and achievements on the left (for a
   published set, `ViewerAchievementList` marks the signed-in player's unlocks, and adds their playtime; once they
   have at least one, unlocked achievements come first and the rest sit dimmed, with a lock icon, in a
   closed Locked Achievements dropdown, in its own
@@ -218,7 +225,9 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   `/moderation/users/[username]/games/[slug]` lists a player's unlocks in one game with their
   sessions, to remove, downgrade, restore, or block (`?report=` links the action to a report); `/moderation/sets` lists set
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
-  it or return it with a note (the decision panel stays mounted so its result survives the refresh)
+  it (published, or as a preview while the set was never published; a preview set is published
+  only with the developers' publication request and a verified build, else the panel says why; requests carry a
+  Publication Requested badge) or return it with a note (the decision panel stays mounted so its result survives the refresh)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
 - `/progress/[username]` — public completion progress from the player's unlocks (average completion, achievements, and
   points as tinted tiles with icons in the home stats style, then every game played with its playtime, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
@@ -227,9 +236,10 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/auth/callback/[provider]` — Route Handler where Discord and GitHub return (unprefixed path,
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);
-  `/dev/games/[slug]` manages one: details, the set draft (sent for review; CSV import and export
+  `/dev/games/[slug]` manages one: details (with the shared `CreditsFields` editor), the set draft (sent for review after a confirmation dialog; CSV import and export
   run in the browser and only fill the editor, the API checks the set on save), verified builds
-  (edited in place, retired and restored; Delete appears only while no session has used one),
+  (edited in place, retired and restored; Delete appears only while no session has used one; while
+  the set is published, the last active build's Retire and Delete are disabled with a hint),
   toggles, allowed mods, presence text (`PresenceTemplatesEditor`, per key in three languages with a
   preview), and game keys (the Game Keys section also shows the game ID to copy into
   `rca_config.game_id`). Builds and keys are listed in Active and History tabs, built on `ui/Tabs`. `noindex`;
@@ -237,10 +247,12 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   game's tags. Portal forms submit with `onSubmit` in a transition (`useDevForm`), so a refused
   change keeps what was typed. The header menu offers it to developers and admins
 - `/admin` — admins only (`requireAdmin`, `noindex`): every game and the new-game form;
-  `/admin/games/[slug]` edits a game's admin fields and art, its developers (with an account
+  `/admin/games/[slug]` releases a game to Ready to Play or withdraws it (`ReadyPanel`, Release
+  only once the set is published and the game has a verified build), edits its admin fields and art, and its credits (also editable by its developers in the portal), its developers (with an account
   search), and retires its keys with a reason (Active and History tabs); `/admin/badges` finds a
   player and grants or revokes badges with a reason; `/admin/log` is the admin log. Forms reuse the
-  portal's `usePanelForm` and `ConfirmButton`; game changes call `updateTag` for the game's tags
+  portal's `usePanelForm` and `ConfirmButton`; game and developer changes call `updateTag` for
+  `games` and the game's tag (developers are credited on public pages)
 
 `/`, `/privacy`, `/content-policy`, `/games`,
 and `/games/[slug]` are live in production:
@@ -281,8 +293,8 @@ src/
 ├── components/
 │   ├── layout/     # site chrome (SiteHeader, SiteFooter, Logo, LocaleSwitcher, SocialLinks)
 │   ├── seo/        # JsonLd for schema.org structured data
-│   ├── ui/         # generic primitives (Button, Card, Badge, ExternalLink, Skeleton, HumanCheck)
-│   └── <feature>/  # feature components (admin/, auth/, comments/, dev/, forum/, game/, moderation/, profile/, progress/)
+│   ├── ui/         # generic primitives (Button, Card, Badge, ExternalLink, Skeleton, HumanCheck, VerifiedIcon, IconTooltip)
+│   └── <feature>/  # feature components (admin/, auth/, comments/, dev/, devtools/, forum/, game/, home/, moderation/, profile/, progress/)
 ├── lib/
 │   ├── api/        # data access layer: server-only calls to the .NET API and their response types
 │   ├── auth/       # session.ts (account cookies, current account); forms.ts (form rules, error codes)

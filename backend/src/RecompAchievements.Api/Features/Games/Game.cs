@@ -21,9 +21,30 @@ public sealed class Game
     public DateOnly? ReleasedAt { get; set; }
     public GameArt? Art { get; set; }
     public int? SteamGridDbId { get; set; }
+    // When an admin released the game to Ready to Play (published set, verified build); null when it isn't there.
+    public DateTimeOffset? ReadyAt { get; set; }
+    public List<GameCredit> Credits { get; set; } = [];
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
     public List<AchievementSet> Sets { get; init; } = [];
+}
+
+/** Someone credited for a recomp who may have no account here (e.g. its upstream authors), written
+ *  by an admin or the game's developers. The game's linked developer accounts are credited
+ *  separately, from game_developers.
+**/
+public sealed class GameCredit
+{
+    public required string Name { get; set; }
+    public string? Url { get; set; }
+
+    // Validated credits as they're stored: trimmed, with a blank link saved as none.
+    public static List<GameCredit> Cleaned(IEnumerable<GameCredit> credits) =>
+        [.. credits.Select(credit => new GameCredit
+        {
+            Name = credit.Name.Trim(),
+            Url = string.IsNullOrWhiteSpace(credit.Url) ? null : credit.Url.Trim(),
+        })];
 }
 
 // A group of a game's achievements; every game has one core set (subsets come later).
@@ -101,7 +122,7 @@ internal static class AchievementSetStatus
 
 internal static class GameVocabulary
 {
-    public static readonly string[] OriginalPlatforms = ["n64", "gamecube", "wii", "ps1", "ps2", "ps3", "ps4", "xbox", "xbox360"];
+    public static readonly string[] OriginalPlatforms = ["n64", "gamecube", "wii", "switch", "ps1", "ps2", "ps3", "ps4", "xbox", "xbox360"];
     public static readonly string[] Platforms = ["windows", "linux", "macos", "steam_deck"];
     public static readonly string[] RarityTiers = ["common", "uncommon", "rare", "epic", "legendary"];
     public static readonly string[] AchievementKinds = ["progression", "win_condition", "standard"];
@@ -122,6 +143,7 @@ internal sealed class GameConfiguration : IEntityTypeConfiguration<Game>
         builder.Property(game => game.LatestVersion).HasMaxLength(32);
         builder.ComplexProperty(game => game.Summary, text => text.ToJson());
         builder.ComplexProperty(game => game.Art, art => art.ToJson());
+        builder.ComplexCollection(game => game.Credits, credit => credit.ToJson());
         builder.HasMany(game => game.Sets).WithOne().HasForeignKey(set => set.GameId).OnDelete(DeleteBehavior.Cascade);
     }
 }

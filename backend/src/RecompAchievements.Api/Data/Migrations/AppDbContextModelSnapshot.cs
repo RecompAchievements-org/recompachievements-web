@@ -713,6 +713,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("platforms");
 
+                    b.Property<DateTimeOffset?>("ReadyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ready_at");
+
                     b.Property<DateOnly?>("ReleasedAt")
                         .HasColumnType("date")
                         .HasColumnName("released_at");
@@ -784,6 +788,20 @@ namespace RecompAchievements.Api.Data.Migrations
 
                             b1
                                 .ToJson("art")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Credits", "RecompAchievements.Api.Features.Games.Game.Credits#GameCredit", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("Url");
+
+                            b1
+                                .ToJson("credits")
                                 .HasColumnType("jsonb");
                         });
 
@@ -1162,6 +1180,10 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.Property<Guid>("SetId")
                         .HasColumnType("uuid")
                         .HasColumnName("set_id");
+
+                    b.Property<bool>("PublicationRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("publication_requested");
 
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(1000)

@@ -10,8 +10,10 @@ import { GameDetailsCard } from "@/components/game/GameDetailsCard";
 import { GameArt } from "@/components/game/GameArt";
 import { GameArtCredits } from "@/components/game/GameArtCredits";
 import { GameBackdrop } from "@/components/game/GameBackdrop";
+import { GameCredits } from "@/components/game/GameCredits";
 import { consoleName } from "@/components/game/names";
 import { PreviewNotice } from "@/components/game/PreviewNotice";
+import { VerifiedIcon } from "@/components/ui/VerifiedIcon";
 import { localeAlternates, localizePath } from "@/i18n/config";
 import { interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
@@ -100,10 +102,18 @@ async function GameDetails({ params, searchParams }: Pick<Props, "params" | "sea
             className="w-40 sm:w-full"
           />
           <div className="flex flex-col gap-4">
-            <ConsolePill
-              originalPlatform={game.originalPlatform}
-              label={interpolate(text.originalPlatform, { console: consoleName(game.originalPlatform) })}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <ConsolePill
+                originalPlatform={game.originalPlatform}
+                label={interpolate(text.originalPlatform, { console: consoleName(game.originalPlatform) })}
+              />
+              {game.readyAt && (
+                <p className="inline-flex items-center gap-1.5 rounded-full border border-success/50 bg-success/10 py-1 pr-3 pl-2 text-sm font-semibold text-success">
+                  <VerifiedIcon className="size-4" />
+                  {text.readyToPlay}
+                </p>
+              )}
+            </div>
             <h1 translate="no" className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               {game.title}
             </h1>
@@ -112,6 +122,7 @@ async function GameDetails({ params, searchParams }: Pick<Props, "params" | "sea
               {plural(locale, coreSet.achievementCount, games.achievementCount)} ·{" "}
               {plural(locale, coreSet.totalPoints, achievement.points)}
             </p>
+            <GameCredits credits={game.credits} />
           </div>
         </header>
 

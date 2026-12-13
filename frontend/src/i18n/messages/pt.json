@@ -92,6 +92,11 @@
           "other": "{count} jogadores"
         }
       }
+    },
+    "ready": {
+      "heading": "Pronto para jogar",
+      "intro": "Recomps ativos na plataforma: jogue e cada conquista que você obtiver conta.",
+      "loading": "Carregando recomps prontos…"
     }
   },
   "achievement": {
@@ -111,14 +116,20 @@
     "metaTitle": "Jogos",
     "metaDescription": "Recomps e ports nativos para PC no RecompAchievements, com seus conjuntos de conquistas.",
     "title": "Jogos",
-    "intro": "Recomps e ports nativos para PC com conjuntos de conquistas no RecompAchievements. Por enquanto, todos os conjuntos são uma prévia: as conquistas são ativadas quando o recomp integra o SDK.",
+    "intro": "Recomps e ports nativos para PC com conjuntos de conquistas no RecompAchievements. Os recomps prontos para jogar já registram conquistas; os outros mostram um conjunto de prévia até integrarem o SDK.",
     "previewBadge": "Prévia",
     "achievementCount": {
       "one": "{count} conquista",
       "other": "{count} conquistas"
     },
     "loading": "Carregando jogos…",
-    "unavailable": "Não foi possível carregar os jogos agora. Tente novamente em instantes."
+    "unavailable": "Não foi possível carregar os jogos agora. Tente novamente em instantes.",
+    "filter": {
+      "label": "Filtrar jogos",
+      "all": "Todos os jogos",
+      "ready": "Pronto para jogar",
+      "noneReady": "Ainda não há nenhum recomp pronto para jogar. Volte em breve."
+    }
   },
   "game": {
     "metaDescription": "{title}: {count} conquistas no RecompAchievements.",
@@ -152,7 +163,12 @@
     "noLicense": "Não informada",
     "achievements": "Conquistas",
     "yourPlaytime": "Você jogou por {time}.",
-    "lockedAchievements": "Conquistas bloqueadas"
+    "lockedAchievements": "Conquistas bloqueadas",
+    "readyToPlay": "Pronto para jogar",
+    "credits": {
+      "heading": "Feito por",
+      "by": "Por {names}"
+    }
   },
   "comments": {
     "label": "Seu comentário",
@@ -214,7 +230,9 @@
     "pause": "Pausar apresentação",
     "play": "Reproduzir apresentação",
     "viewAchievements": "Ver conquistas",
-    "artCredit": "Arte de {author} · SteamGridDB"
+    "artCredit": "Arte de {author} · SteamGridDB",
+    "readyLabel": "Pronto para jogar",
+    "readyTooltip": "Pronto para jogar: este recomp está ativo na plataforma e suas conquistas contam."
   },
   "notFound": {
     "metaTitle": "Página não encontrada",
@@ -883,6 +901,7 @@
       },
       "decisions": {
         "approved": "Aprovado",
+        "approved_preview": "Aprovado como prévia",
         "returned": "Devolvido"
       },
       "allSets": "Todas as revisões",
@@ -903,6 +922,10 @@
       "step": "Etapa {step}",
       "history": "Decisões sobre este conjunto",
       "approve": "Aprovar",
+      "approvePublish": "Aprovar e publicar",
+      "approvePreview": "Aprovar como prévia",
+      "approvePreviewTitle": "Aprovar como prévia?",
+      "approvePreviewBody": "O rascunho se torna o conjunto atual como prévia: o jogo aparece no site, mas suas conquistas ainda não podem ser obtidas. Ele é publicado quando os desenvolvedores solicitarem a publicação e um moderador aprovar. Os desenvolvedores recebem um e-mail.",
       "approveTitle": "Aprovar este rascunho?",
       "approveBody": "O rascunho se torna o conjunto publicado, e os desenvolvedores recebem um e-mail.",
       "approveNote": "Nota (opcional, fica no registro e é enviada por e-mail aos desenvolvedores)",
@@ -919,10 +942,16 @@
         "not_in_review": "Este rascunho não aguarda mais revisão.",
         "draft_invalid": "O rascunho viola as regras do conjunto. Devolva-o com uma nota.",
         "published_achievement_removed": "O rascunho remove conquistas publicadas. Devolva-o com uma nota.",
+        "set_published": "Este conjunto já está publicado e não pode voltar a ser uma prévia. Aprove e publique, ou devolva.",
         "not_found": "Este jogo não existe mais.",
         "rateLimited": "Muitas alterações em pouco tempo. Aguarde um momento.",
-        "unavailable": "Algo deu errado. Tente novamente em alguns minutos."
-      }
+        "unavailable": "Algo deu errado. Tente novamente em alguns minutos.",
+        "publication_not_requested": "Os desenvolvedores não solicitaram a publicação. Aprove como prévia ou devolva.",
+        "no_verified_build": "O jogo não tem uma build verificada, então o conjunto ainda não pode ser publicado."
+      },
+      "publicationRequested": "Publicação solicitada",
+      "publishNotRequested": "Os desenvolvedores não solicitaram a publicação, então este rascunho só pode ser aprovado como prévia ou devolvido.",
+      "publishNoBuild": "Os desenvolvedores solicitaram a publicação, mas o jogo ainda não tem uma build verificada. Aprove como prévia ou devolva."
     },
     "unlocks": {
       "heading": "Conquistas",
@@ -1151,7 +1180,10 @@
       "keys_unavailable": "Não é possível emitir chaves do jogo agora. Tente de novo mais tarde.",
       "not_found": "Este jogo não está mais disponível para você.",
       "rateLimited": "Muitas alterações em pouco tempo. Aguarde um momento.",
-      "unavailable": "Algo deu errado. Tente de novo em alguns minutos."
+      "unavailable": "Algo deu errado. Tente de novo em alguns minutos.",
+      "no_verified_build": "Registre uma build verificada do recomp antes de solicitar a publicação.",
+      "already_published": "Este conjunto já está publicado. Envie o rascunho para revisão.",
+      "last_verified_build": "Um jogo publicado mantém pelo menos uma build verificada. Registre primeiro a substituta e depois retire esta."
     },
     "languages": {
       "en": "Inglês",
@@ -1172,7 +1204,16 @@
       "releasedAt": "Data de lançamento",
       "steamGridDbId": "ID do jogo no SteamGridDB",
       "steamGridDbIdHint": "O número no endereço do jogo no SteamGridDB. Ao mudá-lo, a arte do jogo é escolhida de novo.",
-      "save": "Salvar detalhes"
+      "save": "Salvar detalhes",
+      "credits": {
+        "legend": "Créditos",
+        "hint": "Pessoas a creditar que não têm conta aqui, como os autores originais do recomp. As contas de desenvolvedores deste jogo são creditadas por conta própria.",
+        "none": "Ainda não há créditos.",
+        "name": "Nome",
+        "url": "Link (opcional)",
+        "add": "Adicionar crédito",
+        "remove": "Remover"
+      }
     },
     "set": {
       "heading": "Conjunto de conquistas",
@@ -1210,7 +1251,8 @@
       "setError": "O conjunto quebra uma regra. Confira as regras acima.",
       "save": "Salvar rascunho",
       "submit": "Enviar para revisão",
-      "submitting": "Enviando…",
+      "submitTitle": "Enviar o rascunho para revisão?",
+      "submitBody": "Um moderador que não desenvolve este jogo faz a revisão. Até ele aprovar ou devolver, o rascunho não pode ser editado, e o conjunto atual continua como está.",
       "discard": "Descartar rascunho",
       "discardTitle": "Descartar o rascunho?",
       "discardBody": "Todas as alterações do rascunho serão perdidas. O conjunto atual continua como está.",
@@ -1228,7 +1270,12 @@
         "tooLarge": "O arquivo é grande demais para um conjunto de conquistas.",
         "missingColumns": "O arquivo precisa destas colunas: {columns}.",
         "invalidValue": "Conquista {row}: o valor de {column} não é válido."
-      }
+      },
+      "requestPublication": "Solicitar publicação",
+      "requestPublicationTitle": "Solicitar a publicação do conjunto?",
+      "requestPublicationBody": "Solicite apenas quando o conjunto estiver completo e o recomp tiver integrado o SDK, com a build de lançamento registrada abaixo como build verificada. Um moderador revisa o rascunho; se ele aprovar, o conjunto é publicado e os jogadores começam a obter as conquistas. Depois disso, conquistas publicadas não podem ser removidas nem renomeadas.",
+      "publicationNeedsBuild": "Para solicitar a publicação, registre primeiro a build de lançamento do recomp em Builds verificadas.",
+      "inReviewPublication": "Enviado para revisão com solicitação de publicação em {date}. Você poderá editá-lo de novo quando a revisão terminar."
     },
     "builds": {
       "heading": "Builds verificadas",
@@ -1258,7 +1305,8 @@
       "save": "Salvar alterações",
       "delete": "Excluir",
       "deleteTitle": "Excluir esta build?",
-      "deleteBody": "Nenhuma sessão usou esta build ainda, então ela pode ser excluída, por exemplo se foi registrada por engano. Isso não pode ser desfeito."
+      "deleteBody": "Nenhuma sessão usou esta build ainda, então ela pode ser excluída, por exemplo se foi registrada por engano. Isso não pode ser desfeito.",
+      "lastBuild": "Um jogo publicado sempre mantém uma build verificada: registre a nova build antes de retirar ou excluir esta."
     },
     "toggles": {
       "heading": "Opções",
@@ -1343,7 +1391,8 @@
       "featured": "Destaque",
       "hidden": "Oculto até seu conjunto ter conquistas",
       "order": "Ordem {order}",
-      "manage": "Gerenciar"
+      "manage": "Gerenciar",
+      "ready": "Pronto para jogar"
     },
     "setStatus": {
       "preview": "Prévia",
@@ -1374,7 +1423,7 @@
     },
     "identity": {
       "heading": "Jogo",
-      "intro": "Campos que só administradores alteram: o nome do jogo e o original, seu lugar no site e sua arte.",
+      "intro": "Campos que só administradores alteram: o nome do jogo e o original, seu lugar no site e sua arte. Os créditos são compartilhados: os desenvolvedores do jogo também podem editá-los no portal de desenvolvedores.",
       "title": "Título",
       "originalPlatform": "Console original",
       "originalGame": "Jogo original",
@@ -1396,7 +1445,16 @@
       "imageUrl": "Link da imagem",
       "sourceUrl": "Página no SteamGridDB",
       "author": "Artista",
-      "save": "Salvar jogo"
+      "save": "Salvar jogo",
+      "credits": {
+        "legend": "Créditos",
+        "hint": "Pessoas a creditar que não têm conta aqui, como os autores originais do recomp. As contas de desenvolvedores adicionadas abaixo são creditadas por conta própria.",
+        "none": "Ainda não há créditos.",
+        "name": "Nome",
+        "url": "Link (opcional)",
+        "add": "Adicionar crédito",
+        "remove": "Remover"
+      }
     },
     "developers": {
       "heading": "Desenvolvedores",
@@ -1478,7 +1536,9 @@
         "remove_developer": "removeu um desenvolvedor",
         "retire_key": "retirou uma chave",
         "grant_badge": "concedeu um emblema",
-        "revoke_badge": "retirou um emblema"
+        "revoke_badge": "retirou um emblema",
+        "release_game": "colocou o jogo em \"Pronto para jogar\"",
+        "withdraw_game": "tirou o jogo de \"Pronto para jogar\""
       }
     },
     "errors": {
@@ -1492,12 +1552,32 @@
       "badge_not_held": "Não tem este emblema.",
       "not_found": "Este jogo ou esta conta não existe mais.",
       "rateLimited": "Muitas alterações em pouco tempo. Aguarde um momento.",
-      "unavailable": "Algo deu errado. Tente novamente em alguns minutos."
+      "unavailable": "Algo deu errado. Tente novamente em alguns minutos.",
+      "set_not_published": "Só um jogo com o conjunto de conquistas publicado pode entrar em \"Pronto para jogar\".",
+      "already_ready": "Este jogo já está em \"Pronto para jogar\".",
+      "not_ready": "Este jogo não está em \"Pronto para jogar\".",
+      "no_verified_build": "Só um jogo com uma build verificada pode entrar em \"Pronto para jogar\"."
     },
     "saved": "Salvo.",
     "saving": "Salvando…",
     "cancel": "Cancelar",
-    "fieldError": "Verifique este campo."
+    "fieldError": "Verifique este campo.",
+    "ready": {
+      "heading": "Pronto para jogar",
+      "intro": "Os jogos colocados aqui aparecem na seção \"Pronto para jogar\" da página inicial e levam uma marca de verificado em todo o site. Só um jogo com o conjunto de conquistas publicado e uma build verificada pode entrar.",
+      "isReady": "Em \"Pronto para jogar\"",
+      "notReady": "Fora de \"Pronto para jogar\"",
+      "since": "Colocado em {date}",
+      "canRelease": "O conjunto está publicado, então ele pode entrar em \"Pronto para jogar\".",
+      "needsPublished": "O conjunto de conquistas precisa estar publicado antes de o jogo entrar em \"Pronto para jogar\".",
+      "release": "Lançar",
+      "releaseTitle": "Lançar este jogo em \"Pronto para jogar\"?",
+      "releaseBody": "Ele aparecerá primeiro na seção \"Pronto para jogar\" da página inicial e mostrará a marca de verificado na página, nos cartões e no slide.",
+      "withdraw": "Retirar",
+      "withdrawTitle": "Retirar este jogo?",
+      "withdrawBody": "Ele sai da seção \"Pronto para jogar\" e perde a marca de verificado. O conjunto de conquistas e os desbloqueios de cada jogador permanecem.",
+      "needsBuild": "Ele precisa de uma build verificada, registrada pelos desenvolvedores no portal, antes de entrar em \"Pronto para jogar\"."
+    }
   },
   "devtools": {
     "toggle": "Menu dev",
@@ -1513,6 +1593,12 @@
     "stats": "Estatísticas da comunidade de teste",
     "progress": "Progresso de conquistas de teste",
     "playtime": "Tempo de jogo de teste",
-    "news": "Notícias de teste"
+    "news": "Notícias de teste",
+    "readyLegend": "Pronto para jogar",
+    "ready": {
+      "off": "Dados reais",
+      "one": "Teste: 1 jogo pronto",
+      "three": "Teste: 3 jogos prontos"
+    }
   }
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
+import { VerifiedIcon } from "@/components/ui/VerifiedIcon";
 import { localizePath } from "@/i18n/config";
 import { plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
@@ -9,7 +10,7 @@ import { GameArt } from "./GameArt";
 
 export async function GameCard({ game }: { game: GameSummary }) {
   const locale = await getLocale();
-  const { games, achievement } = await getMessages();
+  const { games, achievement, game: gameText } = await getMessages();
 
   return (
     <Link
@@ -20,8 +21,15 @@ export async function GameCard({ game }: { game: GameSummary }) {
       <GameArt image={game.art?.hero} game={game} variant="card" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 translate="no" className="font-display text-lg leading-snug font-semibold group-hover:text-accent">
-            {game.title}
+          <h3 className="font-display text-lg leading-snug font-semibold group-hover:text-accent">
+            <span translate="no">{game.title}</span>
+            {/** The whole card is a link, so the mark explains itself with a hover title and hidden text instead of a button. **/}
+            {game.readyAt && (
+              <span title={gameText.readyToPlay} className="ml-1.5 inline-flex align-[-0.2em]">
+                <VerifiedIcon className="size-5" />
+                <span className="sr-only">{gameText.readyToPlay}</span>
+              </span>
+            )}
           </h3>
           {game.setStatus === "preview" && <Badge tone="accent">{games.previewBadge}</Badge>}
         </div>

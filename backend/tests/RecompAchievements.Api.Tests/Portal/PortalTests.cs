@@ -124,7 +124,7 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Details_are_validated_and_a_new_SteamGridDB_id_drops_picked_art()
+    public async Task Details_and_credits_are_validated_and_a_new_SteamGridDB_id_drops_picked_art()
     {
         using var client = factory.CreateWebsiteClient();
         var (developer, developerId) = await NewAccount();
@@ -139,6 +139,7 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
             repoUrl = "http://example.com/repo",
             releasedAt = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2),
             steamGridDbId = 0,
+            credits = new[] { new { name = "Upstream Authors", url = "ftp://example.com" } },
         });
         var errors = (await Json(invalid, HttpStatusCode.BadRequest)).GetProperty("errors");
         var updated = await Json(await Send(client, HttpMethod.Put, $"{Dev}/{slug}/details", developer, new
@@ -150,15 +151,20 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
             latestVersion = "2.0.0",
             releasedAt = "2026-01-02",
             steamGridDbId = 42,
+            credits = new[] { new { name = "  Upstream Authors ", url = (string?)null } },
         }), HttpStatusCode.OK);
 
         Assert.True(errors.TryGetProperty("summary", out _));
         Assert.True(errors.TryGetProperty("platforms", out _));
         Assert.True(errors.TryGetProperty("repoUrl", out _));
         Assert.True(errors.TryGetProperty("steamGridDbId", out _));
+        Assert.True(errors.TryGetProperty("credits[0].url", out _));
         var details = updated.GetProperty("details");
         Assert.Equal("Nuevo resumen", details.GetProperty("summary").GetProperty("es").GetString());
         Assert.Equal(42, details.GetProperty("steamGridDbId").GetInt32());
+        var credit = Assert.Single(details.GetProperty("credits").EnumerateArray());
+        Assert.Equal("Upstream Authors", credit.GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, credit.GetProperty("url").ValueKind);
         await WithDb(factory, async db => Assert.Null((await db.Games.SingleAsync(g => g.Slug == slug, Ct)).Art));
     }
 
@@ -174,6 +180,7 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
             summary = new { en = "Summary" },
             platforms = Windows,
             releasedAt = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2),
+            credits = Array.Empty<object>(),
         });
 
         Assert.True((await Json(response, HttpStatusCode.BadRequest)).GetProperty("errors").TryGetProperty("releasedAt", out _));
@@ -263,6 +270,34 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, restored.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknownRestore.StatusCode);
         Assert.Equal(JsonValueKind.Null, afterRestore.GetProperty("builds")[0].GetProperty("retiredAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_published_game_keeps_its_last_verified_build_until_a_replacement_is_registered()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (developer, developerId) = await NewAccount();
+        var slug = await NewGame(developerId);
+        var hash = () => (Convert.ToHexString(Guid.NewGuid().ToByteArray()) + Convert.ToHexString(Guid.NewGuid().ToByteArray())).ToLowerInvariant();
+        string BuildPath(JsonElement build) => $"{Dev}/{slug}/builds/{build.GetProperty("id").GetGuid()}";
+
+        var first = await Json(await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds", developer, new { platform = "linux", arch = "x86_64", sha256 = hash(), label = "1.0" }), HttpStatusCode.Created);
+        await WithDb(factory, db => db.AchievementSets.Where(s => db.Games.Any(g => g.Id == s.GameId && g.Slug == slug))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, AchievementSetStatus.Published), Ct));
+        using var retireLast = await Send(client, HttpMethod.Post, $"{BuildPath(first)}/retire", developer);
+        using var deleteLast = await Send(client, HttpMethod.Delete, BuildPath(first), developer);
+        var second = await Json(await Send(client, HttpMethod.Post, $"{Dev}/{slug}/builds", developer, new { platform = "linux", arch = "x86_64", sha256 = hash(), label = "1.1" }), HttpStatusCode.Created);
+        using var retireReplaced = await Send(client, HttpMethod.Post, $"{BuildPath(first)}/retire", developer);
+        using var retireAgain = await Send(client, HttpMethod.Post, $"{BuildPath(first)}/retire", developer);
+        using var deleteRetired = await Send(client, HttpMethod.Delete, BuildPath(first), developer);
+        using var retireNewLast = await Send(client, HttpMethod.Post, $"{BuildPath(second)}/retire", developer);
+
+        Assert.Equal("last_verified_build", await ProblemCode(retireLast));
+        Assert.Equal("last_verified_build", await ProblemCode(deleteLast));
+        Assert.Equal(HttpStatusCode.NoContent, retireReplaced.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, retireAgain.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, deleteRetired.StatusCode);
+        Assert.Equal("last_verified_build", await ProblemCode(retireNewLast));
     }
 
     [Fact]

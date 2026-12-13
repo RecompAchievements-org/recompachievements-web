@@ -13,7 +13,8 @@ using RecompAchievements.Api.Infrastructure.Media;
 namespace RecompAchievements.Api.Features.Admin;
 
 /** The admin area: create games, edit what only admins change (title, original game, featured flag,
- *  order, art), choose each game's developers, and retire any game's keys in an emergency. Every
+ *  order, art, credits), release games to Ready to Play or withdraw them, choose each game's
+ *  developers, and retire any game's keys in an emergency. Every
  *  route re-reads the role from the database and answers 404 to anyone but an enabled admin. Each
  *  change commits together with its entry in the admin log.
 **/
@@ -36,7 +37,9 @@ internal static partial class AdminEndpoints
 
         var writes = admin.MapGroup("/").RequireRateLimiting(RateLimiting.AdminPolicy);
         writes.MapPost("/games", CreateGameAsync).WithSummary("Create a game with an empty preview set");
-        writes.MapPut("/games/{slug}", UpdateGameAsync).WithSummary("Change a game's title, original game, place on the site, and art");
+        writes.MapPut("/games/{slug}", UpdateGameAsync).WithSummary("Change a game's title, original game, place on the site, art, and credits");
+        writes.MapPost("/games/{slug}/ready", ReleaseGameAsync).WithSummary("Release a game with a published set and a verified build to Ready to Play");
+        writes.MapPost("/games/{slug}/ready/withdraw", WithdrawGameAsync).WithSummary("Take a game out of Ready to Play");
         writes.MapPost("/games/{slug}/developers", AddDeveloperAsync).WithSummary("Make an account a developer of the game");
         writes.MapPost("/games/{slug}/developers/{username}/remove", RemoveDeveloperAsync).WithSummary("Remove a developer from the game");
         writes.MapPost("/games/{slug}/keys/{keyId}/retire", RetireKeyAsync).WithSummary("Retire a game key in an emergency");
@@ -72,6 +75,7 @@ internal static partial class AdminEndpoints
                 g.Slug,
                 g.Title,
                 g.Featured,
+                g.ReadyAt,
                 g.DisplayOrder,
                 g.Sets.Where(s => s.Kind == AchievementSetKind.Core).Select(s => s.Status).FirstOrDefault() ?? AchievementSetStatus.Preview,
                 g.Sets.Where(s => s.Kind == AchievementSetKind.Core).Select(s => s.Achievements.Count).FirstOrDefault(),
@@ -132,14 +136,17 @@ internal static partial class AdminEndpoints
             game.OriginalPlatform,
             game.OriginalGame,
             game.Featured,
+            game.ReadyAt,
             game.DisplayOrder,
             mode,
             custom?.Cover,
             custom?.Hero,
             custom?.Icon,
+            [.. game.Credits],
             game.SteamGridDbId,
             set.Status,
             set.Count,
+            await db.GameBuilds.HasVerifiedBuildAsync(gameId, cancellationToken),
             developers,
             keys,
             recent);
@@ -244,8 +251,68 @@ internal static partial class AdminEndpoints
             // Keep art the API already picked; with none, GameArtFiller picks it on the next start.
             _ => game.Art is { AutoPicked: true } ? game.Art : null,
         };
+        game.Credits = GameCredit.Cleaned(request.Credits);
         game.UpdatedAt = now;
         db.AdminActions.Add(new AdminAction { AdminId = AdminId(context), Action = AdminActionKinds.UpdateGame, GameId = game.Id, CreatedAt = now });
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Ok((await LoadAsync(db, game.Id, cancellationToken))!);
+    }
+
+    /** Puts a game in the home page's Ready to Play section. Only a game whose core set passed review
+     *  (published, which never goes back to preview) and that has a verified build can be released.
+    **/
+    private static async Task<Results<Ok<AdminGameResponse>, NotFound, ProblemHttpResult>> ReleaseGameAsync(
+        string slug, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var game = await db.Games.AsTracking().FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
+        if (game is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (game.ReadyAt is not null)
+        {
+            return Problem(StatusCodes.Status409Conflict, "already_ready", "The game is already in Ready to Play");
+        }
+
+        if (!await db.AchievementSets.AnyAsync(
+                s => s.GameId == game.Id && s.Kind == AchievementSetKind.Core && s.Status == AchievementSetStatus.Published, cancellationToken))
+        {
+            return Problem(StatusCodes.Status409Conflict, "set_not_published", "Only a game whose achievement set is published can be released");
+        }
+
+        if (!await db.GameBuilds.HasVerifiedBuildAsync(game.Id, cancellationToken))
+        {
+            return Problem(StatusCodes.Status409Conflict, "no_verified_build", "Only a game with a verified build can be released");
+        }
+
+        var now = time.GetUtcNow();
+        game.ReadyAt = now;
+        game.UpdatedAt = now;
+        db.AdminActions.Add(new AdminAction { AdminId = AdminId(context), Action = AdminActionKinds.ReleaseGame, GameId = game.Id, CreatedAt = now });
+        await db.SaveChangesAsync(cancellationToken);
+        return TypedResults.Ok((await LoadAsync(db, game.Id, cancellationToken))!);
+    }
+
+    // Takes a game out of Ready to Play; its set and every player's unlocks stay as they are.
+    private static async Task<Results<Ok<AdminGameResponse>, NotFound, ProblemHttpResult>> WithdrawGameAsync(
+        string slug, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var game = await db.Games.AsTracking().FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
+        if (game is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (game.ReadyAt is null)
+        {
+            return Problem(StatusCodes.Status409Conflict, "not_ready", "The game isn't in Ready to Play");
+        }
+
+        var now = time.GetUtcNow();
+        game.ReadyAt = null;
+        game.UpdatedAt = now;
+        db.AdminActions.Add(new AdminAction { AdminId = AdminId(context), Action = AdminActionKinds.WithdrawGame, GameId = game.Id, CreatedAt = now });
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok((await LoadAsync(db, game.Id, cancellationToken))!);
     }

@@ -81,6 +81,7 @@ async function Review({ params }: Pick<Props, "params">) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={review.setStatus === "published" ? "success" : "neutral"}>{copy.setStatus[review.setStatus as keyof typeof copy.setStatus] ?? review.setStatus}</Badge>
           <Badge>{interpolate(copy.revision, { revision: formatNumber(locale, review.revision) })}</Badge>
+          {draft?.status === "in_review" && draft.publicationRequested && <Badge tone="accent">{copy.publicationRequested}</Badge>}
         </div>
         <p className="text-sm text-muted wrap-anywhere">
           {review.developers.length > 0 ? (
@@ -107,7 +108,15 @@ async function Review({ params }: Pick<Props, "params">) {
               </p>
             )}
           </div>
-          <SetReviewPanel slug={review.slug} waiting={draft?.status === "in_review"} canReview={review.canReview} copy={copy} />
+          <SetReviewPanel
+            slug={review.slug}
+            waiting={draft?.status === "in_review"}
+            canReview={review.canReview}
+            preview={review.setStatus === "preview"}
+            publicationRequested={draft?.publicationRequested ?? false}
+            hasVerifiedBuild={review.hasVerifiedBuild}
+            copy={copy}
+          />
           {draft?.status === "in_review" ? (
             <>
               <p className="text-sm leading-relaxed text-muted">{copy.draftIntro}</p>

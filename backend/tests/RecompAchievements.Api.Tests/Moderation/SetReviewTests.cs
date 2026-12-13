@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Features.Games;
@@ -93,13 +94,28 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
     };
 
     // A developer saves a draft and sends it for review.
-    private static async Task Submit(HttpClient client, string slug, string session, params object[] achievements)
+    private static Task Submit(HttpClient client, string slug, string session, params object[] achievements) =>
+        SendDraft(client, slug, session, false, achievements);
+
+    // A developer saves a draft and sends it asking for publication (the game needs a verified build).
+    private static Task SubmitForPublication(HttpClient client, string slug, string session, params object[] achievements) =>
+        SendDraft(client, slug, session, true, achievements);
+
+    private static async Task SendDraft(HttpClient client, string slug, string session, bool requestPublication, object[] achievements)
     {
         using var saved = await Send(client, HttpMethod.Put, $"{Dev}/{slug}/set/draft", session, new { achievements });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-        using var submitted = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/set/draft/submit", session);
+        using var submitted = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/set/draft/submit", session, new { requestPublication });
         Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
     }
+
+    // Registers a verified build, the sign that the recomp integrated the SDK.
+    private Task AddBuild(string slug) => WithDb(factory, async db =>
+    {
+        var gameId = await db.Games.Where(g => g.Slug == slug).Select(g => g.Id).SingleAsync(Ct);
+        db.GameBuilds.Add(new GameBuild { GameId = gameId, Platform = "linux", Arch = "x86_64", Sha256 = new string('b', 64), Label = "1.0" });
+        await db.SaveChangesAsync(Ct);
+    });
 
     private static async Task<JsonElement> Json(HttpResponseMessage response, HttpStatusCode expected)
     {
@@ -153,7 +169,8 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
         var moderator = await NewAccount("moderator");
         var slug = await NewGame([developer.Id], "FINISH", "OLD");
         var finishId = (await LiveAchievements(slug)).Single(a => a.ApiKeyName == "FINISH").Id;
-        await Submit(client, slug, developer.Session, Achievement("NEW"), Achievement("FINISH", "win_condition"));
+        await AddBuild(slug);
+        await SubmitForPublication(client, slug, developer.Session, Achievement("NEW"), Achievement("FINISH", "win_condition"));
 
         var approved = await Json(await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { note = "Looks good." }), HttpStatusCode.OK);
         using var again = await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { });
@@ -177,13 +194,79 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task A_set_can_go_live_as_a_preview_and_be_published_later_but_never_back()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var developer = await NewAccount();
+        var moderator = await NewAccount("moderator");
+        var slug = await NewGame([developer.Id]);
+        async Task<string?> ListedStatus() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/games", Ct)).EnumerateArray()
+            .Where(g => g.GetProperty("slug").GetString() == slug).Select(g => g.GetProperty("setStatus").GetString()).SingleOrDefault();
+
+        await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
+        var asPreview = await Json(await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { preview = true }), HttpStatusCode.OK);
+        var listedAsPreview = await ListedStatus();
+        await AddBuild(slug);
+        await SubmitForPublication(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
+        var published = await Json(await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { }), HttpStatusCode.OK);
+        await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
+        using var backToPreview = await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { preview = true });
+
+        Assert.Equal("preview", asPreview.GetProperty("setStatus").GetString());
+        Assert.Equal("approved_preview", asPreview.GetProperty("history")[0].GetProperty("decision").GetString());
+        Assert.Equal("preview", listedAsPreview);
+        Assert.Equal("published", published.GetProperty("setStatus").GetString());
+        Assert.Equal(2, published.GetProperty("revision").GetInt32());
+        Assert.Equal("set_published", await ProblemCode(backToPreview));
+        Assert.Equal("published", await ListedStatus());
+        Assert.Single(factory.Emails.To(developer.Email), m => m.Subject.Contains("as a preview", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Publishing_needs_the_developers_request_and_a_verified_build()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var developer = await NewAccount();
+        var moderator = await NewAccount("moderator");
+        var slug = await NewGame([developer.Id], "FINISH");
+        object[] set = [Achievement("FINISH", "win_condition")];
+
+        using (await Send(client, HttpMethod.Put, $"{Dev}/{slug}/set/draft", developer.Session, new { achievements = set }))
+        {
+        }
+
+        using var requestWithoutBuild = await Send(client, HttpMethod.Post, $"{Dev}/{slug}/set/draft/submit", developer.Session, new { requestPublication = true });
+        await Submit(client, slug, developer.Session, set);
+        using var publishUnrequested = await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { });
+        var queued = await Json(await Send(client, HttpMethod.Get, Reviews, moderator.Session), HttpStatusCode.OK);
+        using (await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/return", moderator.Session, new { note = "Ask for publication once the SDK is in." }))
+        {
+        }
+
+        await AddBuild(slug);
+        await SubmitForPublication(client, slug, developer.Session, set);
+        var review = await Json(await Send(client, HttpMethod.Get, $"{Reviews}/{slug}", moderator.Session), HttpStatusCode.OK);
+        await WithDb(factory, db => db.GameBuilds.Where(b => db.Games.Any(g => g.Id == b.GameId && g.Slug == slug))
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.RetiredAt, DateTimeOffset.UtcNow), Ct));
+        using var publishWithoutBuild = await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { });
+
+        Assert.Equal("no_verified_build", await ProblemCode(requestWithoutBuild));
+        Assert.Equal("publication_not_requested", await ProblemCode(publishUnrequested));
+        Assert.False(queued.GetProperty("pending").EnumerateArray().Single(p => p.GetProperty("slug").GetString() == slug).GetProperty("publicationRequested").GetBoolean());
+        Assert.True(review.GetProperty("draft").GetProperty("publicationRequested").GetBoolean());
+        Assert.True(review.GetProperty("hasVerifiedBuild").GetBoolean());
+        Assert.Equal("no_verified_build", await ProblemCode(publishWithoutBuild));
+    }
+
+    [Fact]
     public async Task A_new_game_appears_publicly_once_its_first_set_is_approved()
     {
         using var client = factory.CreateWebsiteClient();
         var developer = await NewAccount();
         var moderator = await NewAccount("moderator");
         var slug = await NewGame([developer.Id]);
-        await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
+        await AddBuild(slug);
+        await SubmitForPublication(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
 
         using var before = await client.GetAsync($"/api/v1/games/{slug}", Ct);
         using (await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { }))
@@ -230,7 +313,8 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
         var first = await NewAccount("moderator");
         var second = await NewAccount("moderator");
         var slug = await NewGame([developer.Id], "FINISH");
-        await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"), Achievement("EXTRA"));
+        await AddBuild(slug);
+        await SubmitForPublication(client, slug, developer.Session, Achievement("FINISH", "win_condition"), Achievement("EXTRA"));
 
         var responses = await Task.WhenAll(
             Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", first.Session, new { }),

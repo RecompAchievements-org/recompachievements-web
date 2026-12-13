@@ -2,7 +2,9 @@ import { connection } from "next/server";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
+import { IconTooltip } from "@/components/ui/IconTooltip";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
+import { VerifiedIcon } from "@/components/ui/VerifiedIcon";
 import { localizePath } from "@/i18n/config";
 import { interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
@@ -92,10 +94,22 @@ export async function FeaturedSlider() {
             </ButtonLink>
           </div>
         </div>
+        {/** The top-right corner holds the Ready to Play mark, so the art credit sits top-left on
+         *  phones (the text fills the bottom there) and bottom-right on desktop.
+        **/}
+        {game.readyAt && (
+          <div className="absolute top-3 right-3">
+            <IconTooltip label={slider.readyLabel} text={slider.readyTooltip}>
+              <span className="grid size-10 place-items-center rounded-full border border-success/40 bg-background/80 shadow-lg backdrop-blur-sm">
+                <VerifiedIcon className="size-6" />
+              </span>
+            </IconTooltip>
+          </div>
+        )}
         {game.art?.hero && (
           <ExternalLink
             href={game.art.hero.sourceUrl}
-            className="absolute top-3 right-3 rounded bg-background/75 px-2 py-0.5 text-xs text-muted hover:text-foreground lg:top-auto lg:bottom-2"
+            className="absolute top-3 left-3 max-w-[calc(100%-5rem)] rounded bg-background/75 px-2 py-0.5 text-xs text-muted hover:text-foreground lg:top-auto lg:right-3 lg:bottom-2 lg:left-auto lg:max-w-none"
           >
             {interpolate(slider.artCredit, { author: game.art.hero.author })}
           </ExternalLink>

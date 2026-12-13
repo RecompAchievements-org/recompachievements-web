@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { getLocale } from "@/i18n/server";
-import { getGames } from "@/lib/api/games";
+import { getGames, type GameSummary } from "@/lib/api/games";
 import { GameCard, GameCardSkeleton } from "./GameCard";
 
 const gridClasses = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3";
@@ -20,9 +20,14 @@ export async function GameGrid({ limit, unavailable }: { limit?: number; unavail
     return <p className="text-muted">{unavailable}</p>;
   }
 
+  return <GameList games={games.slice(0, limit)} />;
+}
+
+// The cards themselves, for lists already loaded (the /games directory filters its own).
+export function GameList({ games }: { games: GameSummary[] }) {
   return (
     <ul className={gridClasses}>
-      {games.slice(0, limit).map((game) => (
+      {games.map((game) => (
         <li key={game.slug} className="flex">
           <GameCard game={game} />
         </li>

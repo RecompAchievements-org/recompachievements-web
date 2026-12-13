@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Games;
 
 namespace RecompAchievements.Api.Features.Portal;
@@ -32,6 +33,23 @@ public sealed class GameBuild
     public required string Label { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? RetiredAt { get; set; }
+}
+
+internal static class GameBuildQueries
+{
+    /** Whether a game has a verified build that isn't retired: the sign that its recomp integrated the
+     *  SDK. Publishing a set and releasing a game to Ready to Play both need one.
+    **/
+    public static Task<bool> HasVerifiedBuildAsync(this IQueryable<GameBuild> builds, Guid gameId, CancellationToken cancellationToken) =>
+        builds.AnyAsync(build => build.GameId == gameId && build.RetiredAt == null, cancellationToken);
+
+    /** Locks the game's active verified builds until the transaction ends, so none of them can be
+     *  retired or deleted meanwhile, and returns how many there are.
+    **/
+    public static async Task<int> LockVerifiedBuildsAsync(this AppDbContext db, Guid gameId, CancellationToken cancellationToken) =>
+        (await db.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM game_builds WHERE game_id = {gameId} AND retired_at IS NULL FOR UPDATE")
+            .ToListAsync(cancellationToken)).Count;
 }
 
 // A toggle the game reports, by the key its developer chose; assists make a session softcore.
@@ -91,6 +109,9 @@ public sealed class AchievementSetDraft
     public Guid UpdatedById { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
+
+    // Set when the developers sent it asking for the set to be published: complete, with the SDK integrated.
+    public bool PublicationRequested { get; set; }
 }
 
 // One achievement of a draft, stored as JSON inside the draft.

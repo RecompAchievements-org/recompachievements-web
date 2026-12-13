@@ -10,6 +10,9 @@ namespace RecompAchievements.Api.Features.Games;
 internal static partial class GameRules
 {
     public const int MaxAchievements = 300;
+    private const int MaxCredits = 8;
+    private const int MaxCreditName = 60;
+    private const int MaxCreditUrl = 300;
     private static readonly (string Tier, int Percent)[] RarityCaps = [("legendary", 10), ("epic", 20), ("rare", 30)];
     private static readonly string[] ArtImageHosts = ["cdn2.steamgriddb.com"];
     private const string ArtSourceHost = "www.steamgriddb.com";
@@ -66,6 +69,48 @@ internal static partial class GameRules
         if (releasedAt > today)
         {
             yield return new ValidationResult("releasedAt can't be in the future.", ["releasedAt"]);
+        }
+    }
+
+    /** Credits written by a game's developers or an admin: a short list of plain names, each with an
+     *  optional http(s) link, no name listed twice.
+    **/
+    public static IEnumerable<ValidationResult> Credits(IReadOnlyList<GameCredit>? credits, string field)
+    {
+        if (credits is null)
+        {
+            yield return new ValidationResult($"{field} is required (an empty list for none).", [field]);
+            yield break;
+        }
+
+        if (credits.Count > MaxCredits)
+        {
+            yield return new ValidationResult($"A game can list at most {MaxCredits} credits.", [field]);
+            yield break;
+        }
+
+        for (var index = 0; index < credits.Count; index++)
+        {
+            var credit = credits[index];
+            var at = $"{field}[{index}]";
+            if (string.IsNullOrWhiteSpace(credit.Name) || credit.Name.Trim().Length > MaxCreditName || credit.Name.Any(char.IsControl))
+            {
+                yield return new ValidationResult($"name is 1–{MaxCreditName} characters of plain text.", [$"{at}.name"]);
+            }
+
+            if (credit.Url is not null &&
+                (credit.Url.Length > MaxCreditUrl || !Uri.TryCreate(credit.Url, UriKind.Absolute, out var link) ||
+                 (link.Scheme != Uri.UriSchemeHttps && link.Scheme != Uri.UriSchemeHttp)))
+            {
+                yield return new ValidationResult($"url must be an http or https link (max {MaxCreditUrl} characters).", [$"{at}.url"]);
+            }
+        }
+
+        if (credits.Where(credit => !string.IsNullOrWhiteSpace(credit.Name))
+                .GroupBy(credit => credit.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Any(group => group.Count() > 1))
+        {
+            yield return new ValidationResult("Each name can be credited once.", [field]);
         }
     }
 

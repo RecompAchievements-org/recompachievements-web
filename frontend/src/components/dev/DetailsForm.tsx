@@ -5,6 +5,7 @@ import { Field, inputClasses } from "@/components/auth/FormParts";
 import { platformName } from "@/components/game/names";
 import type { DevGameDetails, GamePlatform } from "@/lib/api/dev";
 import { cx } from "@/lib/cx";
+import { CreditsFields } from "./CreditsFields";
 import { DevMessage, hasFieldError, PendingButton, useDevForm, type DevCopy } from "./DevParts";
 
 const platforms: GamePlatform[] = ["windows", "linux", "macos", "steam_deck"];
@@ -80,6 +81,8 @@ export function DetailsForm({ slug, details, copy }: { slug: string; details: De
           />
         </Field>
       </div>
+
+      <CreditsFields id={`${id}-credits`} initial={details.credits} copy={text.credits} fieldError={copy.fieldError} invalid={(field) => hasFieldError(state, field)} />
 
       <PendingButton label={text.save} pendingLabel={copy.saving} pending={pending} className="w-full sm:w-auto sm:self-start" />
     </form>

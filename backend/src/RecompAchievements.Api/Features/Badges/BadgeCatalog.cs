@@ -58,7 +58,7 @@ internal static class BadgeCatalog
         new(BadgeKeys.BugHunter, BadgeKinds.Recognition, "uncommon", true, 3,
             new("Bug Hunter", "Caza de bugs", "Caça aos bugs"),
             new("Reported bugs that were confirmed and fixed.", "Reportó errores que se confirmaron y corrigieron.", "Relatou bugs que foram confirmados e corrigidos.")),
-        new(BadgeKeys.AlphaTester, BadgeKinds.Recognition, "rare", false, 4,
+        new(BadgeKeys.AlphaTester, BadgeKinds.Recognition, "legendary", false, 4,
             new("Alpha Tester", "Probador de la alfa", "Testador do alfa"),
             new("Joined in the platform's early days, during the alpha and the weeks after its launch.", "Se unió en los primeros días de la plataforma, durante la alfa y las semanas posteriores a su lanzamiento.", "Entrou nos primeiros dias da plataforma, durante o alfa e as semanas seguintes ao lançamento.")),
         new(BadgeKeys.Developer, BadgeKinds.Role, "rare", false, 5,

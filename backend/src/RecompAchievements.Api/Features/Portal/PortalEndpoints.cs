@@ -88,7 +88,7 @@ internal static class PortalEndpoints
         var isAdmin = await db.Users.AnyAsync(u => u.Id == session.UserId && u.Role == UserRoles.Admin && u.IsEnabled, cancellationToken);
         var games = await db.Games
             .Where(g => isAdmin || db.GameDevelopers.Any(d => d.GameId == g.Id && d.UserId == session.UserId))
-            .OrderBy(g => g.DisplayOrder).ThenBy(g => g.Title)
+            .OrderBy(g => g.Title)
             .Select(g => new
             {
                 g.Slug,

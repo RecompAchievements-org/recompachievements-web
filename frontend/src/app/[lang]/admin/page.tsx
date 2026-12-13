@@ -79,7 +79,7 @@ async function Games() {
                         </Badge>
                       )}
                       {game.featured && <Badge tone="accent">{copy.games.featured}</Badge>}
-                      <Badge>{interpolate(copy.games.order, { order: formatNumber(locale, game.displayOrder) })}</Badge>
+                      {game.featured && <Badge>{interpolate(copy.games.sliderOrder, { order: formatNumber(locale, game.sliderOrder) })}</Badge>}
                     </div>
                     <p className="text-sm text-muted wrap-anywhere">
                       <span className="font-semibold text-foreground">{copy.games.developers}:</span>{" "}

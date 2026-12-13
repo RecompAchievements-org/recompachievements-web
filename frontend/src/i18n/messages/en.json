@@ -1390,7 +1390,7 @@
       "noDevelopers": "No developers yet",
       "featured": "Featured",
       "hidden": "Hidden until its set has achievements",
-      "order": "Order {order}",
+      "sliderOrder": "Slider {order}",
       "manage": "Manage",
       "ready": "Ready to Play"
     },
@@ -1423,13 +1423,13 @@
     },
     "identity": {
       "heading": "Game",
-      "intro": "Fields only admins change: the game’s name and original, its place on the site, and its art. Credits are shared: the game’s developers can edit them too in the developer portal.",
+      "intro": "Fields only admins change: the game’s name and original, its place in the home page slider, and its art. Credits are shared: the game’s developers can edit them too in the developer portal.",
       "title": "Title",
       "originalPlatform": "Original console",
       "originalGame": "Original game",
       "featured": "Featured on the home page",
-      "displayOrder": "Display order",
-      "displayOrderHint": "Lower numbers come first, from 0 to 10000.",
+      "sliderOrder": "Slider position",
+      "sliderOrderHint": "Among featured games in the home page slider, lower numbers come first, from 0 to 10000.",
       "art": "Art",
       "artModes": {
         "auto": "Automatic: picked from SteamGridDB",

@@ -15,7 +15,8 @@ public sealed class Game
     public required LocalizedText Summary { get; set; }
     public string? RepoUrl { get; set; }
     public string? License { get; set; }
-    public int DisplayOrder { get; set; }
+    // The game's place among featured games in the home page slider, lower first; it orders nothing else.
+    public int SliderOrder { get; set; }
     public bool Featured { get; set; }
     public string? LatestVersion { get; set; }
     public DateOnly? ReleasedAt { get; set; }
@@ -23,6 +24,8 @@ public sealed class Game
     public int? SteamGridDbId { get; set; }
     // When an admin released the game to Ready to Play (published set, verified build); null when it isn't there.
     public DateTimeOffset? ReadyAt { get; set; }
+    // When the game first went public: its core set's first approval, as a preview or published.
+    public DateTimeOffset? ListedAt { get; set; }
     public List<GameCredit> Credits { get; set; } = [];
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }

@@ -12,7 +12,7 @@ public sealed record AdminGameSummaryResponse(
     string Title,
     bool Featured,
     DateTimeOffset? ReadyAt,
-    int DisplayOrder,
+    int SliderOrder,
     string SetStatus,
     int AchievementCount,
     string[] Developers);
@@ -26,7 +26,7 @@ public sealed record AdminGameResponse(
     string OriginalGame,
     bool Featured,
     DateTimeOffset? ReadyAt,
-    int DisplayOrder,
+    int SliderOrder,
     string ArtMode,
     ArtImage? Cover,
     ArtImage? Hero,
@@ -93,16 +93,17 @@ public sealed partial record CreateGameRequest(
     private static partial Regex SlugPattern();
 }
 
-/** What admins change: the game's name and original, its place on the site, and its art, which only
- *  they edit, plus the credits for people without an account, which the game's developers can also
- *  edit in the portal. The slug is fixed once created, because it's in every link to the game.
+/** What admins change: the game's name and original, whether and where it shows in the featured
+ *  slider, and its art, which only they edit, plus the credits for people without an account,
+ *  which the game's developers can also edit in the portal. The slug is fixed once created,
+ *  because it's in every link to the game.
 **/
 public sealed record UpdateGameRequest(
     [property: Required] string Title,
     [property: Required] string OriginalPlatform,
     [property: Required] string OriginalGame,
     bool Featured,
-    [property: Range(0, 10_000)] int DisplayOrder,
+    [property: Range(0, 10_000)] int SliderOrder,
     [property: Required] string ArtMode,
     ArtImage? Cover,
     ArtImage? Hero,

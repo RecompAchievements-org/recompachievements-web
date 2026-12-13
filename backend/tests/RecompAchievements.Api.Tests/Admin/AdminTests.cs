@@ -36,13 +36,13 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         summary = new { en = "A game made by an admin." },
     };
 
-    private static object Update(string artMode = "auto", object? cover = null, bool featured = true, int displayOrder = 5, object[]? credits = null) => new
+    private static object Update(string artMode = "auto", object? cover = null, bool featured = true, int sliderOrder = 5, object[]? credits = null) => new
     {
         title = "Renamed Game",
         originalPlatform = "n64",
         originalGame = "Renamed Original",
         featured,
-        displayOrder,
+        sliderOrder,
         artMode,
         cover,
         credits = credits ?? [],
@@ -59,9 +59,10 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     /** What a passed publication review leaves behind: the core set gets its achievement and becomes
-     *  published, and (unless `withBuild` is false) the game has a verified build.
+     *  published (or stays a preview when `published` is false), and (unless `withBuild` is false)
+     *  the game has a verified build.
     **/
-    private Task Publish(string slug, bool withBuild = true) => WithDb(factory, async db =>
+    private Task Publish(string slug, bool withBuild = true, bool published = true) => WithDb(factory, async db =>
     {
         var gameId = await db.Games.Where(g => g.Slug == slug).Select(g => g.Id).SingleAsync(Ct);
         var setId = await db.AchievementSets.Where(s => s.GameId == gameId).Select(s => s.Id).SingleAsync(Ct);
@@ -81,7 +82,10 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
 
         await db.SaveChangesAsync(Ct);
-        await db.AchievementSets.Where(s => s.Id == setId).ExecuteUpdateAsync(s => s.SetProperty(set => set.Status, "published"), Ct);
+        if (published)
+        {
+            await db.AchievementSets.Where(s => s.Id == setId).ExecuteUpdateAsync(s => s.SetProperty(set => set.Status, "published"), Ct);
+        }
     });
 
     private static async Task<string[]> ReadySlugs(HttpClient client) =>
@@ -171,7 +175,7 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Artist", custom.GetProperty("cover").GetProperty("author").GetString());
         Assert.Equal("Renamed Game", custom.GetProperty("title").GetString());
         Assert.True(custom.GetProperty("featured").GetBoolean());
-        Assert.Equal(5, custom.GetProperty("displayOrder").GetInt32());
+        Assert.Equal(5, custom.GetProperty("sliderOrder").GetInt32());
         Assert.Equal("none", none.GetProperty("artMode").GetString());
         Assert.Equal("auto", auto.GetProperty("artMode").GetString());
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -306,6 +310,47 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
             var gameId = await db.Games.Where(g => g.Slug == first).Select(g => g.Id).SingleAsync(Ct);
             Assert.Equal("published", await db.AchievementSets.Where(s => s.GameId == gameId).Select(s => s.Status).SingleAsync(Ct));
         });
+    }
+
+    [Fact]
+    public async Task Games_are_listed_ready_first_then_published_then_preview_each_newest_first()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (admin, _, _) = await NewAccount("admin");
+        string[] order = ["ready-new", "ready-old", "published-new", "published-old", "preview-new", "preview-old"];
+        var slugs = new Dictionary<string, string>();
+        foreach (var role in order)
+        {
+            slugs[role] = await CreateGame(client, admin);
+            await Publish(slugs[role], published: !role.StartsWith("preview", StringComparison.Ordinal));
+        }
+        var hidden = await CreateGame(client, admin);
+
+        // Dated far ahead, so these games keep their places whatever other tests listed.
+        var start = new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await WithDb(factory, async db =>
+        {
+            for (var index = 0; index < order.Length; index++)
+            {
+                var slug = slugs[order[index]];
+                var listedAt = start.AddDays(-index);
+                DateTimeOffset? readyAt = order[index].StartsWith("ready", StringComparison.Ordinal) ? start.AddDays(-index) : null;
+                await db.Games.Where(g => g.Slug == slug).ExecuteUpdateAsync(s => s
+                    .SetProperty(g => g.ListedAt, listedAt)
+                    .SetProperty(g => g.ReadyAt, readyAt), Ct);
+            }
+        });
+
+        var mine = slugs.Values.Append(hidden).ToHashSet();
+        var listed = (await client.GetFromJsonAsync<JsonElement>("/api/v1/games", Ct)).EnumerateArray()
+            .Select(g => g.GetProperty("slug").GetString()!).Where(mine.Contains).ToArray();
+        var admins = (await Json(await Send(client, HttpMethod.Get, $"{Admin}/games", admin), HttpStatusCode.OK)).EnumerateArray()
+            .Select(g => g.GetProperty("slug").GetString()!).Where(mine.Contains).ToArray();
+        // The database is shared with the other tests: take these games out of Ready to Play again.
+        await WithDb(factory, db => db.Games.Where(g => mine.Contains(g.Slug)).ExecuteUpdateAsync(s => s.SetProperty(g => g.ReadyAt, (DateTimeOffset?)null), Ct));
+
+        Assert.Equal(order.Select(role => slugs[role]), listed);
+        Assert.Equal(order.Select(role => slugs[role]).Append(hidden), admins);
     }
 
     [Fact]

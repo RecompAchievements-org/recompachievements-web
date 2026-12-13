@@ -92,6 +92,11 @@
           "other": "{count} players"
         }
       }
+    },
+    "ready": {
+      "heading": "Ready to Play",
+      "intro": "Recomps that are live on the platform: play them and every achievement you earn counts.",
+      "loading": "Loading ready recomps…"
     }
   },
   "achievement": {
@@ -111,14 +116,20 @@
     "metaTitle": "Games",
     "metaDescription": "Recomps and native PC ports on RecompAchievements, with their achievement sets.",
     "title": "Games",
-    "intro": "Recomps and native PC ports with achievement sets on RecompAchievements. Every set is a preview for now: achievements go live once a recomp integrates the SDK.",
+    "intro": "Recomps and native PC ports with achievement sets on RecompAchievements. Ready to Play recomps already collect achievements; the rest show a preview set until they integrate the SDK.",
     "previewBadge": "Preview",
     "achievementCount": {
       "one": "{count} achievement",
       "other": "{count} achievements"
     },
     "loading": "Loading games…",
-    "unavailable": "Games couldn’t be loaded right now. Please try again in a moment."
+    "unavailable": "Games couldn’t be loaded right now. Please try again in a moment.",
+    "filter": {
+      "label": "Filter games",
+      "all": "All Games",
+      "ready": "Ready to Play",
+      "noneReady": "No recomp is Ready to Play yet. Check back soon."
+    }
   },
   "game": {
     "metaDescription": "{title}: {count} achievements on RecompAchievements.",
@@ -152,7 +163,12 @@
     "noLicense": "Not specified",
     "achievements": "Achievements",
     "yourPlaytime": "You’ve played it for {time}.",
-    "lockedAchievements": "Locked Achievements"
+    "lockedAchievements": "Locked Achievements",
+    "readyToPlay": "Ready to Play",
+    "credits": {
+      "heading": "Made By",
+      "by": "By {names}"
+    }
   },
   "comments": {
     "label": "Your comment",
@@ -214,7 +230,9 @@
     "pause": "Pause Slideshow",
     "play": "Play Slideshow",
     "viewAchievements": "View Achievements",
-    "artCredit": "Art by {author} · SteamGridDB"
+    "artCredit": "Art by {author} · SteamGridDB",
+    "readyLabel": "Ready to Play",
+    "readyTooltip": "Ready to Play: this recomp is live on the platform, and your achievements count."
   },
   "notFound": {
     "metaTitle": "Page Not Found",
@@ -883,6 +901,7 @@
       },
       "decisions": {
         "approved": "Approved",
+        "approved_preview": "Approved as Preview",
         "returned": "Returned"
       },
       "allSets": "All Set Reviews",
@@ -903,6 +922,10 @@
       "step": "Step {step}",
       "history": "Decisions on This Set",
       "approve": "Approve",
+      "approvePublish": "Approve and Publish",
+      "approvePreview": "Approve as Preview",
+      "approvePreviewTitle": "Approve as a preview?",
+      "approvePreviewBody": "The draft becomes the live set as a preview: the game shows on the site, but its achievements can’t be earned yet. It’s published once its developers request publication and a moderator approves it. Its developers are emailed.",
       "approveTitle": "Approve this draft?",
       "approveBody": "The draft becomes the live set, the set is published, and its developers are emailed.",
       "approveNote": "Note (optional, kept in the record and emailed to the developers)",
@@ -919,10 +942,16 @@
         "not_in_review": "This draft isn’t waiting for review anymore.",
         "draft_invalid": "The draft breaks the set rules. Return it with a note.",
         "published_achievement_removed": "The draft removes published achievements. Return it with a note.",
+        "set_published": "This set is already published and can’t go back to a preview. Approve and publish it, or return it.",
         "not_found": "This game no longer exists.",
         "rateLimited": "Too many changes in a short time. Please wait a moment.",
-        "unavailable": "Something went wrong. Please try again in a few minutes."
-      }
+        "unavailable": "Something went wrong. Please try again in a few minutes.",
+        "publication_not_requested": "Its developers didn’t request publication. Approve it as a preview, or return it.",
+        "no_verified_build": "The game has no verified build, so the set can’t be published yet."
+      },
+      "publicationRequested": "Publication Requested",
+      "publishNotRequested": "Its developers didn’t request publication, so this draft can only be approved as a preview or returned.",
+      "publishNoBuild": "Its developers requested publication, but the game has no verified build yet. Approve it as a preview or return it."
     },
     "unlocks": {
       "heading": "Achievements",
@@ -1151,7 +1180,10 @@
       "keys_unavailable": "Game keys can’t be issued right now. Please try again later.",
       "not_found": "This game isn’t available to you anymore.",
       "rateLimited": "Too many changes in a short time. Please wait a moment.",
-      "unavailable": "Something went wrong. Please try again in a few minutes."
+      "unavailable": "Something went wrong. Please try again in a few minutes.",
+      "no_verified_build": "Register a verified build of the recomp before requesting publication.",
+      "already_published": "This set is already published. Send the draft for review instead.",
+      "last_verified_build": "A published game keeps at least one verified build. Register its replacement first, then retire this one."
     },
     "languages": {
       "en": "English",
@@ -1172,7 +1204,16 @@
       "releasedAt": "Release Date",
       "steamGridDbId": "SteamGridDB Game ID",
       "steamGridDbIdHint": "The number in the game’s SteamGridDB address. Changing it picks the game’s art again.",
-      "save": "Save Details"
+      "save": "Save Details",
+      "credits": {
+        "legend": "Credits",
+        "hint": "People to credit who don’t have an account here, such as the recomp’s upstream authors. This game’s developer accounts are credited on their own.",
+        "none": "No credits yet.",
+        "name": "Name",
+        "url": "Link (optional)",
+        "add": "Add Credit",
+        "remove": "Remove"
+      }
     },
     "set": {
       "heading": "Achievement Set",
@@ -1210,7 +1251,8 @@
       "setError": "The set breaks a rule. Check the rules above.",
       "save": "Save Draft",
       "submit": "Send for Review",
-      "submitting": "Sending…",
+      "submitTitle": "Send the draft for review?",
+      "submitBody": "A moderator who doesn't develop this game reviews it. Until they approve or return it, the draft can't be edited, and the live set stays as it is.",
       "discard": "Discard Draft",
       "discardTitle": "Discard the draft?",
       "discardBody": "Every change in the draft is lost. The live set stays as it is.",
@@ -1228,7 +1270,12 @@
         "tooLarge": "The file is too large for an achievement set.",
         "missingColumns": "The file needs these columns: {columns}.",
         "invalidValue": "Achievement {row}: the {column} value isn’t valid."
-      }
+      },
+      "requestPublication": "Request Publication",
+      "requestPublicationTitle": "Request publication of the set?",
+      "requestPublicationBody": "Request it only when the set is complete and the recomp has integrated the SDK, with its release build registered below as a verified build. A moderator reviews the draft; if they approve it, the set is published and players start earning its achievements. Published achievements can’t be removed or renamed afterwards.",
+      "publicationNeedsBuild": "To request publication, register the recomp’s release build in Verified Builds first.",
+      "inReviewPublication": "Sent for review with a publication request on {date}. You can edit it again once the review ends."
     },
     "builds": {
       "heading": "Verified Builds",
@@ -1258,7 +1305,8 @@
       "save": "Save Changes",
       "delete": "Delete",
       "deleteTitle": "Delete this build?",
-      "deleteBody": "No session has used this build yet, so it can be deleted, for example if it was registered by mistake. This can’t be undone."
+      "deleteBody": "No session has used this build yet, so it can be deleted, for example if it was registered by mistake. This can’t be undone.",
+      "lastBuild": "A published game always keeps a verified build: register the new build before retiring or deleting this one."
     },
     "toggles": {
       "heading": "Toggles",
@@ -1343,7 +1391,8 @@
       "featured": "Featured",
       "hidden": "Hidden until its set has achievements",
       "order": "Order {order}",
-      "manage": "Manage"
+      "manage": "Manage",
+      "ready": "Ready to Play"
     },
     "setStatus": {
       "preview": "Preview",
@@ -1374,7 +1423,7 @@
     },
     "identity": {
       "heading": "Game",
-      "intro": "Fields only admins change: the game’s name and original, its place on the site, and its art.",
+      "intro": "Fields only admins change: the game’s name and original, its place on the site, and its art. Credits are shared: the game’s developers can edit them too in the developer portal.",
       "title": "Title",
       "originalPlatform": "Original console",
       "originalGame": "Original game",
@@ -1396,7 +1445,16 @@
       "imageUrl": "Image link",
       "sourceUrl": "SteamGridDB page",
       "author": "Artist",
-      "save": "Save Game"
+      "save": "Save Game",
+      "credits": {
+        "legend": "Credits",
+        "hint": "People to credit who don’t have an account here, such as the recomp’s upstream authors. Developer accounts added below are credited on their own.",
+        "none": "No credits yet.",
+        "name": "Name",
+        "url": "Link (optional)",
+        "add": "Add Credit",
+        "remove": "Remove"
+      }
     },
     "developers": {
       "heading": "Developers",
@@ -1478,7 +1536,9 @@
         "remove_developer": "removed a developer",
         "retire_key": "retired a key",
         "grant_badge": "granted a badge",
-        "revoke_badge": "revoked a badge"
+        "revoke_badge": "revoked a badge",
+        "release_game": "released the game to Ready to Play",
+        "withdraw_game": "withdrew the game from Ready to Play"
       }
     },
     "errors": {
@@ -1492,12 +1552,32 @@
       "badge_not_held": "The player doesn’t hold this badge.",
       "not_found": "This game or account no longer exists.",
       "rateLimited": "Too many changes in a short time. Please wait a moment.",
-      "unavailable": "Something went wrong. Please try again in a few minutes."
+      "unavailable": "Something went wrong. Please try again in a few minutes.",
+      "set_not_published": "Only a game whose achievement set is published and that has a verified build can be released.",
+      "already_ready": "This game is already in Ready to Play.",
+      "not_ready": "This game isn’t in Ready to Play.",
+      "no_verified_build": "Only a game with a verified build can be released."
     },
     "saved": "Saved.",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "fieldError": "Check this field."
+    "fieldError": "Check this field.",
+    "ready": {
+      "heading": "Ready to Play",
+      "intro": "Released games appear in the home page’s Ready to Play section and carry a verified mark across the site. Only a game whose achievement set is published and that has a verified build can be released.",
+      "isReady": "In Ready to Play",
+      "notReady": "Not released",
+      "since": "Released {date}",
+      "canRelease": "Its set is published, so it can be released.",
+      "needsPublished": "Its achievement set must be published before it can be released.",
+      "release": "Release",
+      "releaseTitle": "Release this game?",
+      "releaseBody": "It will appear first in the home page’s Ready to Play section and show the verified mark on its page, cards, and slide.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this game?",
+      "withdrawBody": "It leaves the Ready to Play section and loses the verified mark. Its achievement set and every player’s unlocks stay as they are.",
+      "needsBuild": "It needs a verified build, registered by its developers in the portal, before it can be released."
+    }
   },
   "devtools": {
     "toggle": "Dev Menu",
@@ -1513,6 +1593,12 @@
     "stats": "Mock community stats",
     "progress": "Mock achievement progress",
     "playtime": "Mock playtime",
-    "news": "Mock news posts"
+    "news": "Mock news posts",
+    "readyLegend": "Ready to Play",
+    "ready": {
+      "off": "Live data",
+      "one": "Mock: 1 ready game",
+      "three": "Mock: 3 ready games"
+    }
   }
 }

@@ -21,7 +21,8 @@ traditional emulators.
 > comments, community moderation, and a forum for project news. Recomp developers manage their games
 > in the developer portal, and the stable SDK API (`/api/sdk/v1`) links games to player accounts and
 > records sessions and unlocks, which game pages and profiles show, and players earn badges. Profiles
-> and the home page show who is playing right now, with each game's presence text, and playtime. Medals,
+> and the home page show who is playing right now, with each game's presence text, and playtime. Recomps
+> already collecting achievements are highlighted as **Ready to Play**, crediting their developers. Medals,
 > subsets, and scores are still previews with sample data. The website has no versions: it improves over time.
 
 ---
@@ -110,6 +111,7 @@ What that means for design decisions:
   signed-in visitors are identified by an opaque session token that the website keeps in an
   HttpOnly cookie (the browser never calls the API). API keys for community tools come later.
   e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`,
+  `GET /api/v1/games/ready` (the Ready to Play games, with their credits),
   `GET /api/v1/presence` (who is playing now), `GET /api/v1/presence/history` (players online over
   the last 24 hours), and
   `GET /api/v1/stats` (platform totals).
@@ -147,7 +149,16 @@ portal**: its details (latest version, release date, repository), its achievemen
 draft, or imported from and exported to a CSV file, and reviewed by a moderator before it goes
 live), verified builds, toggles, allowed mods,
 and game keys. A **preview set** (original achievement text) is shown but accepts no unlocks; a
-**published** set accepts them once the recomp integrates the SDK.
+**published** set accepts them. Developers **request publication** when the set is complete, the
+recomp has integrated the SDK, and its release build is registered as a verified build. A published
+game always keeps at least one verified build: a new one is registered before the last is retired.
+
+Once a game's set is published, it has a verified build, and the recomp is collecting achievements,
+an admin **releases it to Ready to Play** (`ready_at`): it's highlighted on the home page and marked as verified across the
+site. Admins can withdraw it again; both are recorded in the admin log, and neither touches the set
+or anyone's unlocks. Every game page **credits** the people behind the recomp: its developer
+accounts, plus names (with an optional link) that the game's developers or admins add for contributors without an account,
+such as upstream authors (`credits`).
 
 The full design, including the data model and the SDK operations, is in
 [`docs/achievement-system.md`](docs/achievement-system.md); the SDK's protocol is in
@@ -218,13 +229,16 @@ the player with the reason, and can be restored.
 
 Moderators also **review achievement sets**: a new set, or a change to a published one, goes live
 only once a moderator who doesn't develop the game approves it; otherwise it goes back to its
-developers with a note.
+developers with a note. Until a set is first published, the moderator can approve it as a
+**preview**: the game shows on the site, but its achievements can't be earned. A preview set is
+published only when its developers requested publication with the draft and the game has a
+verified build.
 
 ### Website pages
 
 | Route | Page |
 |---|---|
-| `/` | Home: a call to action (Create Your Account, shown only when signed out), Community Stats as a strip under the hero (live games and achievements, players, hardcore and softcore unlocks, hours played, each with an icon; refreshed hourly), featured recomps slider (full-bleed banners with progress bars), Playing Now (how many players are in a game, up to 20 of them with what they're doing in a scrolling list with profile previews, and a chart of players online over the last 24 hours with its now, peak, average, and low, and each bar's count on hover or tap; refreshed every minute), games, and Latest News at the bottom (the news category's pinned and five most recent posts, as cards that scroll sideways, under a title that opens the News forum). On narrower screens, the header's Games, Forum, and GitHub links move into a menu button |
+| `/` | Home: a call to action (Create Your Account, shown only when signed out), Community Stats as a strip under the hero (live games and achievements, players, hardcore and softcore unlocks, hours played, each with an icon; refreshed hourly), featured recomps slider (full-bleed banners that crossfade, with progress bars; a Ready to Play game's banner shows the verified mark in its top-right corner, explained on hover or tap), Playing Now (how many players are in a game, up to 20 of them with what they're doing in a scrolling list with profile previews, and a chart of players online over the last 24 hours with its now, peak, average, and low, and each bar's count on hover or tap; refreshed every minute), Ready to Play (the 20 most recent recomps released to it, newest first, as poster cards with each game's cover art that scroll sideways like Latest News, each crediting its developers and contributors; hidden while there are none), games (ready ones carry the verified mark), and Latest News at the bottom (the news category's pinned and five most recent posts, as cards that scroll sideways, under a title that opens the News forum). On narrower screens, the header's Games, Forum, and GitHub links move into a menu button |
 | `/sign-up`, `/sign-in` | Create an account or sign in: email and password, Discord, or GitHub |
 | `/confirm-email` | Confirms an account email with the emailed link |
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
@@ -239,10 +253,10 @@ developers with a note.
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
 | `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block), achievement set reviews (`/moderation/sets`), and the audit log |
-| `/admin` | Admins only: create games, edit their name, placement, and art, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
-| `/games` | Game directory |
-| `/games/[slug]` | Game detail — achievements, points, rarity (with the signed-in player's unlocks and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
-| `/dev` | Developer portal — a game's developers manage its details, achievement set, builds, toggles, mods, presence text, and keys |
+| `/admin` | Admins only: create games, edit their name, placement, and art, and their credits (which the game's developers can also edit), release a game with a published set and a verified build to Ready to Play or withdraw it, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
+| `/games` | Game directory, with a filter for All Games or only Ready to Play ones (`?show=ready`, with a count on each) |
+| `/games/[slug]` | Game detail — a Ready to Play pill for released games, "Made By" credits (developer accounts and other contributors), achievements, points, rarity (with the signed-in player's unlocks and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
+| `/dev` | Developer portal — a game's developers manage its details (including credits for contributors without an account), achievement set, builds, toggles, mods, presence text, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
 Brazil** (`/pt/...`). See [`frontend/README.md`](frontend/README.md#internationalization).
@@ -280,7 +294,7 @@ dotnet watch --no-hot-reload --project backend/src/RecompAchievements.Api   # ht
 ```
 
 Under `npm run dev`, a **Dev Menu** button in the bottom-right corner switches mock data on for live
-presence, community stats, achievement progress, playtime, and news posts, to check those layouts without running a game; it doesn't
+presence, community stats, achievement progress, playtime, news posts, and Ready to Play games, to check those layouts without running a game; it doesn't
 exist in production builds.
 
 More commands (tests, migrations, Docker image) are in [`frontend/README.md`](frontend/README.md)
@@ -333,6 +347,9 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] Badges: automatic and admin-granted, featured by each player from Settings
 - [x] Live presence: who is playing now on profiles and the home page, with presence text developers
   write in the portal, playtime, players online over the last 24 hours, and community stats
+- [x] Ready to Play: admins release recomps with a published set and a verified build to a home
+  page section, with credits for each game's developers and contributors; developers request
+  publication of a preview set once it's complete and the SDK is integrated
 - [ ] Leaderboards and the public API docs
 
 ## Legal & content policy

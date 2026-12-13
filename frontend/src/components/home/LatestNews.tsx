@@ -8,11 +8,9 @@ import { localizePath } from "@/i18n/config";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getNewsPosts, type ForumPostSummary } from "@/lib/api/forum";
 import { siteConfig } from "@/lib/site";
+import { scrollRowClasses } from "./scrollRow";
 
-/** The posts scroll sideways in one row of upright cards; the row snaps to each card, and focusing a
- *  card's link with the keyboard scrolls it into view. Cards keep one size so the row stays even.
-**/
-const rowClasses = "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6";
+// The posts scroll sideways in one row of upright cards, which keep one size so the row stays even.
 const cardClasses = "flex h-64 w-72 shrink-0 snap-start flex-col gap-3 p-5 sm:w-80";
 
 /** The News category's posts on the home page (`getNewsPosts`: pinned first, then the most recent).
@@ -36,7 +34,7 @@ export async function LatestNews() {
   if (posts.length === 0) return <p className="text-sm text-subtle">{forum.noPosts}</p>;
 
   return (
-    <ul className={rowClasses}>
+    <ul className={scrollRowClasses}>
       {posts.map((post) => (
         <li key={post.slug} className="flex">
           <Card className={`${cardClasses} relative transition-colors hover:border-accent`}>
@@ -67,7 +65,7 @@ export async function LatestNews() {
 // Same row of cards as the loaded news, so nothing shifts when it arrives.
 export function LatestNewsSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className={`${rowClasses} overflow-hidden`}>
+    <div role="status" aria-label={label} className={`${scrollRowClasses} overflow-hidden`}>
       {[0, 1, 2, 3].map((card) => (
         <Card key={card} className={cardClasses}>
           <SkeletonText widths={["w-28"]} className="text-xs" />

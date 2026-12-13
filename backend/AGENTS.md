@@ -91,12 +91,18 @@ Testcontainers.
   Every `/dev/games/{slug}` route goes through `RequireDeveloperAsync`, which re-reads the link
   (or the admin role) from the database and answers 404 to everyone else.
 - Developers change only their project's details (summary, platforms, repository, license, latest
-  version, release date, SteamGridDB id); the title, slug, original game, featured flag, display
-  order, and hand-picked art stay with admins.
+  version, release date, SteamGridDB id, credits); the title, slug, original game, featured flag, display
+  order, hand-picked art, and Ready to Play stay with admins (who can also edit credits).
 - A set changes only through its draft (`achievement_set_drafts`, one per set, beside the live
   set): developers save and submit it, a moderator approves or returns it
   (`Features/Moderation/SetReviewEndpoints.cs`), and approval copies it onto the live set, matching
-  achievements by `apiKeyName` so their IDs (and unlocks) stay. A decision locks the draft row
+  achievements by `apiKeyName` so their IDs (and unlocks) stay. Approval publishes the set, or with
+  `preview` keeps a never-published set a preview; a published set never goes back. Publishing a
+  preview set needs the draft's `publication_requested` (sent with `requestPublication` on submit)
+  and an active verified build (`HasVerifiedBuildAsync`), checked on submit and again on approval
+  (`LockVerifiedBuildsAsync`, which locks the active builds). A game whose set is published keeps at
+  least one active build: retiring or deleting its last one is refused (`last_verified_build`), under
+  the same lock, so publishing and retiring can't race. A decision locks the draft row
   (`FOR UPDATE`) inside its transaction and commits with its `set_reviews` entry; the game's
   developers and the draft's last editor can't review it. A published `apiKeyName` can never be removed or renamed: players' unlocks
   point at it. Unlocks are accepted only on published sets.
@@ -124,6 +130,13 @@ Testcontainers.
   reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
   (`Listed()`).
+- **Ready to Play** (`ready_at`): admins release a game only while its core set is published and it
+  has an active verified build, and
+  can withdraw it; neither action touches the set or any unlock. `/games/ready` also requires the
+  published set. `credits` are names with optional `http`/`https` links, written by the game's developers (portal
+  details) or admins, validated by
+  `GameRules.Credits`; developer credits come from `game_developers` and list only public accounts
+  (the same `Visible()` filter as public profiles), loaded for every listed game in one query.
 - Badges: the catalog is `BadgeCatalog` (key, kind, rarity, `Grantable`, order, and the name and
   description in en/es/pt); a new badge is one entry there (plus its glyph in the website's
   `BadgeIcon`), and a key is never renamed or reused.

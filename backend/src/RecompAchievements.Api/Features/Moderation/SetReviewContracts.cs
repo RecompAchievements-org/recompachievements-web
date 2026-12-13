@@ -14,6 +14,7 @@ public sealed record SetReviewQueueItem(
     int DraftCount,
     string? SubmittedBy,
     DateTimeOffset SubmittedAt,
+    bool PublicationRequested,
     bool CanReview);
 
 public sealed record SetReviewEntry(
@@ -39,10 +40,11 @@ public sealed record SetReviewResponse(
     AchievementInput[] Live,
     SetReviewDraft? Draft,
     string[] Developers,
+    bool HasVerifiedBuild,
     bool CanReview,
     SetReviewEntry[] History);
 
-public sealed record SetReviewDraft(string Status, AchievementInput[] Achievements, string? SubmittedBy, DateTimeOffset? SubmittedAt);
+public sealed record SetReviewDraft(string Status, AchievementInput[] Achievements, string? SubmittedBy, DateTimeOffset? SubmittedAt, bool PublicationRequested);
 
 internal static class SetReviewText
 {
@@ -57,8 +59,11 @@ internal static class SetReviewText
     }
 }
 
-// An approval may carry a note for the record; it isn't required.
-public sealed record ApproveSetRequest([property: MaxLength(SetReviewText.MaxLength)] string? Note) : IValidatableObject
+/** An approval may carry a note for the record; it isn't required. With `Preview`, a set that isn't
+ *  published yet goes live as a preview: shown on the site, but collecting no unlocks. Publishing a
+ *  preview set needs the developers' publication request and a verified build.
+**/
+public sealed record ApproveSetRequest([property: MaxLength(SetReviewText.MaxLength)] string? Note, bool Preview = false) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         string.IsNullOrWhiteSpace(Note) ? [] : SetReviewText.Check(Note, "note");

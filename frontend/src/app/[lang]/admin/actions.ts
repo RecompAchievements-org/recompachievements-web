@@ -7,6 +7,7 @@ import { artModes, originalPlatforms, runAdminOperation, searchAdminUsers, type 
 import { gamePlatforms, type GamePlatform } from "@/lib/api/dev";
 import { usernamePattern } from "@/lib/auth/forms";
 import { isBadgeKey } from "@/lib/badges";
+import { readCredits } from "@/lib/creditForm";
 import { visitor } from "@/lib/auth/session";
 
 // Problem codes the admin API returns, plus the website's own outcomes.
@@ -16,6 +17,10 @@ export type AdminError =
   | "user_not_found"
   | "already_developer"
   | "key_retired"
+  | "set_not_published"
+  | "already_ready"
+  | "no_verified_build"
+  | "not_ready"
   | "badge_not_grantable"
   | "badge_held"
   | "badge_not_held"
@@ -25,7 +30,21 @@ export type AdminError =
 
 export type AdminState = { status: "idle" } | { status: "done" } | { status: "error"; error: AdminError; fields: string[] };
 
-const apiCodes: readonly AdminError[] = ["slug_taken", "user_not_found", "already_developer", "key_retired", "badge_not_grantable", "badge_held", "badge_not_held"];
+const apiCodes: readonly AdminError[] = [
+  "slug_taken",
+  "user_not_found",
+  "already_developer",
+  "key_retired",
+  "set_not_published",
+  "already_ready",
+  "no_verified_build",
+  "not_ready",
+  "badge_not_grantable",
+  "badge_held",
+  "badge_not_held",
+];
+// Changes that show on the public game pages, the home page, or both.
+const publicGameOps: readonly AdminOperation["op"][] = ["create_game", "update_game", "release_game", "withdraw_game", "add_developer", "remove_developer"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const keyIdPattern = /^[0-9a-f]{16}$/;
 
@@ -84,8 +103,12 @@ function readOperation(formData: FormData): AdminOperation | null {
         cover: custom ? readImage(formData, "cover") : null,
         hero: custom ? readImage(formData, "hero") : null,
         icon: custom ? readImage(formData, "icon") : null,
+        credits: readCredits(formData),
       };
     }
+    case "release_game":
+    case "withdraw_game":
+      return { op: text(formData, "op") as "release_game" | "withdraw_game", slug };
     case "add_developer": {
       const username = text(formData, "username");
       return usernamePattern.test(username) ? { op: "add_developer", slug, username } : null;
@@ -129,8 +152,7 @@ export async function adminAction(_previous: AdminState, formData: FormData): Pr
   }
 
   if (state.status !== "done") return state;
-  // Game changes show on the public pages at once.
-  if (operation.op === "update_game" || operation.op === "create_game") {
+  if (publicGameOps.includes(operation.op) && "slug" in operation) {
     updateTag("games");
     updateTag(`game:${operation.slug}`);
   }

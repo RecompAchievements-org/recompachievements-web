@@ -46,7 +46,8 @@ Without a secret key, those forms are rejected rather than accepted unchecked.
 
 **Developer menu (`npm run dev` only):** a "Dev Menu" button in the bottom-right corner switches
 mock data on and off in your browser, to check layouts without running a game: live presence (20
-players playing, or nobody), community stats, achievement progress, playtime, and news posts. The
+players playing, or nobody), community stats, achievement progress, playtime, news posts, and Ready
+to Play games (one or three, with long names and credits). The
 mocks reach the home page (including Latest News), profiles, player previews, the progress page, and game pages. Achievement progress
 uses up to four of your real games (one complete, one mostly done, one started, one with a single
 unlock) and fills a profile's last achievements, completion, and last game played; on a game page it
@@ -64,7 +65,7 @@ src/
 ├── app/
 │   ├── [lang]/
 │   │   ├── layout.tsx        # Root layout: <html lang>, metadata, header, footer, skip link, dev menu (next dev)
-│   │   ├── page.tsx          # Home: Create Your Account (signed out only), stats strip, featured slider, games, Latest News
+│   │   ├── page.tsx          # Home: Create Your Account (signed out only), stats strip, featured slider, Playing Now, Ready to Play, games, Latest News
 │   │   ├── not-found.tsx     # Localized 404 for notFound() inside pages
 │   │   ├── opengraph-image.tsx  # Social preview card (1200×630), one per locale
 │   │   │   └── confirm/      # Email confirmation: page, confirm button (client), server action
@@ -94,16 +95,16 @@ src/
 │   └── sitemap.ts            # /sitemap.xml: every public page × locale, with hreflang links
 ├── components/
 │   ├── auth/                 # AuthShell, PlatformButtons, PlatformIcon, FormParts (client: fields, submit, human check)
-│   ├── game/                 # GameGrid, GameCard, FeaturedSlider + SliderControls (client), GameArt,
+│   ├── game/                 # GameGrid (+ GameList), GameDirectory (/games, with its Ready to Play filter), GameCard, FeaturedSlider + SliderControls (client), GameArt,
 │   │                         # GeneratedArt, FadeInImage (client), GameBackdrop, GameArtCredits,
-│   │                         # GameDetailsCard,
+│   │                         # GameDetailsCard, GameCredits (developer and contributor credits),
 │   │                         # ConsolePill, repoLinks, AchievementRow, PreviewNotice,
 │   │                         # GameCommentsSection (saved comments, per visitor)
 │   ├── layout/               # SiteHeader, SiteFooter, Logo, LocaleSwitcher, LocaleFlag, SocialLinks, AccountLink,
 │   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner
 │   ├── devtools/             # DevTools and DevToolsForm (client): the local developer menu, actions.ts
 │   ├── home/                 # CommunityStats, JoinButton, PlayingNow, PlayingNowPreview (client), ActivityChart,
-│   │                         # ActivityBarsTooltip (client), LatestNews
+│   │                         # ActivityBarsTooltip (client), ReadyToPlay, LatestNews, scrollRow (their sideways row)
 │   ├── comments/             # CommentThread, CommentAuthor, SavedComments (client), CommentsSkeleton,
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
@@ -115,7 +116,8 @@ src/
 │   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
 │   ├── seo/                  # JsonLd (schema.org structured data)
 │   └── ui/                   # Primitives: Button/ButtonLink, Card, Badge, ExternalLink, Skeleton,
-│                             # HumanCheck (client, human-verification widget), Tabs (client)
+│                             # HumanCheck (client, human-verification widget), Tabs (client),
+│                             # VerifiedIcon (the Ready to Play mark), IconTooltip (client)
 ├── i18n/
 │   ├── config.ts             # Locales, URL helpers, hreflang alternates
 │   ├── server.ts             # getLocale(), getMessages(), Messages type
@@ -125,7 +127,7 @@ src/
 ├── lib/
 │   ├── api/                  # Server-only API client (client.ts) and per-feature calls (games.ts is cached; accounts.ts, comments.ts, moderation.ts)
 │   ├── auth/                 # session.ts: the only code touching account cookies; staff.ts: moderation page guard; forms.ts: shared form rules and error codes
-│   ├── devtools/             # options.ts (next dev only, cookie) and mocks.ts: the developer menu's mock data
+│   ├── devtools/             # options.ts (next dev only, cookie), mocks.ts and readyMocks.ts: the developer menu's mock data
 │   ├── clientIp.ts           # Visitor IP from the proxy headers (forwarded to the API)
 │   ├── turnstile.ts          # Server-side verification of the human-verification challenge
 │   ├── socialImage.tsx       # Shared size, colors, font, and logo for social preview images
@@ -162,7 +164,7 @@ locale in the URL.
 
 ## Data from the API
 
-Game data comes from `src/lib/api/games.ts` (`getGames`, `getGame`), cached with `"use cache"`
+Game data comes from `src/lib/api/games.ts` (`getGames`, `getGame`, `getReadyGames`), cached with `"use cache"`
 for hours (`cacheLife("hours")`, tags `games` and `game:<slug>`) and shared by all visitors. The
 build never calls the API: `GameGrid` and the game page load data at request time inside
 `<Suspense>` (with `connection()`), so CI and preview builds work without it. Details saved in the
@@ -248,14 +250,18 @@ for the report queue, report and account reviews, and the audit log;
 `/moderation/users/[username]/games/[slug]` (`UnlockReview`) to remove, downgrade, or restore a
 player's unlocks in one game and block them from it; and
 `/moderation/sets` to review achievement set drafts: each draft achievement is marked new, changed
-(with its live version), or unchanged against the live set, and the reviewer approves it or returns
-it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages
+(with its live version), or unchanged against the live set, and the reviewer approves it (publishing
+the set, or, while it has never been published, keeping it a preview; a preview set is published only
+when its developers requested publication and the game has a verified build, and such drafts carry a
+Publication Requested badge) or returns it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages
 are `noindex` and show the not-found page to everyone else; the API enforces every permission.
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
-and `/dev/games/[slug]` manages one: details, the achievement set draft (edited next to the live
-set, imported from or exported to CSV, then sent for review), verified builds (corrected in
-place, retired and restored, or deleted while no session has used them), toggles, allowed mods,
+and `/dev/games/[slug]` manages one: details (including credits, with the `CreditsFields` editor the admin game form also uses), the achievement set draft (edited next to the live
+set, its achievements in a dropdown that starts closed and opens for a new set, an import, or a refused save, imported from or exported to CSV, then sent for review after a confirmation; for a preview set, Request Publication sends it asking to
+publish, and explains it needs a complete set, the SDK integrated, and a verified build), verified builds (corrected in
+place, retired and restored, or deleted while no session has used them; a published game's last active
+build can't be retired or deleted until a replacement is registered), toggles, allowed mods,
 presence text (`PresenceTemplatesEditor`: one row per key in English, Spanish, and Portuguese, with
 a preview of the green line), and game keys (with the game ID the SDK needs); builds and keys list active and retired ones in
 separate tabs. Data goes
@@ -269,12 +275,15 @@ and saving the draft goes through the API, which checks every set rule. The page
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's
-name, original, placement, and art, chooses its developers (the admin searches by username, picks
+name, original, placement, art, and credits (names with an optional link for contributors without
+an account), releases it to Ready to Play or withdraws it (`ReadyPanel`; Release shows only once the
+set is published and the game has a verified build, and both ask for confirmation), chooses its developers (the admin searches by username, picks
 an account from the matches, and checks its photo, role, and join date before adding it), and
 retires any of its keys (active and retired keys in separate tabs), and `/admin/log` is the admin log. Data goes through
 `src/lib/api/admin.ts` and every change through one Server Action (`admin/actions.ts`); the
 panels in `components/admin/` reuse the portal's form helpers (`usePanelForm`, `ConfirmButton`,
-which can ask for a reason). Game changes call `updateTag` for the game's tags.
+which can ask for a reason). Game changes, including developer changes (they're credited on the
+public pages), call `updateTag` for `games` and the game's tag.
 The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to admins only.
 
 ## Featured slider and game images
@@ -284,9 +293,27 @@ display order (set by admins, so the launch target stays first), with a **New Re
 badge for releases in the last 30 days. Each slide is a full-bleed banner: the art fills the card,
 and a dark gradient (from the bottom on phones, from the left on desktop) carries the badge, title,
 summary, and button. Every slide is rendered on the server; `SliderControls` only switches between
-them, with slim progress bars under the card (one per game, the active one filling up; tap one to
+them with a crossfade (like the backdrop; instant with reduced motion), with slim progress bars under the card (one per game, the active one filling up; tap one to
 jump to it), auto-advance every 7 seconds, a pause button, arrow keys, swipe, and no movement with
-reduced motion.
+reduced motion. A Ready to Play game's slide shows the verified mark in its top-right corner
+(`IconTooltip`: the explanation opens on hover, keyboard focus, or a tap, and tapping it never
+swipes the slider). The "Art by …" credit sits in the top-left corner on phones and the
+bottom-right corner on large screens, and wraps rather than being cut off.
+
+## Ready to Play and credits
+
+Below Playing Now, `ReadyToPlay` lists the games admins released (`getReadyGames`), newest first;
+it renders nothing while there are none or when the API fails. The API sends the 20 most recent
+releases, shown as one row of cards that scrolls sideways and snaps to each card, like Latest News
+(both use `scrollRowClasses` from `components/home/scrollRow.ts`). Each card is a poster: the
+game's 2:3 `cover` with the verified mark in its corner, then the title (its link covers the whole
+card), the compact `GameCredits` (stacked photos and a one-line "By …", cut off when long; its links
+sit above the title's), and the achievement count. On the game page, a green Ready to Play pill sits
+beside the console pill and the full `GameCredits` ("Made By" chips: developer accounts linking to
+their profiles, then the names developers or admins added, with their links) sits under the achievement count. Game
+cards show the mark beside the title, explained by a hover title and screen-reader text (a card is
+one link, so it can't hold a button). Ready games stay in the games grid too, and `/games` can
+show only them (`?show=ready`).
 
 Game art comes from SteamGridDB through the game's `art` (see the backend README) and is
 shown by `GameArt`, which falls back to `GeneratedArt`:
@@ -297,6 +324,7 @@ shown by `GameArt`, which falls back to `GeneratedArt`:
 | Game page backdrop (`GameBackdrop`) | `hero`, blurred and dimmed, fading into the page; scrolls away with it | full width, top of the page |
 | Home page backdrop | the visible slide's `hero` (same `GameBackdrop`), crossfading whenever the slide changes; loaded the first time a slide shows | full width, top of the page |
 | Game cards (`/games`, home) | `hero`, cropped | 16:9 |
+| Ready to Play cards (home) | `cover` | 2:3 portrait |
 | Featured slider | `hero`, filling the slide, with an "Art by …" credit overlay | full-bleed banner |
 | Details card thumbnail | `icon`, else `cover` | square |
 
@@ -388,3 +416,5 @@ the `font-display` / `font-mono` font utilities.
 | `Card` | Any `div` props |
 | `Skeleton`, `SkeletonText` | `className` (size and shape; for `SkeletonText`, the real text's font and line height), `widths` (one per line; add `sm:hidden` for lines that only wrap on phones) |
 | `Badge` | `tone`: `neutral` · `accent` · `gold` · `success` · `common` · `uncommon` · `rare` · `epic` · `legendary` |
+| `VerifiedIcon` | `className` (size, default `size-5`), `muted` (grey instead of green); decorative, so the caller gives the label |
+| `IconTooltip` | `label` (the button's accessible name), `text` (the tooltip), `children` (the icon); the caller positions it with a wrapper |

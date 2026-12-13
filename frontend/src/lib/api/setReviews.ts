@@ -6,7 +6,7 @@ import type { AchievementInput } from "./dev";
  *  is per visitor and never cached.
 **/
 
-export type SetReviewDecision = "approved" | "returned";
+export type SetReviewDecision = "approved" | "approved_preview" | "returned";
 
 export interface SetReviewQueueItem {
   slug: string;
@@ -17,6 +17,7 @@ export interface SetReviewQueueItem {
   draftCount: number;
   submittedBy: string | null;
   submittedAt: string;
+  publicationRequested: boolean;
   canReview: boolean;
 }
 
@@ -39,8 +40,15 @@ export interface SetReview {
   setStatus: string;
   revision: number;
   live: AchievementInput[];
-  draft: { status: string; achievements: AchievementInput[]; submittedBy: string | null; submittedAt: string | null } | null;
+  draft: {
+    status: string;
+    achievements: AchievementInput[];
+    submittedBy: string | null;
+    submittedAt: string | null;
+    publicationRequested: boolean;
+  } | null;
   developers: string[];
+  hasVerifiedBuild: boolean;
   canReview: boolean;
   history: SetReviewEntry[];
 }
@@ -53,8 +61,13 @@ export const getSetReviews = (visitor: VisitorContext) =>
 
 export const getSetReview = (slug: string, visitor: VisitorContext) => apiSend<SetReview>("GET", `${base}/${name(slug)}`, undefined, visitor);
 
-export type SetReviewOperation = { op: "approve"; slug: string; note: string | null } | { op: "return"; slug: string; note: string };
+/** An approval publishes the set, or with `preview` keeps it a preview (only before it's first
+ *  published). A preview set is published only when its developers requested it and the game has a
+ *  verified build.
+**/
+export type SetReviewOperation = { op: "approve"; slug: string; note: string | null; preview: boolean } | { op: "return"; slug: string; note: string };
 
 export function runSetReview(operation: SetReviewOperation, visitor: VisitorContext): Promise<ApiResult<unknown>> {
-  return apiSend("POST", `${base}/${name(operation.slug)}/${operation.op}`, { note: operation.note }, visitor);
+  const body = operation.op === "approve" ? { note: operation.note, preview: operation.preview } : { note: operation.note };
+  return apiSend("POST", `${base}/${name(operation.slug)}/${operation.op}`, body, visitor);
 }

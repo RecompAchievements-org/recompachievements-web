@@ -75,7 +75,7 @@ backend/
 │       ├── Notifications/            # Subscriptions: what each account follows for email notifications
 │       ├── Badges/                   # Badge catalog (with its en/es/pt text), held badges, automatic awards, featured badges
 │       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
-│       ├── Admin/                    # Admin area: create and edit games, assign developers, retire keys, grant badges, the admin log
+│       ├── Admin/                    # Admin area: create and edit games, release them to Ready to Play, assign developers, retire keys, grant badges, the admin log
 │       ├── Progress/                 # Players' public achievement progress, read from their unlocks
 │       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
 │       ├── Forum/                    # Forum categories and posts (admin-managed News)
@@ -131,8 +131,9 @@ with PKCE; client secrets stay on the API.
 | `GET /health/live` | The process is running (no dependencies checked) |
 | `GET /health/ready` | The database is reachable; `503` otherwise |
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
-| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, and image |
-| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, and license) with its core-set achievements in order; `404` if unknown or not listed yet |
+| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, `readyAt` (when it was released to Ready to Play, or `null`), and image |
+| `GET /api/v1/games/ready?lang=en` | The 20 most recent Ready to Play games (released by an admin, core set published), newest release first, each with its summary and `credits`: `developers` (public developer accounts with `username` and `avatar`, in the order they were added) and `others` (`name` and optional `url`, written by the game's developers or admins) |
+| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, license, `readyAt`, and `credits` as above) with its core-set achievements in order; `404` if unknown or not listed yet |
 
 **Accounts** (`/api/v1/auth`). Signed-in requests send the session token as
 `Authorization: Bearer <token>`; errors carry a machine-readable `code` (e.g. `username_taken`)
@@ -222,10 +223,10 @@ else gets `404`, and access is read from the database on every request. Writes a
 | Route | Purpose |
 |---|---|
 | `GET /games/{slug}` | The game as its developers see it: editable details, the live set and its draft, builds, toggles, allowed mods, key ids, and developers |
-| `PUT /games/{slug}/details` | Summary, platforms, repository, license, latest version, release date, SteamGridDB id (a new id drops picked art). The title, slug, original game, featured flag, order, and hand-picked art stay with admins |
+| `PUT /games/{slug}/details` | Summary, platforms, repository, license, latest version, release date, SteamGridDB id (a new id drops picked art), and `credits` (as in the admin game form). The title, slug, original game, featured flag, order, and hand-picked art stay with admins |
 | `PUT /games/{slug}/set/draft`, `DELETE …` | Saves the whole draft (validated by the set rules) or discards it. `409 draft_in_review` while it's reviewed; `409 published_achievement_removed` when a published `apiKeyName` is missing |
-| `POST /games/{slug}/set/draft/submit` | Sends the draft for review. `409 no_draft`, `409 draft_in_review` |
-| `POST /games/{slug}/builds`, `PUT …/builds/{id}`, `POST …/builds/{id}/retire`, `POST …/builds/{id}/restore`, `DELETE …/builds/{id}` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`), corrects its platform, arch, and label (never its hash), retires one or restores a retired one, or deletes one no session has used (`409 build_in_use`). Each build says whether a session has used it (`inUse`) |
+| `POST /games/{slug}/set/draft/submit` | Sends the draft for review; `requestPublication: true` asks to publish a preview set with it (the set complete and the SDK integrated). `409 no_draft`, `409 draft_in_review`; with a publication request, `409 already_published` for a published set and `409 no_verified_build` when the game has no active verified build |
+| `POST /games/{slug}/builds`, `PUT …/builds/{id}`, `POST …/builds/{id}/retire`, `POST …/builds/{id}/restore`, `DELETE …/builds/{id}` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`), corrects its platform, arch, and label (never its hash), retires one or restores a retired one, or deletes one no session has used (`409 build_in_use`). While the core set is published, the last active build can't be retired or deleted until another is registered (`409 last_verified_build`). Each build says whether a session has used it (`inUse`) |
 | `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
 | `PUT /games/{slug}/presence-templates` | Replaces the presence templates: `{ templates: [{ key, text: { en, es, pt } }] }`, English required, each `{name}` placeholder a valid value name (braces are allowed only around one); live when saved |
 | `POST /games/{slug}/keys`, `POST …/keys/{keyId}/retire` | Issues a game key, returned once as `rca_gk_…` with its key id (`409 too_many_keys` at two active keys, `503 keys_unavailable` without a master key), or retires one |
@@ -237,8 +238,9 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 | Route | Purpose |
 |---|---|
 | `GET /games`, `GET /games/{slug}` | Every game with its set status, achievement count, and developers; one game with its admin fields, art mode (`auto`, `none`, `custom`), developers, keys, and recent log entries |
-| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last. It stays off the public list until its set has achievements. `409 slug_taken` |
-| `PUT /games/{slug}` | Title, original console and game, featured flag, display order, and art: `auto` (picked from SteamGridDB), `none`, or `custom` images. The slug never changes |
+| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last. It stays off the public list until its set has achievements. The slug `ready` is reserved. `409 slug_taken` |
+| `PUT /games/{slug}` | Title, original console and game, featured flag, display order, art: `auto` (picked from SteamGridDB), `none`, or `custom` images, and `credits` (names with an optional `http`/`https` link, for contributors without an account). The slug never changes |
+| `POST /games/{slug}/ready`, `…/ready/withdraw` | Releases a game to Ready to Play (`release_game` in the admin log) or withdraws it (`withdraw_game`); neither touches the set or any unlock. `409 set_not_published` unless the core set is published, `409 no_verified_build` without an active verified build, `409 already_ready`, `409 not_ready` |
 | `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
 | `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |
 | `POST /games/{slug}/keys/{keyId}/retire` | Retires any game key at once, with a reason. `409 key_retired` |
@@ -274,7 +276,7 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
 | `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
 | `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
-| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; an optional `note` is kept and included in the developers' email. `409 draft_invalid` when the draft breaks the set rules |
+| `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; with `preview: true` the set stays a preview instead (`approved_preview` in the log). An optional `note` is kept and included in the developers' email. `409 draft_invalid` when the draft breaks the set rules, `409 set_published` for a preview approval of a published set. Publishing a preview set needs the developers' publication request (`409 publication_not_requested`) and an active verified build (`409 no_verified_build`) |
 | `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
 
 Set reviews answer `403 review_forbidden` to the game's developers and to the draft's last editor,

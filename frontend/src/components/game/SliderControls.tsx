@@ -28,8 +28,8 @@ function subscribeToReducedMotion(onChange: () => void) {
  *  which one is visible. Below it, one slim progress bar per slide (press one to jump to it) and a
  *  pause button. Auto-advance follows the active bar's animation, pauses on hover and keyboard
  *  focus, has the pause button (WCAG 2.2.2), and is off when the visitor prefers reduced motion.
- *  Arrow keys and horizontal swipes change slides. The visible slide's background
- *  art sets the page backdrop (GameBackdrop), crossfading on every change; a slide's backdrop is
+ *  Arrow keys and horizontal swipes change slides, which crossfade. The visible slide's background
+ *  art sets the page backdrop (GameBackdrop), crossfading on every change too; a slide's backdrop is
  *  only loaded the first time that slide shows.
 **/
 export function SliderControls({
@@ -100,7 +100,9 @@ export function SliderControls({
       >
         {/** All slides share one grid cell, so the slider is always as tall as its tallest slide
          *  and doesn't jump between slides. Inactive ones keep their space but are invisible,
-         *  not focusable, and hidden from screen readers.
+         *  not focusable, and hidden from screen readers. The new slide fades in on top, like the
+         *  backdrop, while the old one stays put beneath it until the fade ends, so the card never
+         *  shows through; with reduced motion slides switch at once.
         **/}
         {slides.map((slide, slideIndex) => {
           const active = slideIndex === index;
@@ -112,7 +114,10 @@ export function SliderControls({
               aria-label={rail[slideIndex].slideLabel}
               aria-hidden={!active}
               inert={!active}
-              className={cx("col-start-1 row-start-1", !active && "invisible")}
+              className={cx(
+                "col-start-1 row-start-1 transition-[opacity,visibility] motion-reduce:transition-none",
+                active ? "z-10 opacity-100 duration-700" : "invisible opacity-0 delay-700 duration-0",
+              )}
             >
               {slide}
             </div>

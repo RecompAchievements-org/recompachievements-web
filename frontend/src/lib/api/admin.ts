@@ -4,14 +4,14 @@ import type { BadgeKind } from "@/lib/badges";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
 import type { PlayerAvatar } from "./accounts";
 import type { GamePlatform, LocalizedText } from "./dev";
-import type { RarityTier } from "./games";
+import type { GameCredit, RarityTier } from "./games";
 import type { UserRole } from "./moderation";
 
 /** The admin area's API. Everything answers 404 to anyone but an enabled admin; every call is per
  *  visitor and never cached.
 **/
 
-export const originalPlatforms = ["n64", "gamecube", "wii", "ps1", "ps2", "ps3", "ps4", "xbox", "xbox360"] as const;
+export const originalPlatforms = ["n64", "gamecube", "wii", "switch", "ps1", "ps2", "ps3", "ps4", "xbox", "xbox360"] as const;
 export const artModes = ["auto", "none", "custom"] as const;
 
 export type ArtMode = (typeof artModes)[number];
@@ -26,6 +26,7 @@ export interface AdminGameSummary {
   slug: string;
   title: string;
   featured: boolean;
+  readyAt: string | null;
   displayOrder: number;
   setStatus: string;
   achievementCount: number;
@@ -50,14 +51,17 @@ export interface AdminGame {
   originalPlatform: string;
   originalGame: string;
   featured: boolean;
+  readyAt: string | null;
   displayOrder: number;
   artMode: ArtMode;
   cover: ArtImage | null;
   hero: ArtImage | null;
   icon: ArtImage | null;
+  credits: GameCredit[];
   steamGridDbId: number | null;
   setStatus: string;
   achievementCount: number;
+  hasVerifiedBuild: boolean;
   developers: { username: string; addedAt: string; addedBy: string | null }[];
   keys: { keyId: string; createdAt: string; createdBy: string | null; retiredAt: string | null; retiredBy: string | null }[];
   recentActions: AdminAction[];
@@ -114,7 +118,10 @@ export type AdminOperation =
       cover: ArtImage | null;
       hero: ArtImage | null;
       icon: ArtImage | null;
+      credits: GameCredit[];
     }
+  | { op: "release_game"; slug: string }
+  | { op: "withdraw_game"; slug: string }
   | { op: "add_developer"; slug: string; username: string }
   | { op: "remove_developer"; slug: string; username: string; reason: string }
   | { op: "retire_key"; slug: string; keyId: string; reason: string }
@@ -128,9 +135,13 @@ export function runAdminOperation(operation: AdminOperation, visitor: VisitorCon
       return apiSend("POST", `${base}/games`, { slug, title, originalPlatform, originalGame, platforms, summary }, visitor);
     }
     case "update_game": {
-      const { slug, title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon } = operation;
-      return apiSend("PUT", `${base}/games/${name(slug)}`, { title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon }, visitor);
+      const { slug, title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon, credits } = operation;
+      return apiSend("PUT", `${base}/games/${name(slug)}`, { title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon, credits }, visitor);
     }
+    case "release_game":
+      return apiSend("POST", `${base}/games/${name(operation.slug)}/ready`, undefined, visitor);
+    case "withdraw_game":
+      return apiSend("POST", `${base}/games/${name(operation.slug)}/ready/withdraw`, undefined, visitor);
     case "add_developer":
       return apiSend("POST", `${base}/games/${name(operation.slug)}/developers`, { username: operation.username }, visitor);
     case "remove_developer":

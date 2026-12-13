@@ -17,6 +17,7 @@ internal enum AccountEmailKind
     ReportActioned,
     ReportDismissed,
     SetApproved,
+    SetApprovedPreview,
     SetReturned,
     WallComment,
     BadgeGranted,
@@ -190,6 +191,22 @@ internal static class AccountEmails
         [(AccountEmailKind.SetApproved, "pt")] = new(
             "O conjunto de conquistas de {1} foi publicado",
             "A moderação aprovou o rascunho do conjunto de conquistas de {1}. Agora ele é o conjunto publicado no RecompAchievements.",
+            "Abrir o portal de desenvolvedores",
+            NoteLine: "Nota: {3}"),
+
+        [(AccountEmailKind.SetApprovedPreview, "en")] = new(
+            "The achievement set for {1} is live as a preview",
+            "A moderator approved the achievement set draft for {1} as a preview. Players can see it on RecompAchievements, but it doesn’t collect achievements yet. Once the set is complete and the recomp integrates the SDK, register a verified build and request publication in the developer portal.",
+            "Open the Developer Portal",
+            NoteLine: "Their note: {3}"),
+        [(AccountEmailKind.SetApprovedPreview, "es")] = new(
+            "El conjunto de logros de {1} ya se ve como vista previa",
+            "Un moderador aprobó el borrador del conjunto de logros de {1} como vista previa. Los jugadores lo ven en RecompAchievements, pero todavía no registra logros. Cuando el conjunto esté completo y el recomp integre el SDK, registra una build verificada y solicita la publicación en el portal de desarrolladores.",
+            "Abrir el portal de desarrolladores",
+            NoteLine: "Su nota: {3}"),
+        [(AccountEmailKind.SetApprovedPreview, "pt")] = new(
+            "O conjunto de conquistas de {1} está visível como prévia",
+            "A moderação aprovou o rascunho do conjunto de conquistas de {1} como prévia. Os jogadores podem vê-lo no RecompAchievements, mas ele ainda não registra conquistas. Quando o conjunto estiver completo e o recomp integrar o SDK, registre uma build verificada e solicite a publicação no portal de desenvolvedores.",
             "Abrir o portal de desenvolvedores",
             NoteLine: "Nota: {3}"),
 

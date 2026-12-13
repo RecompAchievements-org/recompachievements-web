@@ -1,6 +1,7 @@
 import "server-only";
 import type { AchievementKind, RarityTier } from "@/lib/achievementVocabulary";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
+import type { GameCredit } from "./games";
 
 /** The developer portal's API. Only a game's developers (and admins) can read or change a game;
  *  everyone else gets 404. Every call is per visitor and never cached.
@@ -46,6 +47,7 @@ export interface DevGameDetails {
   latestVersion: string | null;
   releasedAt: string | null;
   steamGridDbId: number | null;
+  credits: GameCredit[];
 }
 
 export interface DevBuild {
@@ -97,6 +99,7 @@ export interface DevGame {
       reviewNote: string | null;
       updatedAt: string;
       submittedAt: string | null;
+      publicationRequested: boolean;
     } | null;
   };
   builds: DevBuild[];
@@ -119,7 +122,7 @@ export type DevOperation =
   | { op: "details"; details: DevGameDetails }
   | { op: "save_draft"; achievements: AchievementInput[] }
   | { op: "discard_draft" }
-  | { op: "submit_draft" }
+  | { op: "submit_draft"; requestPublication: boolean }
   | { op: "add_build"; platform: string; arch: string; sha256: string; label: string }
   | { op: "update_build"; buildId: string; platform: string; arch: string; label: string }
   | { op: "retire_build"; buildId: string }
@@ -141,7 +144,7 @@ export function runDevOperation(slug: string, operation: DevOperation, visitor: 
     case "discard_draft":
       return apiSend("DELETE", `${path}/set/draft`, undefined, visitor);
     case "submit_draft":
-      return apiSend("POST", `${path}/set/draft/submit`, undefined, visitor);
+      return apiSend("POST", `${path}/set/draft/submit`, { requestPublication: operation.requestPublication }, visitor);
     case "add_build": {
       const { platform, arch, sha256, label } = operation;
       return apiSend("POST", `${path}/builds`, { platform, arch, sha256, label }, visitor);

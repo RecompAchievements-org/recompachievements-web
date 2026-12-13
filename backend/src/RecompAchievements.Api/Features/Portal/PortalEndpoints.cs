@@ -33,7 +33,7 @@ internal static class PortalEndpoints
         writes.MapPut("/details", UpdateDetailsAsync).WithSummary("Change the game details developers may edit");
         writes.MapPut("/set/draft", SaveDraftAsync).WithSummary("Save the set draft");
         writes.MapDelete("/set/draft", DiscardDraftAsync).WithSummary("Discard the set draft");
-        writes.MapPost("/set/draft/submit", SubmitDraftAsync).WithSummary("Send the set draft for review");
+        writes.MapPost("/set/draft/submit", SubmitDraftAsync).WithSummary("Send the set draft for review, optionally asking for publication");
         writes.MapPost("/builds", AddBuildAsync).WithSummary("Register a verified build");
         writes.MapPut("/builds/{id:guid}", UpdateBuildAsync).WithSummary("Correct a build's platform, architecture, and label");
         writes.MapPost("/builds/{id:guid}/retire", RetireBuildAsync).WithSummary("Stop verifying a build");
@@ -145,12 +145,12 @@ internal static class PortalEndpoints
             game.Id,
             game.Slug,
             game.Title,
-            new DevGameDetails(game.Summary, game.Platforms, game.RepoUrl, game.License, game.LatestVersion, game.ReleasedAt, game.SteamGridDbId),
+            new DevGameDetails(game.Summary, game.Platforms, game.RepoUrl, game.License, game.LatestVersion, game.ReleasedAt, game.SteamGridDbId, [.. game.Credits]),
             new DevSetResponse(
                 set.Status,
                 set.Revision,
                 live,
-                draft is null ? null : new DevDraftResponse(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], draft.ReviewNote, draft.UpdatedAt, draft.SubmittedAt)),
+                draft is null ? null : new DevDraftResponse(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], draft.ReviewNote, draft.UpdatedAt, draft.SubmittedAt, draft.PublicationRequested)),
             builds,
             toggles,
             mods,
@@ -183,6 +183,7 @@ internal static class PortalEndpoints
         }
 
         game.SteamGridDbId = request.SteamGridDbId;
+        game.Credits = GameCredit.Cleaned(request.Credits);
         game.UpdatedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
@@ -247,7 +248,7 @@ internal static class PortalEndpoints
     }
 
     private static async Task<Results<Ok<DevGameResponse>, ProblemHttpResult, NotFound>> SubmitDraftAsync(
-        HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+        SubmitDraftRequest? request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
     {
         var access = Access(context);
         var set = await CoreSetAsync(db, access.GameId, cancellationToken);
@@ -262,7 +263,19 @@ internal static class PortalEndpoints
             return Problem(StatusCodes.Status409Conflict, "draft_in_review", "The draft is already being reviewed");
         }
 
+        var requestPublication = request?.RequestPublication ?? false;
+        if (requestPublication && set.Status == AchievementSetStatus.Published)
+        {
+            return Problem(StatusCodes.Status409Conflict, "already_published", "The set is already published");
+        }
+
+        if (requestPublication && !await db.GameBuilds.HasVerifiedBuildAsync(access.GameId, cancellationToken))
+        {
+            return Problem(StatusCodes.Status409Conflict, "no_verified_build", "Register a verified build before asking for publication");
+        }
+
         draft.Status = DraftStatuses.InReview;
+        draft.PublicationRequested = requestPublication;
         draft.SubmittedAt = time.GetUtcNow();
         draft.UpdatedById = access.UserId;
         await db.SaveChangesAsync(cancellationToken);
@@ -320,6 +333,8 @@ internal static class PortalEndpoints
         Guid id, HttpContext context, AppDbContext db, CancellationToken cancellationToken)
     {
         var gameId = Access(context).GameId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var activeBuilds = await db.LockVerifiedBuildsAsync(gameId, cancellationToken);
         var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
         if (build is null)
         {
@@ -331,25 +346,52 @@ internal static class PortalEndpoints
             return Problem(StatusCodes.Status409Conflict, "build_in_use", "Sessions have used this build, so it can only be retired");
         }
 
+        if (await RemovesLastVerifiedBuildAsync(db, build, activeBuilds, cancellationToken))
+        {
+            return LastVerifiedBuild();
+        }
+
         db.GameBuilds.Remove(build);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<NoContent, NotFound>> RetireBuildAsync(
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> RetireBuildAsync(
         Guid id, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
     {
         var gameId = Access(context).GameId;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var activeBuilds = await db.LockVerifiedBuildsAsync(gameId, cancellationToken);
         var build = await db.GameBuilds.AsTracking().FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId, cancellationToken);
         if (build is null)
         {
             return TypedResults.NotFound();
         }
 
+        if (await RemovesLastVerifiedBuildAsync(db, build, activeBuilds, cancellationToken))
+        {
+            return LastVerifiedBuild();
+        }
+
         build.RetiredAt ??= time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
+
+    /** A game whose set is published always keeps a verified build: its last active one can't be
+     *  retired or deleted until a replacement is registered. `activeBuilds` comes from
+     *  LockVerifiedBuildsAsync in the caller's transaction, so two requests can't each remove the other
+     *  build.
+    **/
+    private static async Task<bool> RemovesLastVerifiedBuildAsync(AppDbContext db, GameBuild build, int activeBuilds, CancellationToken cancellationToken) =>
+        build.RetiredAt is null && activeBuilds <= 1 &&
+        await db.AchievementSets.AnyAsync(
+            s => s.GameId == build.GameId && s.Kind == AchievementSetKind.Core && s.Status == AchievementSetStatus.Published, cancellationToken);
+
+    private static ProblemHttpResult LastVerifiedBuild() =>
+        Problem(StatusCodes.Status409Conflict, "last_verified_build", "A published game keeps at least one verified build: register its replacement first");
 
     // Undoes a retirement made by mistake: new sessions from the build count as verified again.
     private static async Task<Results<NoContent, NotFound>> RestoreBuildAsync(

@@ -42,6 +42,10 @@ Game (e.g. Zelda 64: Recompiled)
 - Sets are tracked separately: each has its own completion and completion medal.
 - A gameplay-changing mod makes **core-set** unlocks softcore; with **its own subset** (and the
   declared requirements met), that subset's unlocks can be hardcore.
+- Only a game whose **core set is published** and that has a **verified build** can be released
+  to **Ready to Play** by an admin
+  (the home page section for recomps already collecting achievements). Withdrawing it changes
+  neither the set nor any unlock.
 
 ## Achievements
 
@@ -81,8 +85,11 @@ the developer portal:
 
 Every new set, and every change to a published set, is **reviewed by a moderator** before it goes
 live. Nobody reviews a game they develop or a draft they edited last. The moderator approves the
-draft, which becomes the live set (published, with its revision raised), or returns it with a note;
-either way the game's developers are emailed.
+draft, which becomes the live set (with its revision raised), or returns it with a note; either way
+the game's developers are emailed. An approval publishes the set, or, while the set has never been
+published, keeps it a **preview** (for a recomp that hasn't integrated the SDK yet). A preview set is
+published only when its developers sent the draft with a **publication request** and the game has
+a verified build. A published set never goes back to a preview.
 
 ### Preview sets
 
@@ -94,7 +101,12 @@ shares, Elo bonus, or medals.
 Admins create games with an empty preview set; a game stays off the public site until its set
 has achievements. A game's developers edit its set in the **developer portal** as a **draft**
 beside the live set, checked against the rules above (including the rarity caps), and send it for
-review; players keep seeing the live set until a moderator approves the draft.
+review; players keep seeing the live set until a moderator approves the draft. A first approval can
+make the set a preview, so the game appears on the site before its recomp collects achievements.
+Once the set is complete and the recomp integrates the SDK, the developers register its release
+build as a verified build and **request publication**: the draft goes to review marked as a
+publication request, and the moderator can publish it. Without that request, or without an active
+verified build, a preview set can only stay a preview.
 
 A draft can also be written in a spreadsheet and imported as a **CSV file** (UTF-8, comma- or
 semicolon-separated, one achievement per row in display order), and exported the same way. The
@@ -367,18 +379,18 @@ the rest, and fields marked *later*, arrive with their features.
 | `moderation_reports` (*built*) | `reporter_id`, `reported_user_id`, `target_type` (`profile`, `photo`, `comment`, `achievements`), `target_key`, `reason`, `details`, `snapshot`, `status` (`open`, `resolved`, `dismissed`), `resolved_by_id`, `resolved_at`, `resolution_note`, `created_at`; one open report per reporter and target |
 | `forum_categories` (*built*) | `key`, `name` and `description` (localized), `admin_only` (who may start posts), `comments_enabled`, `display_order` |
 | `forum_posts` (*built*) | `category_id`, `slug` (unique per category, fixed once published), `title` and `body` (localized Markdown), `status` (`draft`, `published`), `author_id`, `created_at`, `published_at`, `edited_at`, `pinned_at` (set while pinned) |
-| `set_reviews` (*built*) | `game_id`, `set_id`, `reviewer_id`, `decision` (`approved`, `returned`), `note`, `revision` (the set's revision after the decision), `achievement_count`, `submitted_by_id`, `submitted_at`, `created_at`; append-only log of set review decisions (no foreign keys, so entries outlive what they name) |
+| `set_reviews` (*built*) | `game_id`, `set_id`, `reviewer_id`, `decision` (`approved`, `approved_preview`, `returned`), `note`, `revision` (the set's revision after the decision), `achievement_count`, `submitted_by_id`, `submitted_at`, `created_at`; append-only log of set review decisions (no foreign keys, so entries outlive what they name) |
 | `moderation_actions` (*built*) | `moderator_id`, `target_user_id`, `action`, `report_id`, `reason`, `evidence`, `expires_at`, `created_at`; append-only audit log of staff actions |
 | `user_sessions` (*built*) | `user_id`, `token_hash`, `last_seen_at`, `expires_at` (website sign-ins, not game sessions) |
 | `user_tokens` (*built*) | `user_id`, `purpose` (`confirm_email`, `set_password`), `email`, `token_hash`, `expires_at` (single-use emailed links) |
-| `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
+| `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `display_order`, `featured`, `latest_version`, `released_at`, `ready_at` (when an admin released it to Ready to Play; null when it isn't), `credits` (names, each with an optional link, that the game's developers or admins add for contributors without an account), `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
 | `game_developers` (*built*) | `game_id`, `user_id`, `added_by_id`, `added_at`; the accounts that develop a game (a link, not a role; a game without one is managed by the platform) |
 | `admin_actions` (*built*) | `admin_id`, `action` (`create_game`, `update_game`, `add_developer`, `remove_developer`, `retire_key`), `game_id`, `target_user_id`, `detail`, `reason`, `created_at`; append-only log of the admin area (no foreign keys, so entries outlive what they name) |
 | `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
-| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at` |
+| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at`, `publication_requested` (the developers asked to publish a preview set with this draft) |
 | `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`; *later:* `icon_url` |
 | `game_keys` (*built*) | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `ciphertext` (the key, encrypted), `master_key_id`, `created_by_id`, `created_at`, `retired_by_id`, `retired_at`; a game has one active key, or two while one is being replaced |
-| `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify until restored; platform, arch, and label can be corrected, and a build no session has used can be deleted) |
+| `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify until restored; platform, arch, and label can be corrected, and a build no session has used can be deleted; a game whose set is published always keeps at least one active build, so its last one is retired or deleted only after a replacement is registered) |
 | `game_toggles` (*built*) | `game_id`, `key`, `classification` (`allowed` / `assist`) |
 | `mod_allowlist` (*built*) | `game_id`, `mod_id`, `version` |
 | `sdk_link_requests` (*built*) | `device_code_hash`, `user_code`, `game_id`, `game_key_id`, `device_name`, `user_id` (set when the player decides), `status` (`pending`, `approved`, `denied`), `interval_seconds`, `last_polled_at`, `created_at`, `expires_at`; one row per device link in progress, deleted once the game receives the answer or the code expires |

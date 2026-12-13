@@ -1,3 +1,5 @@
+using RecompAchievements.Api.Features.Accounts;
+
 namespace RecompAchievements.Api.Features.Games;
 
 // Text fields are already resolved to the requested language (English when a translation is missing).
@@ -13,7 +15,18 @@ public sealed record GameSummaryResponse(
     bool Featured,
     string? LatestVersion,
     DateOnly? ReleasedAt,
+    DateTimeOffset? ReadyAt,
     GameArtResponse? Art);
+
+// A game in Ready to Play, with the people credited for it.
+public sealed record ReadyGameResponse(GameSummaryResponse Game, GameCreditsResponse Credits);
+
+/** Who made a recomp: its developer accounts on the platform (public ones only), in the order they
+ *  were added, and the names its developers or an admin credit for people without an account.
+**/
+public sealed record GameCreditsResponse(GameDeveloperResponse[] Developers, GameCredit[] Others);
+
+public sealed record GameDeveloperResponse(string Username, PlayerAvatarResponse? Avatar);
 
 public sealed record GameDetailResponse(
     string Slug,
@@ -26,7 +39,9 @@ public sealed record GameDetailResponse(
     string? License,
     string? LatestVersion,
     DateOnly? ReleasedAt,
+    DateTimeOffset? ReadyAt,
     GameArtResponse? Art,
+    GameCreditsResponse Credits,
     AchievementSetResponse CoreSet);
 
 // A game's SteamGridDB art; each image carries its page and artist for the credits.

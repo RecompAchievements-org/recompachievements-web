@@ -15,6 +15,7 @@ export async function saveDevOptions(formData: FormData): Promise<void> {
       progress: formData.get("progress") === "on",
       playtime: formData.get("playtime") === "on",
       news: formData.get("news") === "on",
+      ready: formData.get("ready"),
     }),
   );
   (await cookies()).set(devToolsCookie, JSON.stringify(options), { httpOnly: true, sameSite: "lax", path: "/" });

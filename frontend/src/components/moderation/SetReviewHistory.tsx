@@ -19,7 +19,7 @@ export function SetReviewHistory({ entries, locale, messages, showGame = false }
         <li key={entry.id}>
           <Card className="flex flex-col gap-2 p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={entry.decision === "approved" ? "success" : "gold"}>{text.decisions[entry.decision]}</Badge>
+              <Badge tone={entry.decision === "approved" ? "success" : entry.decision === "approved_preview" ? "accent" : "gold"}>{text.decisions[entry.decision]}</Badge>
               <span className="text-sm text-subtle">{formatModerationDate(locale, entry.createdAt)}</span>
             </div>
             <p className="text-sm text-muted wrap-anywhere">

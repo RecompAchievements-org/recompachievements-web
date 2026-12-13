@@ -64,6 +64,7 @@ async function Queue() {
                             {copy.setStatus[item.setStatus as keyof typeof copy.setStatus] ?? item.setStatus}
                           </Badge>
                           <Badge>{interpolate(copy.counts, { live: formatNumber(locale, item.liveCount), draft: formatNumber(locale, item.draftCount) })}</Badge>
+                          {item.publicationRequested && <Badge tone="accent">{copy.publicationRequested}</Badge>}
                           {!item.canReview && <Badge tone="gold">{copy.notYours}</Badge>}
                         </div>
                         <p className="text-sm text-muted wrap-anywhere">

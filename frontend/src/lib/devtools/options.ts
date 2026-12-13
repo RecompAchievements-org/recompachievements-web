@@ -13,15 +13,20 @@ export const devToolsCookie = "rca_devtools";
 const presenceMocks = ["off", "busy", "empty"] as const;
 export type PresenceMock = (typeof presenceMocks)[number];
 
+// How many of the first listed games the Ready to Play mock marks as ready.
+const readyMocks = ["off", "one", "three"] as const;
+export type ReadyMock = (typeof readyMocks)[number];
+
 export interface DevOptions {
   presence: PresenceMock;
   stats: boolean;
   progress: boolean;
   playtime: boolean;
   news: boolean;
+  ready: ReadyMock;
 }
 
-const defaultDevOptions: DevOptions = { presence: "off", stats: false, progress: false, playtime: false, news: false };
+const defaultDevOptions: DevOptions = { presence: "off", stats: false, progress: false, playtime: false, news: false, ready: "off" };
 
 export function parseDevOptions(raw: string | undefined): DevOptions {
   if (!raw) return defaultDevOptions;
@@ -33,6 +38,7 @@ export function parseDevOptions(raw: string | undefined): DevOptions {
       progress: value.progress === true,
       playtime: value.playtime === true,
       news: value.news === true,
+      ready: readyMocks.find((mode) => mode === value.ready) ?? "off",
     };
   } catch {
     return defaultDevOptions;

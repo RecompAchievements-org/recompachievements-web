@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Field, inputClasses } from "@/components/auth/FormParts";
+import { CreditsFields } from "@/components/dev/CreditsFields";
 import { hasFieldError, PendingButton } from "@/components/dev/DevParts";
 import type { AdminGame, ArtImage, ArtMode } from "@/lib/api/admin";
 import { cx } from "@/lib/cx";
@@ -11,7 +12,7 @@ import type { Choice } from "./CreateGameForm";
 const modes: ArtMode[] = ["auto", "none", "custom"];
 const images = ["cover", "hero", "icon"] as const;
 
-type Editable = Pick<AdminGame, "slug" | "title" | "originalPlatform" | "originalGame" | "featured" | "displayOrder" | "artMode" | "cover" | "hero" | "icon">;
+type Editable = Pick<AdminGame, "slug" | "title" | "originalPlatform" | "originalGame" | "featured" | "displayOrder" | "artMode" | "cover" | "hero" | "icon" | "credits">;
 
 /** The fields only admins edit. The custom images stay in the form while another art mode is
  *  picked, so switching back doesn't lose them; the action sends them only for "custom".
@@ -92,6 +93,14 @@ export function GameForm({ game, copy, consoles }: { game: Editable; copy: Admin
           <ImageFields key={image} id={`${id}-${image}`} name={image} legend={text.images[image]} value={game[image]} copy={copy} flagged={hasFieldError(state, image)} />
         ))}
       </div>
+
+      <CreditsFields
+        id={`${id}-credits`}
+        initial={game.credits}
+        copy={copy.identity.credits}
+        fieldError={copy.fieldError}
+        invalid={(field) => hasFieldError(state, field)}
+      />
 
       <PendingButton label={text.save} pendingLabel={copy.saving} pending={pending} className="w-full sm:w-auto sm:self-start" />
     </form>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GameGrid, GameGridSkeleton } from "@/components/game/GameGrid";
+import { GameDirectory, GameDirectoryFiltersSkeleton } from "@/components/game/GameDirectory";
+import { GameGridSkeleton } from "@/components/game/GameGrid";
 import { localeAlternates } from "@/i18n/config";
 import { getLocale, getMessages } from "@/i18n/server";
 
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function GamesPage() {
+export default async function GamesPage({ searchParams }: PageProps<"/[lang]/games">) {
   const { games } = await getMessages();
 
   return (
@@ -23,8 +24,15 @@ export default async function GamesPage() {
         <h1 className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">{games.title}</h1>
         <p className="text-lg leading-relaxed text-muted">{games.intro}</p>
       </header>
-      <Suspense fallback={<GameGridSkeleton count={6} label={games.loading} />}>
-        <GameGrid unavailable={games.unavailable} />
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-6">
+            <GameDirectoryFiltersSkeleton />
+            <GameGridSkeleton count={6} label={games.loading} />
+          </div>
+        }
+      >
+        <GameDirectory show={searchParams.then((params) => params.show)} />
       </Suspense>
     </div>
   );

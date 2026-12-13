@@ -7,6 +7,7 @@ import { consoleName, platformName } from "@/components/game/names";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { VerifiedIcon } from "@/components/ui/VerifiedIcon";
 import { localizePath } from "@/i18n/config";
 import { formatNumber, interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
@@ -70,6 +71,12 @@ async function Games() {
                         <Badge>{plural(locale, game.achievementCount, messages.games.achievementCount)}</Badge>
                       ) : (
                         <Badge tone="gold">{copy.games.hidden}</Badge>
+                      )}
+                      {game.readyAt && (
+                        <Badge tone="success">
+                          <VerifiedIcon className="size-3.5" />
+                          {copy.games.ready}
+                        </Badge>
                       )}
                       {game.featured && <Badge tone="accent">{copy.games.featured}</Badge>}
                       <Badge>{interpolate(copy.games.order, { order: formatNumber(locale, game.displayOrder) })}</Badge>

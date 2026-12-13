@@ -6,6 +6,7 @@ import { AdminKeysPanel } from "@/components/admin/AdminKeysPanel";
 import { adminDate, AdminLogList, AdminSkeleton } from "@/components/admin/AdminShell";
 import { DevelopersPanel } from "@/components/admin/DevelopersPanel";
 import { GameForm } from "@/components/admin/GameForm";
+import { ReadyPanel } from "@/components/admin/ReadyPanel";
 import { SectionHeading } from "@/components/dev/DevParts";
 import { consoleName } from "@/components/game/names";
 import { ButtonLink } from "@/components/ui/Button";
@@ -46,6 +47,7 @@ async function AdminGame({ params }: Pick<Props, "params">) {
 
   const game = result.data;
   const sections = [
+    { id: "ready", title: copy.ready.heading },
     { id: "identity", title: copy.identity.heading },
     { id: "developers", title: copy.developers.heading },
     { id: "keys", title: copy.keys.heading },
@@ -82,6 +84,15 @@ async function AdminGame({ params }: Pick<Props, "params">) {
         </nav>
       </div>
 
+      <Section id="ready" title={copy.ready.heading} intro={copy.ready.intro}>
+        <ReadyPanel
+          slug={game.slug}
+          readySince={game.readyAt ? adminDate(locale, game.readyAt) : null}
+          published={game.setStatus === "published"}
+          hasVerifiedBuild={game.hasVerifiedBuild}
+          copy={copy}
+        />
+      </Section>
       <Section id="identity" title={copy.identity.heading} intro={copy.identity.intro}>
         <GameForm game={game} copy={copy} consoles={originalPlatforms.map((id) => ({ id, name: consoleName(id) }))} />
       </Section>

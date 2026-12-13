@@ -29,7 +29,8 @@ public sealed record DevGameDetails(
     string? License,
     string? LatestVersion,
     DateOnly? ReleasedAt,
-    int? SteamGridDbId);
+    int? SteamGridDbId,
+    GameCredit[] Credits);
 
 public sealed record UpdateGameDetailsRequest(
     [property: Required] LocalizedText Summary,
@@ -38,10 +39,12 @@ public sealed record UpdateGameDetailsRequest(
     string? License,
     string? LatestVersion,
     DateOnly? ReleasedAt,
-    int? SteamGridDbId) : IValidatableObject
+    int? SteamGridDbId,
+    [property: Required] GameCredit[] Credits) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         GameRules.Text(Summary, "summary", 300)
+            .Concat(GameRules.Credits(Credits, "credits"))
             .Concat(GameRules.Platforms(Platforms, "platforms"))
             .Concat(GameRules.RepoUrl(RepoUrl, "repoUrl"))
             .Concat(GameRules.License(License, "license"))
@@ -56,7 +59,13 @@ public sealed record DevDraftResponse(
     AchievementInput[] Achievements,
     string? ReviewNote,
     DateTimeOffset UpdatedAt,
-    DateTimeOffset? SubmittedAt);
+    DateTimeOffset? SubmittedAt,
+    bool PublicationRequested);
+
+/** Sending a draft for review. With `RequestPublication`, the developers ask for a preview set to be
+ *  published: it's complete and the recomp has integrated the SDK (a verified build is required).
+**/
+public sealed record SubmitDraftRequest(bool RequestPublication = false);
 
 public sealed record SaveDraftRequest([property: Required] AchievementInput[] Achievements) : IValidatableObject
 {

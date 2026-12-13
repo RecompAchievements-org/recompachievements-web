@@ -9,6 +9,7 @@ import { CommunityStats, CommunityStatsSkeleton } from "@/components/home/Commun
 import { JoinButton, SignUpButton } from "@/components/home/JoinButton";
 import { LatestNews, LatestNewsSkeleton } from "@/components/home/LatestNews";
 import { PlayingNow, PlayingNowSkeleton } from "@/components/home/PlayingNow";
+import { ReadyToPlay, ReadyToPlaySkeleton } from "@/components/home/ReadyToPlay";
 import { ButtonLink } from "@/components/ui/Button";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -121,6 +122,11 @@ export default async function HomePage() {
           <PlayingNow />
         </Suspense>
       </section>
+
+      {/** Its own <section> and heading, so the whole block is left out when no game is ready. **/}
+      <Suspense fallback={<ReadyToPlaySkeleton />}>
+        <ReadyToPlay />
+      </Suspense>
 
       <section aria-labelledby="games-heading" className="flex flex-col gap-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">

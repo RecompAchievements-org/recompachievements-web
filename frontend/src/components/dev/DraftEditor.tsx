@@ -61,10 +61,12 @@ export function DraftEditor({
   copy,
   rarityNames,
   dateText,
+  hasVerifiedBuild,
   locale,
 }: {
   slug: string;
   set: DevGame["set"];
+  hasVerifiedBuild: boolean;
   copy: DevCopy;
   rarityNames: Record<RarityTier, string>;
   dateText: string | null;
@@ -77,6 +79,14 @@ export function DraftEditor({
   const published = () => new Set(set.status === "published" ? set.live.map((achievement) => achievement.apiKeyName) : []);
   const [rows, setRows] = useState(() => toRows(saved, published()));
   const [csvMessage, setCsvMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  // The list starts closed to keep the page short; an empty set starts open, ready for its first row.
+  const [listOpen, setListOpen] = useState(saved.length === 0);
+  // A save the API refuses for an achievement opens the list, so the marked fields are in view.
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state.status === "error" && state.fields.some((field) => field.toLowerCase().startsWith("achievements["))) setListOpen(true);
+  }
   // A save, submit, or discard changes what the server holds: start again from it.
   const [base, setBase] = useState(savedJson);
   if (base !== savedJson) {
@@ -89,6 +99,7 @@ export function DraftEditor({
   const dirty = json !== savedJson;
   const hasPublished = rows.some((row) => row.locked);
   const inReview = set.draft?.status === "in_review";
+  const canRequestPublication = set.status === "preview" && set.draft !== null;
   const points = rows.reduce((sum, row) => sum + (Number.isFinite(row.points) ? row.points : 0), 0);
 
   const update = (index: number, change: Partial<AchievementInput>) =>
@@ -127,6 +138,7 @@ export function DraftEditor({
       return;
     }
     setRows(toRows(result.achievements, published()));
+    setListOpen(true);
     setCsvMessage({ tone: "success", text: plural(locale, result.achievements.length, text.csvImported) });
   };
 
@@ -138,7 +150,11 @@ export function DraftEditor({
         {set.draft && <Badge tone={set.draft.status === "returned" ? "gold" : "accent"}>{copy.draftStatus[set.draft.status]}</Badge>}
       </div>
       {!set.draft && <p className="text-sm text-muted">{text.noDraft}</p>}
-      {inReview && dateText && <p className="rounded-lg border border-border bg-surface-raised p-3 text-sm">{interpolate(text.inReview, { date: dateText })}</p>}
+      {inReview && dateText && (
+        <p className="rounded-lg border border-border bg-surface-raised p-3 text-sm">
+          {interpolate(set.draft?.publicationRequested ? text.inReviewPublication : text.inReview, { date: dateText })}
+        </p>
+      )}
       {set.draft?.status === "returned" && set.draft.reviewNote && (
         <div className="rounded-lg border border-gold/40 bg-surface-raised p-3 text-sm">
           <p className="font-semibold text-gold">{text.returned}</p>
@@ -151,7 +167,6 @@ export function DraftEditor({
       {state.status === "error" && state.fields.some((field) => field.toLowerCase() === "achievements") && (
         <p className="text-sm text-danger">{text.setError}</p>
       )}
-      <p className="font-mono text-sm text-muted">{interpolate(text.summary, { count: rows.length, points })}</p>
 
       {!inReview && (
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
@@ -169,30 +184,42 @@ export function DraftEditor({
         </div>
       )}
 
-      <ol className="flex flex-col gap-4">
-        {rows.map((row, index) => (
-          <AchievementRow
-            key={row.key}
-            row={row}
-            index={index}
-            count={rows.length}
-            locked={row.locked}
-            readOnly={inReview}
-            invalid={(field) => hasFieldError(state, `achievements[${index}]${field ? `.${field}` : ""}`)}
-            onChange={(change) => update(index, change)}
-            onMove={(by) => move(index, by)}
-            onRemove={() => setRows((current) => current.filter((_, at) => at !== index))}
-            copy={copy}
-            rarityNames={rarityNames}
-          />
-        ))}
-      </ol>
-
+      <details open={listOpen} onToggle={(event) => setListOpen(event.currentTarget.open)} className="group/list flex flex-col">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2 transition-colors hover:bg-surface-raised [&::-webkit-details-marker]:hidden">
+          <span className="font-mono text-sm text-muted">{interpolate(text.summary, { count: rows.length, points })}</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true" className="ml-auto size-3 shrink-0 text-muted transition-transform group-open/list:rotate-180">
+            <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </summary>
+        <div className="flex flex-col gap-4 pt-4">
+          <ol className="flex flex-col gap-4">
+            {rows.map((row, index) => (
+              <AchievementRow
+                key={row.key}
+                row={row}
+                index={index}
+                count={rows.length}
+                locked={row.locked}
+                readOnly={inReview}
+                invalid={(field) => hasFieldError(state, `achievements[${index}]${field ? `.${field}` : ""}`)}
+                onChange={(change) => update(index, change)}
+                onMove={(by) => move(index, by)}
+                onRemove={() => setRows((current) => current.filter((_, at) => at !== index))}
+                copy={copy}
+                rarityNames={rarityNames}
+              />
+            ))}
+          </ol>
+          {!inReview && (
+            <button type="button" onClick={() => setRows((current) => [...current, emptyAchievement()])} className={cx(secondaryButton, "w-full sm:w-auto sm:self-start")}>
+              {text.add}
+            </button>
+          )}
+        </div>
+      </details>
+      {/** The draft's actions share one row on larger screens, with Discard set apart on the right. **/}
       {!inReview && (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <button type="button" onClick={() => setRows((current) => [...current, emptyAchievement()])} className={cx(secondaryButton, "w-full sm:w-auto")}>
-            {text.add}
-          </button>
           <form onSubmit={onSubmit} className="contents">
             <input type="hidden" name="op" value="save_draft" />
             <input type="hidden" name="slug" value={slug} />
@@ -200,11 +227,34 @@ export function DraftEditor({
             <PendingButton label={text.save} pendingLabel={copy.saving} pending={pendingOp === "save_draft"} disabled={pending || rows.length === 0} className="w-full sm:w-auto" />
           </form>
           {set.draft && (
-            <form onSubmit={onSubmit} className="contents">
-              <input type="hidden" name="op" value="submit_draft" />
-              <input type="hidden" name="slug" value={slug} />
-              <PendingButton label={text.submit} pendingLabel={text.submitting} pending={pendingOp === "submit_draft"} disabled={pending || dirty} variant="secondary" className="w-full sm:w-auto" />
-            </form>
+            <ConfirmButton
+              label={text.submit}
+              title={text.submitTitle}
+              body={text.submitBody}
+              confirmLabel={text.submit}
+              cancelLabel={copy.cancel}
+              fields={{ op: "submit_draft", slug }}
+              action={send}
+              pending={pending}
+              disabled={dirty}
+              danger={false}
+              className="w-full sm:w-auto"
+            />
+          )}
+          {canRequestPublication && (
+            <ConfirmButton
+              label={text.requestPublication}
+              title={text.requestPublicationTitle}
+              body={text.requestPublicationBody}
+              confirmLabel={text.requestPublication}
+              cancelLabel={copy.cancel}
+              fields={{ op: "request_publication", slug }}
+              action={send}
+              pending={pending}
+              disabled={dirty || !hasVerifiedBuild}
+              danger={false}
+              className="w-full sm:w-auto"
+            />
           )}
           {set.draft && (
             <ConfirmButton
@@ -216,12 +266,13 @@ export function DraftEditor({
               fields={{ op: "discard_draft", slug }}
               action={send}
               pending={pending}
-              className="w-full sm:ml-auto sm:w-auto"
+              className="w-full sm:w-auto lg:ml-auto"
             />
           )}
         </div>
       )}
       {!inReview && set.draft && dirty && <p className="text-sm text-muted">{text.saveFirst}</p>}
+      {!inReview && canRequestPublication && !hasVerifiedBuild && <p className="text-sm text-muted">{text.publicationNeedsBuild}</p>}
     </div>
   );
 }

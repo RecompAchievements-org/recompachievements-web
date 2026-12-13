@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Portal;
 using static RecompAchievements.Api.Tests.Accounts.AccountTestKit;
 
 namespace RecompAchievements.Api.Tests.Admin;
@@ -34,7 +36,7 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         summary = new { en = "A game made by an admin." },
     };
 
-    private static object Update(string artMode = "auto", object? cover = null, bool featured = true, int displayOrder = 5) => new
+    private static object Update(string artMode = "auto", object? cover = null, bool featured = true, int displayOrder = 5, object[]? credits = null) => new
     {
         title = "Renamed Game",
         originalPlatform = "n64",
@@ -43,7 +45,48 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         displayOrder,
         artMode,
         cover,
+        credits = credits ?? [],
     };
+
+    private static async Task<string> CreateGame(HttpClient client, string admin)
+    {
+        var slug = NewSlug();
+        using (await Send(client, HttpMethod.Post, $"{Admin}/games", admin, NewGame(slug)))
+        {
+        }
+
+        return slug;
+    }
+
+    /** What a passed publication review leaves behind: the core set gets its achievement and becomes
+     *  published, and (unless `withBuild` is false) the game has a verified build.
+    **/
+    private Task Publish(string slug, bool withBuild = true) => WithDb(factory, async db =>
+    {
+        var gameId = await db.Games.Where(g => g.Slug == slug).Select(g => g.Id).SingleAsync(Ct);
+        var setId = await db.AchievementSets.Where(s => s.GameId == gameId).Select(s => s.Id).SingleAsync(Ct);
+        db.Achievements.Add(new Achievement
+        {
+            SetId = setId,
+            ApiKeyName = "BEAT_THE_GAME",
+            Title = new LocalizedText("Beat the Game"),
+            Description = new LocalizedText("Finish the story."),
+            Points = 5,
+            RarityTier = "common",
+            Kind = "win_condition",
+        });
+        if (withBuild)
+        {
+            db.GameBuilds.Add(new GameBuild { GameId = gameId, Platform = "linux", Arch = "x86_64", Sha256 = new string('a', 64), Label = "1.0" });
+        }
+
+        await db.SaveChangesAsync(Ct);
+        await db.AchievementSets.Where(s => s.Id == setId).ExecuteUpdateAsync(s => s.SetProperty(set => set.Status, "published"), Ct);
+    });
+
+    private static async Task<string[]> ReadySlugs(HttpClient client) =>
+        [.. (await client.GetFromJsonAsync<JsonElement>("/api/v1/games/ready", Ct)).EnumerateArray()
+            .Select(entry => entry.GetProperty("game").GetProperty("slug").GetString()!)];
 
     private static async Task<JsonElement> Json(HttpResponseMessage response, HttpStatusCode expected)
     {
@@ -85,12 +128,14 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var slug = NewSlug();
 
         using var invalid = await Send(client, HttpMethod.Post, $"{Admin}/games", admin, NewGame("Not A Slug"));
+        using var reserved = await Send(client, HttpMethod.Post, $"{Admin}/games", admin, NewGame("ready"));
         var created = await Json(await Send(client, HttpMethod.Post, $"{Admin}/games", admin, NewGame(slug)), HttpStatusCode.Created);
         using var duplicate = await Send(client, HttpMethod.Post, $"{Admin}/games", admin, NewGame(slug));
         using var publicPage = await client.GetAsync($"/api/v1/games/{slug}", Ct);
         var publicList = await client.GetFromJsonAsync<JsonElement>("/api/v1/games", Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, reserved.StatusCode);
         Assert.Equal("preview", created.GetProperty("setStatus").GetString());
         Assert.Equal(0, created.GetProperty("achievementCount").GetInt32());
         Assert.Equal("slug_taken", await ProblemCode(duplicate));
@@ -203,6 +248,142 @@ public sealed class AdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var entry = log.GetProperty("actions").EnumerateArray().First(a => a.GetProperty("action").GetString() == "retire_key" && a.GetProperty("gameSlug").GetString() == slug);
         Assert.Equal(keyId, entry.GetProperty("detail").GetString());
         await WithDb(factory, async db => Assert.NotNull((await db.GameKeys.SingleAsync(k => k.KeyId == keyId, Ct)).RetiredById));
+    }
+
+    [Fact]
+    public async Task Only_games_with_a_published_set_and_a_verified_build_are_released_to_ready_to_play_and_admins_can_withdraw_them()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (admin, adminName, _) = await NewAccount("admin");
+        var (moderator, _, _) = await NewAccount("moderator");
+        var first = await CreateGame(client, admin);
+        var second = await CreateGame(client, admin);
+        var noBuild = await CreateGame(client, admin);
+
+        using var preview = await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready", admin);
+        await Publish(first);
+        await Publish(second);
+        await Publish(noBuild, withBuild: false);
+        using var withoutBuild = await Send(client, HttpMethod.Post, $"{Admin}/games/{noBuild}/ready", admin);
+        using var asModerator = await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready", moderator);
+        var released = await Json(await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready", admin), HttpStatusCode.OK);
+        using (await Send(client, HttpMethod.Post, $"{Admin}/games/{second}/ready", admin))
+        {
+        }
+
+        using var twice = await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready", admin);
+        using var missing = await Send(client, HttpMethod.Post, $"{Admin}/games/not-a-game/ready", admin);
+        var readyWhileReleased = await ReadySlugs(client);
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/v1/games/{first}", Ct);
+        var summary = (await client.GetFromJsonAsync<JsonElement>("/api/v1/games", Ct)).EnumerateArray()
+            .Single(g => g.GetProperty("slug").GetString() == first);
+        var withdrawn = await Json(await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready/withdraw", admin), HttpStatusCode.OK);
+        using var withdrawTwice = await Send(client, HttpMethod.Post, $"{Admin}/games/{first}/ready/withdraw", admin);
+        var readyAfterWithdraw = await ReadySlugs(client);
+
+        Assert.Equal("set_not_published", await ProblemCode(preview));
+        Assert.Equal("no_verified_build", await ProblemCode(withoutBuild));
+        Assert.True(released.GetProperty("hasVerifiedBuild").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, asModerator.StatusCode);
+        Assert.Equal(JsonValueKind.String, released.GetProperty("readyAt").ValueKind);
+        Assert.Equal("release_game", released.GetProperty("recentActions")[0].GetProperty("action").GetString());
+        Assert.Equal(adminName, released.GetProperty("recentActions")[0].GetProperty("adminUsername").GetString());
+        Assert.Equal("already_ready", await ProblemCode(twice));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        // Newest release first.
+        Assert.True(Array.IndexOf(readyWhileReleased, second) < Array.IndexOf(readyWhileReleased, first));
+        Assert.Contains(first, readyWhileReleased);
+        Assert.Equal(JsonValueKind.String, detail.GetProperty("readyAt").ValueKind);
+        Assert.Equal(JsonValueKind.String, summary.GetProperty("readyAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, withdrawn.GetProperty("readyAt").ValueKind);
+        Assert.Equal("withdraw_game", withdrawn.GetProperty("recentActions")[0].GetProperty("action").GetString());
+        Assert.Equal("not_ready", await ProblemCode(withdrawTwice));
+        Assert.DoesNotContain(first, readyAfterWithdraw);
+        Assert.Contains(second, readyAfterWithdraw);
+        // Withdrawing leaves the set published.
+        await WithDb(factory, async db =>
+        {
+            var gameId = await db.Games.Where(g => g.Slug == first).Select(g => g.Id).SingleAsync(Ct);
+            Assert.Equal("published", await db.AchievementSets.Where(s => s.GameId == gameId).Select(s => s.Status).SingleAsync(Ct));
+        });
+    }
+
+    [Fact]
+    public async Task Ready_to_play_lists_only_the_most_recent_releases()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (admin, _, _) = await NewAccount("admin");
+        var slugs = new List<string>();
+        for (var index = 0; index <= GameEndpoints.ReadyListSize; index++)
+        {
+            var slug = await CreateGame(client, admin);
+            await Publish(slug);
+            slugs.Add(slug);
+        }
+
+        // Released in the far future, in order, so these are the newest releases whatever other tests did.
+        await WithDb(factory, async db =>
+        {
+            var start = new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            for (var index = 0; index < slugs.Count; index++)
+            {
+                var releasedAt = start.AddMinutes(index);
+                await db.Games.Where(g => g.Slug == slugs[index]).ExecuteUpdateAsync(s => s.SetProperty(g => g.ReadyAt, releasedAt), Ct);
+            }
+        });
+
+        var ready = await ReadySlugs(client);
+        // The database is shared with the other tests: take these games out of the list again.
+        await WithDb(factory, db => db.Games.Where(g => slugs.Contains(g.Slug)).ExecuteUpdateAsync(s => s.SetProperty(g => g.ReadyAt, (DateTimeOffset?)null), Ct));
+
+        Assert.Equal(GameEndpoints.ReadyListSize, ready.Length);
+        Assert.Equal(Enumerable.Reverse(slugs).Take(GameEndpoints.ReadyListSize), ready);
+    }
+
+    [Fact]
+    public async Task Ready_games_credit_their_public_developers_and_the_names_admins_add()
+    {
+        using var client = factory.CreateWebsiteClient();
+        var (admin, _, _) = await NewAccount("admin");
+        var (_, developerName, _) = await NewAccount();
+        var (_, hiddenName, hiddenId) = await NewAccount();
+        var slug = await CreateGame(client, admin);
+        await Publish(slug);
+        foreach (var username in new[] { developerName, hiddenName })
+        {
+            using (await Send(client, HttpMethod.Post, $"{Admin}/games/{slug}/developers", admin, new { username }))
+            {
+            }
+        }
+
+        await WithDb(factory, db => db.Users.Where(u => u.Id == hiddenId).ExecuteUpdateAsync(s => s.SetProperty(u => u.IsEnabled, false), Ct));
+        object[] credits = [new { name = "  Upstream Author  ", url = "https://example.com/author" }, new { name = "Tester" }];
+        object[] tooMany = [.. Enumerable.Range(1, 9).Select(n => new { name = $"Person {n}" })];
+
+        using var badScheme = await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: [new { name = "Bad", url = "javascript:alert(1)" }]));
+        using var blank = await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: [new { name = " " }]));
+        using var duplicate = await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: [new { name = "Same" }, new { name = "same" }]));
+        using var tooLong = await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: [new { name = new string('a', 61) }]));
+        using var tooManyCredits = await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: tooMany));
+        var saved = await Json(await Send(client, HttpMethod.Put, $"{Admin}/games/{slug}", admin, Update(credits: credits)), HttpStatusCode.OK);
+        using (await Send(client, HttpMethod.Post, $"{Admin}/games/{slug}/ready", admin))
+        {
+        }
+
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/v1/games/{slug}", Ct);
+        var ready = (await client.GetFromJsonAsync<JsonElement>("/api/v1/games/ready", Ct)).EnumerateArray()
+            .Single(entry => entry.GetProperty("game").GetProperty("slug").GetString() == slug);
+
+        Assert.All([badScheme, blank, duplicate, tooLong, tooManyCredits], response => Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode));
+        Assert.Equal("Upstream Author", saved.GetProperty("credits")[0].GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, saved.GetProperty("credits")[1].GetProperty("url").ValueKind);
+        foreach (var credited in new[] { detail.GetProperty("credits"), ready.GetProperty("credits") })
+        {
+            var developers = credited.GetProperty("developers").EnumerateArray().Select(d => d.GetProperty("username").GetString()).ToArray();
+            Assert.Equal([developerName], developers);
+            Assert.Equal("https://example.com/author", credited.GetProperty("others")[0].GetProperty("url").GetString());
+            Assert.Equal("Tester", credited.GetProperty("others")[1].GetProperty("name").GetString());
+        }
     }
 
     [Fact]

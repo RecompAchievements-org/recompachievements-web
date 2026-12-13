@@ -11,13 +11,16 @@ export type SetReviewError =
   | "not_in_review"
   | "draft_invalid"
   | "published_achievement_removed"
+  | "set_published"
+  | "publication_not_requested"
+  | "no_verified_build"
   | "not_found"
   | "rateLimited"
   | "unavailable";
 
 export type SetReviewState = { status: "idle" } | { status: "done" } | { status: "error"; error: SetReviewError; fields: string[] };
 
-const apiCodes: readonly SetReviewError[] = ["review_forbidden", "not_in_review", "draft_invalid", "published_achievement_removed"];
+const apiCodes: readonly SetReviewError[] = ["review_forbidden", "not_in_review", "draft_invalid", "published_achievement_removed", "set_published", "publication_not_requested", "no_verified_build"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function readOperation(formData: FormData): SetReviewOperation | null {
@@ -27,7 +30,8 @@ function readOperation(formData: FormData): SetReviewOperation | null {
 
   switch (String(formData.get("op") ?? "")) {
     case "approve":
-      return { op: "approve", slug, note: note || null };
+    case "approve_preview":
+      return { op: "approve", slug, note: note || null, preview: formData.get("op") === "approve_preview" };
     case "return":
       return note ? { op: "return", slug, note } : null;
     default:
@@ -61,7 +65,7 @@ export async function setReviewAction(_previous: SetReviewState, formData: FormD
   }
 
   if (state.status !== "done") return state;
-  // An approved set shows on the public game pages at once.
+  // An approved set, published or as a preview, shows on the public game pages at once.
   if (operation.op === "approve") {
     updateTag("games");
     updateTag(`game:${operation.slug}`);

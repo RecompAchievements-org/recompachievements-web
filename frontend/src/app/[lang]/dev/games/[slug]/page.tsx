@@ -97,11 +97,17 @@ async function DevGame({ params }: Pick<Props, "params">) {
           copy={copy}
           rarityNames={messages.rarity}
           dateText={game.set.draft?.submittedAt ? shortDate(locale, game.set.draft.submittedAt) : null}
+          hasVerifiedBuild={game.builds.some((build) => build.retiredAt === null)}
           locale={locale}
         />
       </Section>
       <Section id="builds" title={copy.builds.heading} intro={copy.builds.intro}>
-        <BuildsPanel slug={game.slug} builds={game.builds.map((build) => ({ ...build, addedText: shortDate(locale, build.createdAt) }))} copy={copy} />
+        <BuildsPanel
+          slug={game.slug}
+          builds={game.builds.map((build) => ({ ...build, addedText: shortDate(locale, build.createdAt) }))}
+          published={game.set.status === "published"}
+          copy={copy}
+        />
       </Section>
       <Section id="toggles" title={copy.toggles.heading} intro={copy.toggles.intro}>
         <TogglesEditor slug={game.slug} toggles={game.toggles} copy={copy} />

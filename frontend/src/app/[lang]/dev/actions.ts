@@ -16,6 +16,7 @@ import {
   type LocalizedText,
 } from "@/lib/api/dev";
 import { visitor } from "@/lib/auth/session";
+import { readCredits } from "@/lib/creditForm";
 
 // Problem codes the portal's API returns, plus the website's own outcomes.
 export type DevError =
@@ -23,8 +24,11 @@ export type DevError =
   | "draft_in_review"
   | "published_achievement_removed"
   | "no_draft"
+  | "no_verified_build"
+  | "already_published"
   | "build_exists"
   | "build_in_use"
+  | "last_verified_build"
   | "too_many_keys"
   | "keys_unavailable"
   | "not_found"
@@ -39,7 +43,7 @@ export type DevState =
   | { status: "done"; issuedKey: { keyId: string; key: string } | null }
   | { status: "error"; error: DevError; fields: string[] };
 
-const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "build_exists", "build_in_use", "too_many_keys", "keys_unavailable"];
+const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "no_verified_build", "already_published", "build_exists", "build_in_use", "last_verified_build", "too_many_keys", "keys_unavailable"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const keyIdPattern = /^[0-9a-f]{16}$/;
@@ -140,6 +144,7 @@ function readOperation(formData: FormData): DevOperation | null {
           latestVersion: optional(text(formData, "latestVersion")),
           releasedAt: optional(releasedAt),
           steamGridDbId: steamGridDbId ? id : null,
+          credits: readCredits(formData),
         },
       };
     }
@@ -150,7 +155,8 @@ function readOperation(formData: FormData): DevOperation | null {
     case "discard_draft":
       return { op: "discard_draft" };
     case "submit_draft":
-      return { op: "submit_draft" };
+    case "request_publication":
+      return { op: "submit_draft", requestPublication: text(formData, "op") === "request_publication" };
     case "add_build": {
       const platform = text(formData, "platform");
       const arch = text(formData, "arch");

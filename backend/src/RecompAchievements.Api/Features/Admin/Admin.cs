@@ -23,6 +23,8 @@ internal static class AdminActionKinds
 {
     public const string CreateGame = "create_game";
     public const string UpdateGame = "update_game";
+    public const string ReleaseGame = "release_game";
+    public const string WithdrawGame = "withdraw_game";
     public const string AddDeveloper = "add_developer";
     public const string RemoveDeveloper = "remove_developer";
     public const string RetireKey = "retire_key";

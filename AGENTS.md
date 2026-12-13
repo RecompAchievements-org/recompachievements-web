@@ -427,12 +427,24 @@ fixing a desktop-only layout for phones usually means rebuilding it.
 ## Domain vocabulary
 
 - **Recomp** — a native port produced by static recompilation of a console game.
-- **Game** — a recomp registered on the platform, identified by `slug` (e.g. `bbport-pc`).
+- **Game** — a recomp registered on the platform, identified by `slug` (e.g. `bbport-pc`). The
+  slug `ready` is reserved for the `/games/ready` API route.
 - **Set** — a group of a game's achievements: one **core set** (the base game) plus **subsets**
   (`dlc`, `mod`, `randomizer`, `challenge`). A **preview** set is shown but accepts no unlocks
-  until the recomp integrates the SDK.
+  until the recomp integrates the SDK; a moderator can approve a never-published set as a preview,
+  and a later approval publishes it (never the other way) once its developers **request
+  publication** (set complete, SDK integrated) and the game has a verified build.
 - **Featured** — a flag admins set to put a game in the homepage slider; "New Release" is shown
   when its `releasedAt` is within the last 30 days.
+- **Ready to Play** — a game an admin has released (`ready_at`) because its core set is published,
+  it has a verified build, and it's collecting achievements: listed in the home page's Ready to Play section (newest first)
+  and marked as verified across the site. Admins can withdraw it; both actions are in the admin
+  log, and neither changes the set or any unlock. Separate from **Featured** and from `releasedAt`
+  (the recomp's own release date).
+- **Credits** — who a game page names as the people behind the recomp: its public developer
+  accounts, then names (with an optional link) that its developers (in the portal) or admins add for
+  contributors without an account
+  (`credits`).
 - **Developer** — an account linked to a game (`game_developers`), not a role: it edits that game
   in the developer portal (`/dev`). Admins add and remove developers.
 - **Set draft** — a set's next version, edited beside the live set and reviewed before it goes

@@ -21,7 +21,7 @@ internal static partial class ModerationEndpoints
     {
         staff.MapGet("/set-reviews", ListSetReviewsAsync).WithSummary("Set drafts waiting for review, and recent decisions");
         staff.MapGet("/set-reviews/{slug}", GetSetReviewAsync).WithSummary("A game's live set beside its draft");
-        writes.MapPost("/set-reviews/{slug}/approve", ApproveSetAsync).WithSummary("Make the draft the live set");
+        writes.MapPost("/set-reviews/{slug}/approve", ApproveSetAsync).WithSummary("Make the draft the live set, published or as a preview");
         writes.MapPost("/set-reviews/{slug}/return", ReturnSetAsync).WithSummary("Send the draft back with a note");
     }
 
@@ -46,6 +46,7 @@ internal static partial class ModerationEndpoints
                 draft.Achievements,
                 draft.UpdatedById,
                 draft.SubmittedAt,
+                draft.PublicationRequested,
                 SubmittedBy = db.Users.Where(u => u.Id == draft.UpdatedById).Select(u => u.Username).FirstOrDefault(),
             }).ToListAsync(cancellationToken);
         var recent = await ReviewEntries(db, db.SetReviews.OrderByDescending(r => r.Id).Take(RecentReviewCount)).ToArrayAsync(cancellationToken);
@@ -60,6 +61,7 @@ internal static partial class ModerationEndpoints
                 p.Achievements.Count,
                 p.SubmittedBy,
                 p.SubmittedAt ?? default,
+                p.PublicationRequested,
                 !developed.Contains(p.GameId) && p.UpdatedById != staffId))],
             recent));
     }
@@ -97,6 +99,27 @@ internal static partial class ModerationEndpoints
         if (problems.Length > 0)
         {
             return AccountProblems.Create(StatusCodes.Status409Conflict, "draft_invalid", $"The draft breaks the set rules: {string.Join(" ", problems)}");
+        }
+
+        // A published set has unlocks pointing at it: it never goes back to a preview.
+        if (request.Preview && set.Status == AchievementSetStatus.Published)
+        {
+            return AccountProblems.Create(StatusCodes.Status409Conflict, "set_published", "A published set can't go back to a preview");
+        }
+
+        // A preview set is published only at its developers' request, once the recomp has a verified build.
+        if (!request.Preview && set.Status == AchievementSetStatus.Preview)
+        {
+            if (!draft.PublicationRequested)
+            {
+                return AccountProblems.Create(StatusCodes.Status409Conflict, "publication_not_requested", "The developers didn't ask for this set to be published");
+            }
+
+            // Locked until the approval commits, so the build can't be retired while the set is published.
+            if (await db.LockVerifiedBuildsAsync(game.Id, cancellationToken) == 0)
+            {
+                return AccountProblems.Create(StatusCodes.Status409Conflict, "no_verified_build", "The game has no verified build yet");
+            }
         }
 
         var kept = inputs.Select(a => a.ApiKeyName).ToHashSet(StringComparer.Ordinal);
@@ -137,16 +160,17 @@ internal static partial class ModerationEndpoints
         }
 
         var now = time.GetUtcNow();
-        set.Status = AchievementSetStatus.Published;
+        set.Status = request.Preview ? AchievementSetStatus.Preview : AchievementSetStatus.Published;
         set.Revision++;
         game.UpdatedAt = now;
         db.AchievementSetDrafts.Remove(draft);
         var note = ModerationText.Clean(request.Note);
-        db.SetReviews.Add(NewReview(game.Id, set.Id, set.Revision, draft, staffId, SetReviewDecisions.Approved, note, inputs.Length, now));
+        var decision = request.Preview ? SetReviewDecisions.ApprovedPreview : SetReviewDecisions.Approved;
+        db.SetReviews.Add(NewReview(game.Id, set.Id, set.Revision, draft, staffId, decision, note, inputs.Length, now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetApproved, note, cancellationToken);
+        await NotifyDevelopersAsync(db, links, game, request.Preview ? AccountEmailKind.SetApprovedPreview : AccountEmailKind.SetApproved, note, cancellationToken);
         return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
     }
 
@@ -251,8 +275,9 @@ internal static partial class ModerationEndpoints
             set.Revision,
             [.. set.Achievements.OrderBy(a => a.DisplayOrder)
                 .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))],
-            draft is null ? null : new SetReviewDraft(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], submittedBy, draft.SubmittedAt),
+            draft is null ? null : new SetReviewDraft(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], submittedBy, draft.SubmittedAt, draft.PublicationRequested),
             developers,
+            await db.GameBuilds.HasVerifiedBuildAsync(game.Id, cancellationToken),
             canReview,
             history);
     }

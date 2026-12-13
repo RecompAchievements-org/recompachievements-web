@@ -35,8 +35,12 @@ internal static class PlayerEndpoints
         }
 
         var normalized = AccountText.NormalizeUsername(username);
-        return users.Where(u => u.NormalizedUsername == normalized && u.IsEnabled && (u.Email == null || u.EmailConfirmed));
+        return users.Visible().Where(u => u.NormalizedUsername == normalized);
     }
+
+    // Accounts anyone may see: enabled, with their email (if any) confirmed.
+    public static IQueryable<User> Visible(this IQueryable<User> users) =>
+        users.Where(u => u.IsEnabled && (u.Email == null || u.EmailConfirmed));
 
     private static async Task<Results<Ok<PublicPlayerResponse>, NotFound>> GetAsync(
         string username,

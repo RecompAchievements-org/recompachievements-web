@@ -42,7 +42,11 @@ function PlatformFields({ id, text, platform, arch }: { id: string; text: DevCop
   );
 }
 
-export function BuildsPanel({ slug, builds, copy }: { slug: string; builds: ShownBuild[]; copy: DevCopy }) {
+/** The game's verified builds, active and retired, and the form that registers a new one. While the
+ *  set is `published`, the last active build can't be retired or deleted until a replacement is
+ *  registered, so a published game always has a verified build; the API checks it again.
+**/
+export function BuildsPanel({ slug, builds, published, copy }: { slug: string; builds: ShownBuild[]; published: boolean; copy: DevCopy }) {
   const { state, pending, pendingOp, send, onSubmit } = useDevForm();
   const [editing, setEditing] = useState<string | null>(null);
   // Closes the edit form once a change is saved; a refused one keeps it open with what was typed.
@@ -54,6 +58,8 @@ export function BuildsPanel({ slug, builds, copy }: { slug: string; builds: Show
   const id = useId();
   const text = copy.builds;
   const error = (field: string) => (hasFieldError(state, field) ? copy.fieldError : null);
+  const activeBuilds = builds.filter((build) => !build.retiredAt);
+  const keepsLastBuild = published && activeBuilds.length === 1;
 
   // The builds that still verify, or the retired ones, one tab each.
   function list(shown: ShownBuild[], empty: string) {
@@ -99,6 +105,7 @@ export function BuildsPanel({ slug, builds, copy }: { slug: string; builds: Show
                     fields={{ op: "delete_build", slug, buildId: build.id }}
                     action={send}
                     pending={pending}
+                    disabled={keepsLastBuild && !build.retiredAt}
                   />
                 )}
                 {build.retiredAt ? (
@@ -123,6 +130,7 @@ export function BuildsPanel({ slug, builds, copy }: { slug: string; builds: Show
                     fields={{ op: "retire_build", slug, buildId: build.id }}
                     action={send}
                     pending={pending}
+                    disabled={keepsLastBuild}
                   />
                 )}
               </div>
@@ -168,7 +176,16 @@ export function BuildsPanel({ slug, builds, copy }: { slug: string; builds: Show
         <Tabs
           label={text.heading}
           tabs={[
-            { id: "active", label: text.activeTab, content: list(builds.filter((build) => !build.retiredAt), text.noActive) },
+            {
+              id: "active",
+              label: text.activeTab,
+              content: (
+                <div className="flex flex-col gap-3">
+                  {keepsLastBuild && <p className="text-sm text-muted">{text.lastBuild}</p>}
+                  {list(activeBuilds, text.noActive)}
+                </div>
+              ),
+            },
             { id: "history", label: text.historyTab, content: list(builds.filter((build) => build.retiredAt), text.noRetired) },
           ]}
         />

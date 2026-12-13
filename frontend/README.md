@@ -288,8 +288,8 @@ The pages are `noindex`, use `requireAdmin()`, and the header menu shows them to
 
 ## Featured slider and game images
 
-The home page's slider (`FeaturedSlider`) shows the `featured` games in the platform's
-display order (set by admins, so the launch target stays first), with a **New Release**
+The home page's slider (`FeaturedSlider`) shows the `featured` games in their slider order
+(`sliderOrder`, set by admins, so the launch target stays first), with a **New Release**
 badge for releases in the last 30 days. Each slide is a full-bleed banner: the art fills the card,
 and a dark gradient (from the bottom on phones, from the left on desktop) carries the badge, title,
 summary, and button. Every slide is rendered on the server; `SliderControls` only switches between

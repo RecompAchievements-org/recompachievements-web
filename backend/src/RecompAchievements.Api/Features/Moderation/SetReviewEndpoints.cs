@@ -162,6 +162,7 @@ internal static partial class ModerationEndpoints
         var now = time.GetUtcNow();
         set.Status = request.Preview ? AchievementSetStatus.Preview : AchievementSetStatus.Published;
         set.Revision++;
+        game.ListedAt ??= now;
         game.UpdatedAt = now;
         db.AchievementSetDrafts.Remove(draft);
         var note = ModerationText.Clean(request.Note);

@@ -204,17 +204,31 @@ public sealed class SetReviewTests(ApiFactory factory) : IClassFixture<ApiFactor
             .Where(g => g.GetProperty("slug").GetString() == slug).Select(g => g.GetProperty("setStatus").GetString()).SingleOrDefault();
 
         await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
+        async Task<DateTimeOffset?> ListedAt()
+        {
+            DateTimeOffset? listedAt = null;
+            await WithDb(factory, async db => listedAt = await db.Games.Where(g => g.Slug == slug).Select(g => g.ListedAt).SingleAsync(Ct));
+            return listedAt;
+        }
+
+        var beforeApproval = await ListedAt();
         var asPreview = await Json(await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { preview = true }), HttpStatusCode.OK);
         var listedAsPreview = await ListedStatus();
+        var wentPublic = await ListedAt();
         await AddBuild(slug);
         await SubmitForPublication(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
         var published = await Json(await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { }), HttpStatusCode.OK);
+        var afterPublishing = await ListedAt();
         await Submit(client, slug, developer.Session, Achievement("FINISH", "win_condition"));
         using var backToPreview = await Send(client, HttpMethod.Post, $"{Reviews}/{slug}/approve", moderator.Session, new { preview = true });
 
         Assert.Equal("preview", asPreview.GetProperty("setStatus").GetString());
         Assert.Equal("approved_preview", asPreview.GetProperty("history")[0].GetProperty("decision").GetString());
         Assert.Equal("preview", listedAsPreview);
+        // The game went public with its first approval; publishing later keeps that date.
+        Assert.Null(beforeApproval);
+        Assert.NotNull(wentPublic);
+        Assert.Equal(wentPublic, afterPublishing);
         Assert.Equal("published", published.GetProperty("setStatus").GetString());
         Assert.Equal(2, published.GetProperty("revision").GetInt32());
         Assert.Equal("set_published", await ProblemCode(backToPreview));

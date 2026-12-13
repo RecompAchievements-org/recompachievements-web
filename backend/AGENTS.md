@@ -91,7 +91,7 @@ Testcontainers.
   Every `/dev/games/{slug}` route goes through `RequireDeveloperAsync`, which re-reads the link
   (or the admin role) from the database and answers 404 to everyone else.
 - Developers change only their project's details (summary, platforms, repository, license, latest
-  version, release date, SteamGridDB id, credits); the title, slug, original game, featured flag, display
+  version, release date, SteamGridDB id, credits); the title, slug, original game, featured flag, slider
   order, hand-picked art, and Ready to Play stay with admins (who can also edit credits).
 - A set changes only through its draft (`achievement_set_drafts`, one per set, beside the live
   set): developers save and submit it, a moderator approves or returns it
@@ -129,7 +129,8 @@ Testcontainers.
   `admin_actions` entry in the same `SaveChanges`; removing a developer and retiring a key need a
   reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
-  (`Listed()`).
+  (`Listed()`). Every game list uses one order (`InListOrder()`): Ready to Play games first (most recently released first), then published games, then preview ones, each most recently made public first (`listed_at`, set
+  by the core set's first approval). `slider_order` orders only the featured slider.
 - **Ready to Play** (`ready_at`): admins release a game only while its core set is published and it
   has an active verified build, and
   can withdraw it; neither action touches the set or any unlock. `/games/ready` also requires the

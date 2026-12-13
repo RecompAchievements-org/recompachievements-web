@@ -1390,7 +1390,7 @@
       "noDevelopers": "Sin desarrolladores",
       "featured": "Destacado",
       "hidden": "Oculto hasta que su conjunto tenga logros",
-      "order": "Orden {order}",
+      "sliderOrder": "Carrusel {order}",
       "manage": "Gestionar",
       "ready": "Listo para jugar"
     },
@@ -1423,13 +1423,13 @@
     },
     "identity": {
       "heading": "Juego",
-      "intro": "Campos que solo cambian los administradores: el nombre del juego y su original, su lugar en el sitio y su arte. Los créditos son compartidos: los desarrolladores del juego también pueden editarlos en el portal de desarrolladores.",
+      "intro": "Campos que solo cambian los administradores: el nombre del juego y su original, su lugar en el carrusel de inicio y su arte. Los créditos son compartidos: los desarrolladores del juego también pueden editarlos en el portal de desarrolladores.",
       "title": "Título",
       "originalPlatform": "Consola original",
       "originalGame": "Juego original",
       "featured": "Destacado en la página de inicio",
-      "displayOrder": "Orden de presentación",
-      "displayOrderHint": "Los números más bajos van primero, de 0 a 10000.",
+      "sliderOrder": "Posición en el carrusel",
+      "sliderOrderHint": "Entre los juegos destacados del carrusel de inicio, los números más bajos van primero, de 0 a 10000.",
       "art": "Arte",
       "artModes": {
         "auto": "Automático: elegido de SteamGridDB",

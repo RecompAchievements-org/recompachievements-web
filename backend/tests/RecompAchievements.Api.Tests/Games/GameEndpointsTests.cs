@@ -15,14 +15,14 @@ public sealed class GameEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         [.. game.Sets[0].Achievements.Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))];
 
     [Fact]
-    public async Task List_returns_every_game_in_display_order_with_totals()
+    public async Task List_returns_every_game_newest_first_with_totals()
     {
         using var client = factory.CreateWebsiteClient();
 
         var games = await client.GetFromJsonAsync<GameSummaryResponse[]>("/api/v1/games", Ct);
 
         Assert.NotNull(games);
-        var expected = Samples.OrderBy(game => game.DisplayOrder).ToArray();
+        var expected = Samples.OrderByDescending(game => game.ListedAt).ToArray();
         Assert.Equal(expected.Select(game => game.Slug), games.Select(game => game.Slug));
         Assert.All(games, game => Assert.Equal("preview", game.SetStatus));
         var first = expected[0];

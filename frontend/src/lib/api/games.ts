@@ -33,6 +33,8 @@ export interface GameSummary {
   achievementCount: number;
   totalPoints: number;
   featured: boolean;
+  // The game's place in the home page slider among featured games, lower first.
+  sliderOrder: number;
   latestVersion: string | null;
   releasedAt: string | null;
   // When an admin released the game to Ready to Play; null when it isn't there.

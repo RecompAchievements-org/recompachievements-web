@@ -13,6 +13,7 @@ public sealed record GameSummaryResponse(
     int AchievementCount,
     int TotalPoints,
     bool Featured,
+    int SliderOrder,
     string? LatestVersion,
     DateOnly? ReleasedAt,
     DateTimeOffset? ReadyAt,

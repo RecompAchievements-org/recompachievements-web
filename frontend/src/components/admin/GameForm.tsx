@@ -12,7 +12,7 @@ import type { Choice } from "./CreateGameForm";
 const modes: ArtMode[] = ["auto", "none", "custom"];
 const images = ["cover", "hero", "icon"] as const;
 
-type Editable = Pick<AdminGame, "slug" | "title" | "originalPlatform" | "originalGame" | "featured" | "displayOrder" | "artMode" | "cover" | "hero" | "icon" | "credits">;
+type Editable = Pick<AdminGame, "slug" | "title" | "originalPlatform" | "originalGame" | "featured" | "sliderOrder" | "artMode" | "cover" | "hero" | "icon" | "credits">;
 
 /** The fields only admins edit. The custom images stay in the form while another art mode is
  *  picked, so switching back doesn't lose them; the action sends them only for "custom".
@@ -55,17 +55,17 @@ export function GameForm({ game, copy, consoles }: { game: Editable; copy: Admin
         <Field id={`${id}-original`} label={text.originalGame} error={error("originalGame")}>
           <input id={`${id}-original`} name="originalGame" required maxLength={120} defaultValue={game.originalGame} aria-invalid={invalid("originalGame")} className={inputClasses} />
         </Field>
-        <Field id={`${id}-order`} label={text.displayOrder} hint={text.displayOrderHint} error={error("displayOrder")}>
+        <Field id={`${id}-order`} label={text.sliderOrder} hint={text.sliderOrderHint} error={error("sliderOrder")}>
           <input
             id={`${id}-order`}
-            name="displayOrder"
+            name="sliderOrder"
             type="number"
             inputMode="numeric"
             required
             min={0}
             max={10000}
-            defaultValue={game.displayOrder}
-            aria-invalid={invalid("displayOrder")}
+            defaultValue={game.sliderOrder}
+            aria-invalid={invalid("sliderOrder")}
             className={inputClasses}
           />
         </Field>

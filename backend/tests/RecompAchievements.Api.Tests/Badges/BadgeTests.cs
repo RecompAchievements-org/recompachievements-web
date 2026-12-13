@@ -77,7 +77,7 @@ public sealed class BadgeTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var first = player.GetProperty("badges")[0];
         Assert.Equal("Probador de la alfa", first.GetProperty("name").GetString());
         Assert.Equal("recognition", first.GetProperty("kind").GetString());
-        Assert.Equal("rare", first.GetProperty("rarity").GetString());
+        Assert.Equal("legendary", first.GetProperty("rarity").GetString());
     }
 
     [Fact]

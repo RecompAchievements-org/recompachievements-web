@@ -678,10 +678,6 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<int>("DisplayOrder")
-                        .HasColumnType("integer")
-                        .HasColumnName("display_order");
-
                     b.Property<bool>("Featured")
                         .HasColumnType("boolean")
                         .HasColumnName("featured");
@@ -695,6 +691,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("license");
+
+                    b.Property<DateTimeOffset?>("ListedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("listed_at");
 
                     b.Property<string>("OriginalGame")
                         .IsRequired()
@@ -725,6 +725,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("repo_url");
+
+                    b.Property<int>("SliderOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("slider_order");
 
                     b.Property<string>("Slug")
                         .IsRequired()

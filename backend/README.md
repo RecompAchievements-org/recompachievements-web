@@ -131,7 +131,7 @@ with PKCE; client secrets stay on the API.
 | `GET /health/live` | The process is running (no dependencies checked) |
 | `GET /health/ready` | The database is reachable; `503` otherwise |
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
-| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements) in display order, with their core set's status, achievement count, total points, featured flag, latest version, release date, `readyAt` (when it was released to Ready to Play, or `null`), and image |
+| `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements): Ready to Play games first (most recently released first), then published games, then preview ones, each most recently made public first. Each with its core set's status, achievement count, total points, featured flag and `sliderOrder` (its place in the home page slider), latest version, release date, `readyAt` (when it was released to Ready to Play, or `null`), and image |
 | `GET /api/v1/games/ready?lang=en` | The 20 most recent Ready to Play games (released by an admin, core set published), newest release first, each with its summary and `credits`: `developers` (public developer accounts with `username` and `avatar`, in the order they were added) and `others` (`name` and optional `url`, written by the game's developers or admins) |
 | `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, license, `readyAt`, and `credits` as above) with its core-set achievements in order; `404` if unknown or not listed yet |
 
@@ -237,9 +237,9 @@ the admin log (`admin_actions`); removing a developer and retiring a key need a 
 
 | Route | Purpose |
 |---|---|
-| `GET /games`, `GET /games/{slug}` | Every game with its set status, achievement count, and developers; one game with its admin fields, art mode (`auto`, `none`, `custom`), developers, keys, and recent log entries |
-| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last. It stays off the public list until its set has achievements. The slug `ready` is reserved. `409 slug_taken` |
-| `PUT /games/{slug}` | Title, original console and game, featured flag, display order, art: `auto` (picked from SteamGridDB), `none`, or `custom` images, and `credits` (names with an optional `http`/`https` link, for contributors without an account). The slug never changes |
+| `GET /games`, `GET /games/{slug}` | Every game (in the public list order, then those not public yet) with its set status, achievement count, and developers; one game with its admin fields, art mode (`auto`, `none`, `custom`), developers, keys, and recent log entries |
+| `POST /games` | Creates a game (slug, title, original console and game, platforms, summary) with an empty preview set, placed last in the slider order. It stays off the public list until its set has achievements. The slug `ready` is reserved. `409 slug_taken` |
+| `PUT /games/{slug}` | Title, original console and game, featured flag, slider order (its place among featured games in the home page slider), art: `auto` (picked from SteamGridDB), `none`, or `custom` images, and `credits` (names with an optional `http`/`https` link, for contributors without an account). The slug never changes |
 | `POST /games/{slug}/ready`, `…/ready/withdraw` | Releases a game to Ready to Play (`release_game` in the admin log) or withdraws it (`withdraw_game`); neither touches the set or any unlock. `409 set_not_published` unless the core set is published, `409 no_verified_build` without an active verified build, `409 already_ready`, `409 not_ready` |
 | `POST /games/{slug}/developers` | Adds an enabled, confirmed account as a developer. `404 user_not_found`, `409 already_developer` |
 | `POST /games/{slug}/developers/{username}/remove` | Removes a developer, with a reason |

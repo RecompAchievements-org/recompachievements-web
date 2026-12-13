@@ -88,8 +88,8 @@ function readOperation(formData: FormData): AdminOperation | null {
       };
     case "update_game": {
       const artMode = text(formData, "artMode") as ArtMode;
-      const displayOrder = Number(text(formData, "displayOrder"));
-      if (!artModes.includes(artMode) || !Number.isInteger(displayOrder) || !originalPlatforms.includes(text(formData, "originalPlatform") as never)) return null;
+      const sliderOrder = Number(text(formData, "sliderOrder"));
+      if (!artModes.includes(artMode) || !Number.isInteger(sliderOrder) || !originalPlatforms.includes(text(formData, "originalPlatform") as never)) return null;
       const custom = artMode === "custom";
       return {
         op: "update_game",
@@ -98,7 +98,7 @@ function readOperation(formData: FormData): AdminOperation | null {
         originalPlatform: text(formData, "originalPlatform"),
         originalGame: text(formData, "originalGame"),
         featured: formData.get("featured") === "on",
-        displayOrder,
+        sliderOrder,
         artMode,
         cover: custom ? readImage(formData, "cover") : null,
         hero: custom ? readImage(formData, "hero") : null,

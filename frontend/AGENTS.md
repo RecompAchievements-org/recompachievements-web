@@ -158,7 +158,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   cached for a minute, so it's resolved per request inside its `<Suspense>`), Ready to Play
   (`ReadyToPlay`: the games admins released, newest first, the 20 most recent as poster
   cards (the `cover` art) in one row that scrolls sideways like Latest News (`scrollRow.ts`), with their compact `GameCredits`;
-  nothing when there are none; in its own `<Suspense>`), games, and Latest News at
+  nothing when there are none; in its own `<Suspense>`), games (`GameGrid`: the first six in the
+  API's order: Ready to Play, then published, then preview, each newest first), and Latest News at
   the bottom (`LatestNews`: the News category's pinned and recent posts as upright cards in one
   row that scrolls sideways and snaps to each card, under a title that links to the News forum with
   the forum home's `CategoryTitleLink`); primary call to action: Create Your
@@ -169,7 +170,7 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   handling changes
 - `/content-policy` — what the site hosts, image sources, removal requests; keep it in step with the
   image guardrail
-- `/games` — game directory (`GameDirectory`): All Games or only Ready to Play ones, as filter links
+- `/games` — game directory (`GameDirectory`, in the API's order like the home grid): All Games or only Ready to Play ones, as filter links
   (`?show=ready`, each with its count) that work without JavaScript and can be shared
 - `/games/[slug]` — game detail: info (a Ready to Play pill beside the console pill for released
   games, and "Made By" credits through `GameCredits`), preview notice, and achievements on the left (for a

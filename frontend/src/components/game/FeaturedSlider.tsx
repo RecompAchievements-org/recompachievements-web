@@ -19,12 +19,14 @@ const newReleaseDays = 30;
 // Every slide and the skeleton share one height, with the text at the bottom on phones and centered on desktop.
 const slideClasses = "relative flex h-full min-h-[26rem] flex-col justify-end sm:min-h-[28rem] lg:justify-center";
 
-/** Featured games in the platform's display order (the API already sorts by it), so the order is
- *  curated: the launch target stays first even when newer games are featured. If none are
- *  featured, the newest releases fill the slider instead.
+/** Featured games in the order admins set for the slider, so the order is curated: the launch
+ *  target stays first even when newer games are featured. If none are featured, the newest
+ *  releases fill the slider instead.
 **/
 function pickSlides(games: GameSummary[]) {
-  const featured = games.filter((game) => game.featured);
+  const featured = games
+    .filter((game) => game.featured)
+    .toSorted((a, b) => a.sliderOrder - b.sliderOrder || a.title.localeCompare(b.title));
   if (featured.length > 0) return featured.slice(0, maxSlides);
   const byRelease = (a: GameSummary, b: GameSummary) => (b.releasedAt ?? "").localeCompare(a.releasedAt ?? "");
   return games.toSorted(byRelease).slice(0, maxSlides);

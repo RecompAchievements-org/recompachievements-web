@@ -30,14 +30,14 @@ internal static partial class AdminEndpoints
         var admin = api.MapGroup("/admin").WithTags("Admin");
         admin.AddEndpointFilter(RequireAdminAsync);
 
-        admin.MapGet("/games", ListGamesAsync).WithSummary("Every game, in display order");
+        admin.MapGet("/games", ListGamesAsync).WithSummary("Every game, in the public list order, then those not public yet");
         admin.MapGet("/games/{slug}", GetGameAsync).WithSummary("A game as admins see it, with developers, keys, and recent changes");
         admin.MapGet("/users", SearchUsersAsync).WithSummary("Accounts whose username starts with the query, with their photo and join date");
         admin.MapGet("/log", ListLogAsync).WithSummary("A page of the admin log, newest first");
 
         var writes = admin.MapGroup("/").RequireRateLimiting(RateLimiting.AdminPolicy);
         writes.MapPost("/games", CreateGameAsync).WithSummary("Create a game with an empty preview set");
-        writes.MapPut("/games/{slug}", UpdateGameAsync).WithSummary("Change a game's title, original game, place on the site, art, and credits");
+        writes.MapPut("/games/{slug}", UpdateGameAsync).WithSummary("Change a game's title, original game, place in the featured slider, art, and credits");
         writes.MapPost("/games/{slug}/ready", ReleaseGameAsync).WithSummary("Release a game with a published set and a verified build to Ready to Play");
         writes.MapPost("/games/{slug}/ready/withdraw", WithdrawGameAsync).WithSummary("Take a game out of Ready to Play");
         writes.MapPost("/games/{slug}/developers", AddDeveloperAsync).WithSummary("Make an account a developer of the game");
@@ -70,13 +70,13 @@ internal static partial class AdminEndpoints
     private static async Task<Ok<AdminGameSummaryResponse[]>> ListGamesAsync(AppDbContext db, CancellationToken cancellationToken)
     {
         var games = await db.Games
-            .OrderBy(g => g.DisplayOrder).ThenBy(g => g.Title)
+            .InListOrder()
             .Select(g => new AdminGameSummaryResponse(
                 g.Slug,
                 g.Title,
                 g.Featured,
                 g.ReadyAt,
-                g.DisplayOrder,
+                g.SliderOrder,
                 g.Sets.Where(s => s.Kind == AchievementSetKind.Core).Select(s => s.Status).FirstOrDefault() ?? AchievementSetStatus.Preview,
                 g.Sets.Where(s => s.Kind == AchievementSetKind.Core).Select(s => s.Achievements.Count).FirstOrDefault(),
                 db.GameDevelopers.Where(d => d.GameId == g.Id)
@@ -137,7 +137,7 @@ internal static partial class AdminEndpoints
             game.OriginalGame,
             game.Featured,
             game.ReadyAt,
-            game.DisplayOrder,
+            game.SliderOrder,
             mode,
             custom?.Cover,
             custom?.Hero,
@@ -210,7 +210,7 @@ internal static partial class AdminEndpoints
             OriginalGame = request.OriginalGame.Trim(),
             Platforms = request.Platforms,
             Summary = request.Summary,
-            DisplayOrder = await db.Games.MaxAsync(g => (int?)g.DisplayOrder, cancellationToken) + 1 ?? 1,
+            SliderOrder = await db.Games.MaxAsync(g => (int?)g.SliderOrder, cancellationToken) + 1 ?? 1,
             CreatedAt = now,
             UpdatedAt = now,
             Sets = [new AchievementSet { Status = AchievementSetStatus.Preview }],
@@ -243,7 +243,7 @@ internal static partial class AdminEndpoints
         game.OriginalPlatform = request.OriginalPlatform;
         game.OriginalGame = request.OriginalGame.Trim();
         game.Featured = request.Featured;
-        game.DisplayOrder = request.DisplayOrder;
+        game.SliderOrder = request.SliderOrder;
         game.Art = request.ArtMode switch
         {
             ArtModes.None => new GameArt(),

@@ -27,7 +27,7 @@ export interface AdminGameSummary {
   title: string;
   featured: boolean;
   readyAt: string | null;
-  displayOrder: number;
+  sliderOrder: number;
   setStatus: string;
   achievementCount: number;
   developers: string[];
@@ -52,7 +52,7 @@ export interface AdminGame {
   originalGame: string;
   featured: boolean;
   readyAt: string | null;
-  displayOrder: number;
+  sliderOrder: number;
   artMode: ArtMode;
   cover: ArtImage | null;
   hero: ArtImage | null;
@@ -113,7 +113,7 @@ export type AdminOperation =
       originalPlatform: string;
       originalGame: string;
       featured: boolean;
-      displayOrder: number;
+      sliderOrder: number;
       artMode: ArtMode;
       cover: ArtImage | null;
       hero: ArtImage | null;
@@ -135,8 +135,8 @@ export function runAdminOperation(operation: AdminOperation, visitor: VisitorCon
       return apiSend("POST", `${base}/games`, { slug, title, originalPlatform, originalGame, platforms, summary }, visitor);
     }
     case "update_game": {
-      const { slug, title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon, credits } = operation;
-      return apiSend("PUT", `${base}/games/${name(slug)}`, { title, originalPlatform, originalGame, featured, displayOrder, artMode, cover, hero, icon, credits }, visitor);
+      const { slug, title, originalPlatform, originalGame, featured, sliderOrder, artMode, cover, hero, icon, credits } = operation;
+      return apiSend("PUT", `${base}/games/${name(slug)}`, { title, originalPlatform, originalGame, featured, sliderOrder, artMode, cover, hero, icon, credits }, visitor);
     }
     case "release_game":
       return apiSend("POST", `${base}/games/${name(operation.slug)}/ready`, undefined, visitor);

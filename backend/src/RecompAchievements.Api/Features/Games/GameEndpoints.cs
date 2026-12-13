@@ -13,6 +13,20 @@ internal static class GameEndpoints
     public static IQueryable<Game> Listed(this IQueryable<Game> games) =>
         games.Where(game => game.Sets.Any(set => set.Kind == AchievementSetKind.Core && set.Achievements.Count > 0));
 
+    /** The order games are listed in everywhere: Ready to Play games first, most recently released
+     *  first; then published games, then preview ones, each most recently made public first. Games
+     *  that aren't public yet (only admins see them) come last, newest first.
+    **/
+    public static IOrderedQueryable<Game> InListOrder(this IQueryable<Game> games) =>
+        games
+            .OrderBy(game => game.ReadyAt != null ? 0
+                : game.Sets.Any(set => set.Kind == AchievementSetKind.Core && set.Status == AchievementSetStatus.Published) ? 1
+                : game.ListedAt != null ? 2
+                : 3)
+            .ThenByDescending(game => game.ReadyAt)
+            .ThenByDescending(game => game.ListedAt ?? game.CreatedAt)
+            .ThenBy(game => game.Title);
+
     public static RouteGroupBuilder MapGameEndpoints(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/games").WithTags("Games");
@@ -29,7 +43,7 @@ internal static class GameEndpoints
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
-        var games = await SummariesAsync(db.Games.Listed().OrderBy(game => game.DisplayOrder).ThenBy(game => game.Title), lang, cancellationToken);
+        var games = await SummariesAsync(db.Games.Listed().InListOrder(), lang, cancellationToken);
         return TypedResults.Ok(games.Select(game => game.Summary).ToArray());
     }
 
@@ -46,8 +60,7 @@ internal static class GameEndpoints
         var ready = db.Games.Listed()
             .Where(game => game.ReadyAt != null &&
                 game.Sets.Any(set => set.Kind == AchievementSetKind.Core && set.Status == AchievementSetStatus.Published))
-            .OrderByDescending(game => game.ReadyAt)
-            .ThenBy(game => game.Title)
+            .InListOrder()
             .Take(ReadyListSize);
         var games = await SummariesAsync(ready, lang, cancellationToken);
         var developers = await DevelopersAsync(db, media, games.Select(game => game.Id).ToArray(), cancellationToken);
@@ -72,6 +85,7 @@ internal static class GameEndpoints
                 game.Platforms,
                 game.Summary,
                 game.Featured,
+                game.SliderOrder,
                 game.LatestVersion,
                 game.ReleasedAt,
                 game.ReadyAt,
@@ -94,6 +108,7 @@ internal static class GameEndpoints
             game.CoreSet.Count,
             game.CoreSet.Points,
             game.Featured,
+            game.SliderOrder,
             game.LatestVersion,
             game.ReleasedAt,
             game.ReadyAt,

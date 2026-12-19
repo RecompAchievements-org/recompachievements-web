@@ -64,6 +64,12 @@ export interface ReadyGame {
   credits: GameCredits;
 }
 
+// An achievement's square icon (96px and 256px WebP), uploaded by the game's developers.
+export interface AchievementIconUrls {
+  small: string;
+  large: string;
+}
+
 export interface Achievement {
   apiKeyName: string;
   title: string;
@@ -72,6 +78,7 @@ export interface Achievement {
   rarityTier: RarityTier;
   kind: AchievementKind;
   progressionStep: number | null;
+  icon: AchievementIconUrls | null;
 }
 
 export interface GameDetail {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Games;
@@ -179,6 +180,7 @@ internal static class GameEndpoints
                                 achievement.RarityTier,
                                 achievement.Kind,
                                 achievement.ProgressionStep,
+                                achievement.IconKey,
                             })
                             .ToList(),
                     })
@@ -202,7 +204,8 @@ internal static class GameEndpoints
                 achievement.Points,
                 achievement.RarityTier,
                 achievement.Kind,
-                achievement.ProgressionStep))
+                achievement.ProgressionStep,
+                AchievementIcons.Urls(media, achievement.IconKey)))
             .ToArray();
 
         return TypedResults.Ok(new GameDetailResponse(

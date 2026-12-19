@@ -5,7 +5,9 @@ using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Medals;
+using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Sdk;
+using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Progress;
 
@@ -30,6 +32,7 @@ internal static class ProgressEndpoints
     private static async Task<Results<Ok<PlayerProgressResponse>, NotFound>> GetProgressAsync(
         string username,
         AppDbContext db,
+        IMediaStore media,
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
@@ -127,7 +130,8 @@ internal static class ProgressEndpoints
                     detail.Achievement.Points,
                     detail.Achievement.RarityTier,
                     unlock.HardcoreUnlockedAt is not null,
-                    DateOnly.FromDateTime(LatestOf(unlock.SoftcoreUnlockedAt, unlock.HardcoreUnlockedAt).UtcDateTime));
+                    DateOnly.FromDateTime(LatestOf(unlock.SoftcoreUnlockedAt, unlock.HardcoreUnlockedAt).UtcDateTime),
+                    AchievementIcons.Urls(media, detail.Achievement.IconKey));
             })
             .ToArray();
 

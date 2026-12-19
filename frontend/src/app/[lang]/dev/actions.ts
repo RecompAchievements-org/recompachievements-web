@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { iconKeyPattern, maxIconBytes } from "@/lib/achievementIcons";
 import { achievementKinds, rarityTiers } from "@/lib/achievementVocabulary";
 import {
   buildArchs,
@@ -8,6 +9,7 @@ import {
   gamePlatforms,
   runDevOperation,
   toggleClassifications,
+  uploadAchievementIcon,
   type AchievementInput,
   type DevOperation,
   type DevPresenceTemplate,
@@ -31,6 +33,7 @@ export type DevError =
   | "last_verified_build"
   | "too_many_keys"
   | "keys_unavailable"
+  | "icon_invalid"
   | "not_found"
   | "rateLimited"
   | "unavailable";
@@ -43,7 +46,7 @@ export type DevState =
   | { status: "done"; issuedKey: { keyId: string; key: string } | null }
   | { status: "error"; error: DevError; fields: string[] };
 
-const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "no_verified_build", "already_published", "build_exists", "build_in_use", "last_verified_build", "too_many_keys", "keys_unavailable"];
+const apiCodes: readonly DevError[] = ["draft_in_review", "published_achievement_removed", "no_draft", "no_verified_build", "already_published", "build_exists", "build_in_use", "last_verified_build", "too_many_keys", "keys_unavailable", "icon_invalid"];
 const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const keyIdPattern = /^[0-9a-f]{16}$/;
@@ -80,6 +83,7 @@ function readAchievements(value: unknown): AchievementInput[] | null {
     const title = readLocalized(raw.title);
     const description = readLocalized(raw.description);
     const step = raw.progressionStep;
+    const iconKey = raw.iconKey ?? null;
     if (
       !isString(raw.apiKeyName) ||
       !title ||
@@ -87,7 +91,8 @@ function readAchievements(value: unknown): AchievementInput[] | null {
       !Number.isInteger(raw.points) ||
       !rarityTiers.includes(raw.rarityTier as never) ||
       !achievementKinds.includes(raw.kind as never) ||
-      (step !== null && !Number.isInteger(step))
+      (step !== null && !Number.isInteger(step)) ||
+      (iconKey !== null && !(isString(iconKey) && iconKeyPattern.test(iconKey)))
     ) {
       return null;
     }
@@ -99,6 +104,7 @@ function readAchievements(value: unknown): AchievementInput[] | null {
       rarityTier: raw.rarityTier as AchievementInput["rarityTier"],
       kind: raw.kind as AchievementInput["kind"],
       progressionStep: step as number | null,
+      iconKey: iconKey as string | null,
     });
   }
   return achievements;
@@ -239,4 +245,36 @@ export async function devAction(_previous: DevState, formData: FormData): Promis
   }
   refresh();
   return state;
+}
+
+// Problem codes of an icon upload, plus the website's own outcomes.
+export type IconUploadError = "icon_invalid" | "icon_rights_required" | "icon_removed" | "icons_limit" | "icons_unavailable" | "not_found" | "rateLimited" | "unavailable";
+
+export type IconUploadResult = { ok: true; key: string; small: string; large: string } | { ok: false; error: IconUploadError };
+
+const iconCodes: readonly IconUploadError[] = ["icon_invalid", "icon_rights_required", "icon_removed", "icons_limit", "icons_unavailable"];
+
+/** Uploads one icon for the draft editor, which keeps the returned key in its rows until the
+ *  developer saves the draft. The API decides who may upload and re-creates every image.
+**/
+export async function uploadAchievementIconAction(formData: FormData): Promise<IconUploadResult> {
+  const slug = text(formData, "slug");
+  const icon = formData.get("icon");
+  if (!slugPattern.test(slug) || !(icon instanceof File) || icon.size === 0 || icon.size > maxIconBytes) return { ok: false, error: "icon_invalid" };
+  if (formData.get("rights") !== "true") return { ok: false, error: "icon_rights_required" };
+
+  try {
+    const result = await uploadAchievementIcon(slug, await icon.arrayBuffer(), await visitor());
+    if (result.ok) return { ok: true, key: result.data.key, small: result.data.small, large: result.data.large };
+    const code = result.problem?.code as IconUploadError | undefined;
+    const error: IconUploadError =
+      result.status === 429 ? "rateLimited"
+      : code && iconCodes.includes(code) ? code
+      : result.status === 404 ? "not_found"
+      : "unavailable";
+    return { ok: false, error };
+  } catch (error) {
+    console.error("Uploading an achievement icon failed", error);
+    return { ok: false, error: "unavailable" };
+  }
 }

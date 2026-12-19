@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { achievementIconClasses } from "@/components/game/AchievementRow";
+import { AchievementIcon, achievementIconClasses } from "@/components/game/AchievementIcon";
 import { GameArt } from "@/components/game/GameArt";
 import { consoleName } from "@/components/game/names";
 import { PreviewNotice } from "@/components/game/PreviewNotice";
@@ -125,12 +125,7 @@ export async function ProfileSections({ username }: { username: string }) {
             <ul className={recentListClasses}>
               {recent.map((item) => (
                 <li key={`${item.gameSlug}-${item.apiKeyName}`} className={recentRowClasses}>
-                  <div
-                    aria-hidden="true"
-                    className={`grid size-11 shrink-0 place-items-center rounded-lg border bg-surface-raised font-display text-lg ${achievementIconClasses[item.rarityTier]}`}
-                  >
-                    ★
-                  </div>
+                  <AchievementIcon icon={item.icon} rarityTier={item.rarityTier} className="size-11 text-lg" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <h3 className="truncate text-sm font-semibold" title={item.title}>
                       {item.title}

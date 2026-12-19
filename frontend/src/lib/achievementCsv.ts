@@ -5,6 +5,7 @@ import { parseCsv, toCsv } from "@/lib/csv";
 /** An achievement set as a CSV file, one achievement per row in display order, so developers can
  *  write a set in a spreadsheet and load it into the portal's draft editor. The editor only fills
  *  its list from the file: saving the draft goes through the API, which checks every set rule.
+ *  Icons aren't part of the file: the editor keeps each achievement's icon by its API name.
 **/
 
 export const achievementCsvColumns = [
@@ -94,6 +95,7 @@ export function achievementsFromCsv(text: string): AchievementCsvResult {
       rarityTier: rarityTier as RarityTier,
       kind: kind as AchievementKind,
       progressionStep,
+      iconKey: null,
     });
   }
   return { ok: true, achievements };

@@ -4,6 +4,7 @@ using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Infrastructure;
+using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Portal;
 
@@ -44,6 +45,10 @@ internal static class PortalEndpoints
         writes.MapPut("/presence-templates", ReplacePresenceTemplatesAsync).WithSummary("Replace the text shown for each presence key");
         writes.MapPost("/keys", IssueKeyAsync).WithSummary("Issue a game key (shown once)");
         writes.MapPost("/keys/{keyId}/retire", RetireKeyAsync).WithSummary("Retire a game key");
+
+        // A whole set's icons can arrive at once, so uploads have their own limit.
+        game.MapPut("/achievement-icons", UploadIconAsync).RequireRateLimiting(RateLimiting.IconUploadPolicy)
+            .WithSummary("Upload an achievement icon for this game's set draft");
 
         return api;
     }
@@ -107,10 +112,10 @@ internal static class PortalEndpoints
     }
 
     private static async Task<Results<Ok<DevGameResponse>, NotFound>> GetGameAsync(
-        HttpContext context, AppDbContext db, CancellationToken cancellationToken) =>
-        await LoadAsync(db, Access(context).GameId, cancellationToken) is { } game ? TypedResults.Ok(game) : TypedResults.NotFound();
+        HttpContext context, AppDbContext db, IMediaStore media, CancellationToken cancellationToken) =>
+        await LoadAsync(db, media, Access(context).GameId, cancellationToken) is { } game ? TypedResults.Ok(game) : TypedResults.NotFound();
 
-    private static async Task<DevGameResponse?> LoadAsync(AppDbContext db, Guid gameId, CancellationToken cancellationToken)
+    private static async Task<DevGameResponse?> LoadAsync(AppDbContext db, IMediaStore media, Guid gameId, CancellationToken cancellationToken)
     {
         var game = await db.Games.AsSplitQuery()
             .Include(g => g.Sets).ThenInclude(s => s.Achievements)
@@ -139,8 +144,9 @@ internal static class PortalEndpoints
             .OrderBy(name => name).ToArrayAsync(cancellationToken);
 
         var live = set.Achievements.OrderBy(a => a.DisplayOrder)
-            .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))
+            .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep, a.IconKey))
             .ToArray();
+        AchievementInput[] drafted = draft is null ? [] : [.. draft.Achievements.Select(a => a.ToInput())];
         return new DevGameResponse(
             game.Id,
             game.Slug,
@@ -150,7 +156,8 @@ internal static class PortalEndpoints
                 set.Status,
                 set.Revision,
                 live,
-                draft is null ? null : new DevDraftResponse(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], draft.ReviewNote, draft.UpdatedAt, draft.SubmittedAt, draft.PublicationRequested)),
+                draft is null ? null : new DevDraftResponse(draft.Status, drafted, draft.ReviewNote, draft.UpdatedAt, draft.SubmittedAt, draft.PublicationRequested),
+                AchievementIcons.UrlMap(media, live.Concat(drafted))),
             builds,
             toggles,
             mods,
@@ -159,8 +166,61 @@ internal static class PortalEndpoints
             developers);
     }
 
+    /** Stores an icon a developer may later put in the set draft. Like profile photos, the file is
+     *  decoded and redrawn, never kept as received. It reaches players only through a set review.
+    **/
+    private static async Task<Results<Ok<AchievementIconUploadResponse>, ProblemHttpResult>> UploadIconAsync(
+        bool? rightsConfirmed, HttpContext context, AppDbContext db, IMediaStore media, TimeProvider time, CancellationToken cancellationToken)
+    {
+        if (rightsConfirmed != true)
+        {
+            return Problem(StatusCodes.Status400BadRequest, "icon_rights_required", "Confirm the icon is original or yours to use");
+        }
+
+        if (!media.IsAvailable)
+        {
+            return Problem(StatusCodes.Status503ServiceUnavailable, "icons_unavailable", "Icon uploads are unavailable");
+        }
+
+        var upload = await UploadBody.ReadAsync(context.Request.Body, AchievementIcons.MaxUploadBytes, cancellationToken);
+        if (upload is null || AchievementIcons.Process(upload) is not { } icon)
+        {
+            return Problem(StatusCodes.Status400BadRequest, "icon_invalid", "Use a static JPEG, PNG, or WebP image");
+        }
+
+        var access = Access(context);
+        var prefix = AchievementIcons.KeyPrefix(access.GameId, icon.Hash);
+        var known = await db.AchievementIcons.AnyAsync(i => i.Key == prefix, cancellationToken);
+        if (!known && await db.AchievementIcons.CountAsync(i => i.GameId == access.GameId && i.RemovedAt == null, cancellationToken) >= AchievementIcons.MaxIconsPerGame)
+        {
+            return Problem(StatusCodes.Status409Conflict, "icons_limit", "This game holds too many icons; unused ones are cleared automatically");
+        }
+
+        /** The row comes before the files, so stored files always have a row for the cleanup to find.
+         *  Uploading a known image again restarts its cleanup grace period; one staff took down
+         *  matches no row here (the update is skipped) and is refused before any file is written.
+        **/
+        var recorded = await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO achievement_icons (key, game_id, uploaded_by_id, created_at) VALUES ({prefix}, {access.GameId}, {access.UserId}, {time.GetUtcNow()})
+            ON CONFLICT (key) DO UPDATE SET created_at = EXCLUDED.created_at WHERE achievement_icons.removed_at IS NULL
+            """,
+            cancellationToken);
+        if (recorded == 0)
+        {
+            return Problem(StatusCodes.Status400BadRequest, "icon_removed", "This icon was removed by staff and can't be used");
+        }
+
+        var keys = AchievementIcons.Keys(prefix);
+        await media.PutAsync(keys[0], icon.Files[0], "image/webp", cancellationToken);
+        await media.PutAsync(keys[1], icon.Files[1], "image/webp", cancellationToken);
+
+        var urls = AchievementIcons.Urls(media, prefix)!;
+        return TypedResults.Ok(new AchievementIconUploadResponse(prefix, urls.Small, urls.Large));
+    }
+
     private static async Task<Results<Ok<DevGameResponse>, ValidationProblem, NotFound>> UpdateDetailsAsync(
-        UpdateGameDetailsRequest request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+        UpdateGameDetailsRequest request, HttpContext context, AppDbContext db, IMediaStore media, TimeProvider time, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         var errors = GameRules.Release(request.LatestVersion, request.ReleasedAt, today).ToList();
@@ -186,11 +246,11 @@ internal static class PortalEndpoints
         game.Credits = GameCredit.Cleaned(request.Credits);
         game.UpdatedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
-        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+        return await LoadAsync(db, media, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<DevGameResponse>, ProblemHttpResult, NotFound>> SaveDraftAsync(
-        SaveDraftRequest request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+        SaveDraftRequest request, HttpContext context, AppDbContext db, IMediaStore media, TimeProvider time, CancellationToken cancellationToken)
     {
         var access = Access(context);
         var set = await CoreSetAsync(db, access.GameId, cancellationToken);
@@ -212,6 +272,13 @@ internal static class PortalEndpoints
             }
         }
 
+        var icons = request.Achievements.Select(a => a.IconKey).OfType<string>().ToArray();
+        var usable = await AchievementIcons.UsableAsync(db, access.GameId, icons, cancellationToken);
+        if (icons.Any(key => !usable.Contains(key)))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "icon_invalid", "An icon isn't one of this game's uploaded icons");
+        }
+
         var now = time.GetUtcNow();
         if (draft is null)
         {
@@ -225,7 +292,7 @@ internal static class PortalEndpoints
         draft.UpdatedAt = now;
         draft.SubmittedAt = null;
         await db.SaveChangesAsync(cancellationToken);
-        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+        return await LoadAsync(db, media, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DiscardDraftAsync(
@@ -248,7 +315,7 @@ internal static class PortalEndpoints
     }
 
     private static async Task<Results<Ok<DevGameResponse>, ProblemHttpResult, NotFound>> SubmitDraftAsync(
-        SubmitDraftRequest? request, HttpContext context, AppDbContext db, TimeProvider time, CancellationToken cancellationToken)
+        SubmitDraftRequest? request, HttpContext context, AppDbContext db, IMediaStore media, TimeProvider time, CancellationToken cancellationToken)
     {
         var access = Access(context);
         var set = await CoreSetAsync(db, access.GameId, cancellationToken);
@@ -279,7 +346,7 @@ internal static class PortalEndpoints
         draft.SubmittedAt = time.GetUtcNow();
         draft.UpdatedById = access.UserId;
         await db.SaveChangesAsync(cancellationToken);
-        return await LoadAsync(db, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
+        return await LoadAsync(db, media, access.GameId, cancellationToken) is { } updated ? TypedResults.Ok(updated) : TypedResults.NotFound();
     }
 
     private static async Task<Results<Created<DevBuildResponse>, ProblemHttpResult>> AddBuildAsync(

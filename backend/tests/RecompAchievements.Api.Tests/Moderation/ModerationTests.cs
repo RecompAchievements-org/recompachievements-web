@@ -48,7 +48,8 @@ public sealed class ModerationTests(ApiFactory factory) : IClassFixture<ApiFacto
 
     [Theory]
     [InlineData("GET", "/reports")]
-    [InlineData("GET", "/log")]
+    [InlineData("GET", "/log/players")]
+    [InlineData("GET", "/log/games")]
     [InlineData("GET", "/users/someone")]
     [InlineData("POST", "/users/someone/mute")]
     [InlineData("POST", "/users/someone/disable")]

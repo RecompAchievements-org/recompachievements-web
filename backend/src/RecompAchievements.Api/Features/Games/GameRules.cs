@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Games;
 
@@ -154,6 +155,11 @@ internal static partial class GameRules
                 yield return new ValidationResult("apiKeyName must be UPPER_SNAKE_CASE (max 64).", [$"{at}.apiKeyName"]);
             }
 
+            if (achievement.IconKey is not null && !AchievementIcons.IsKey(achievement.IconKey))
+            {
+                yield return new ValidationResult("iconKey must be an uploaded icon's key.", [$"{at}.iconKey"]);
+            }
+
             if (achievement.Points is < 1 or > 10)
             {
                 yield return new ValidationResult("points must be between 1 and 10.", [$"{at}.points"]);
@@ -215,4 +221,5 @@ public sealed record AchievementInput(
     int Points,
     string RarityTier,
     string Kind,
-    int? ProgressionStep);
+    int? ProgressionStep,
+    string? IconKey);

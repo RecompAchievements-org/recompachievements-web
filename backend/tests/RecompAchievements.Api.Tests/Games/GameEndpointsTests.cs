@@ -12,7 +12,7 @@ public sealed class GameEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     private static readonly IReadOnlyList<Game> Samples = SampleGames.Create(DateTimeOffset.UnixEpoch);
 
     private static AchievementInput[] Inputs(Game game) =>
-        [.. game.Sets[0].Achievements.Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))];
+        [.. game.Sets[0].Achievements.Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep, a.IconKey))];
 
     [Fact]
     public async Task List_returns_every_game_newest_first_with_totals()

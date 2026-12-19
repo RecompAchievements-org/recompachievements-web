@@ -94,6 +94,9 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   under `/account` must also be added to the API's reserved usernames.
 - Profile photos render through `ProfilePhoto` with `unoptimized`, so removed images keep no copy in
   the image cache. Uploads go through the Settings Server Action; the API is what validates them.
+- Achievement icons render only through `AchievementIcon` (`components/game/`), also `unoptimized`;
+  never draw a ★ or an icon image elsewhere. Uploads go through `uploadAchievementIconAction` in
+  `dev/actions.ts`, and only the key it returns is kept in the draft.
 - `/moderation` pages call `requireStaff()` inside `<Suspense>` and are `noindex`. That guard only
   hides the page; every permission is enforced by the API. Report reasons live in
   `lib/moderationVocabulary.ts` so client components can use them (`lib/api/` is server-only). New comment sections offer `ReportButton`
@@ -223,14 +226,16 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   `noindex`). Published reads are cached with the `forum` tag; editor actions call `updateTag`
   (the home page's `LatestNews` reads the same cached categories)
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
-  `/moderation/log` review a report, an account, and the audit log;
+  `/moderation/log` review a report, an account, and the audit log (players, or games with
+  `?category=games`, both paged with `?before=`);
   `/moderation/users/[username]/games/[slug]` lists a player's unlocks in one game with their
   sessions and the player's medal, to remove, downgrade, restore, or block (the result says how the
   medal changed; `?report=` links the action to a report); `/moderation/sets` lists set
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
   it (published, or as a preview while the set was never published; a preview set is published
   only with the developers' publication request and a verified build, else the panel says why; requests carry a
-  Publication Requested badge) or return it with a note (the decision panel stays mounted so its result survives the refresh)
+  Publication Requested badge) or return it with a note (the decision panel stays mounted so its result survives the refresh),
+  and its Live Icons section takes down a live achievement icon with a reason (`IconTakedown`)
 - `/account/messages` — placeholder for messages between players; nothing is sent or stored
 - `/progress/[username]` — public completion progress from the player's unlocks (average completion, achievements, and
   points as tinted tiles with icons in the home stats style, then every game played with its playtime, most recent first); only real, active players (`notFound()` otherwise). `noindex`, like
@@ -240,7 +245,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   registered with each platform)
 - `/dev` — developer portal: the games the signed-in account develops (all games for admins);
   `/dev/games/[slug]` manages one: details (with the shared `CreditsFields` editor), the set draft (sent for review after a confirmation dialog; CSV import and export
-  run in the browser and only fill the editor, the API checks the set on save), verified builds
+  run in the browser and only fill the editor, the API checks the set on save; icons upload per row
+  or in bulk by file name once the rights box is ticked), verified builds
   (edited in place, retired and restored; Delete appears only while no session has used one; while
   the set is published, the last active build's Retire and Delete are disabled with a hint),
   toggles, allowed mods, presence text (`PresenceTemplatesEditor`, per key in three languages with a
@@ -307,6 +313,7 @@ src/
 │   ├── cx.ts       # class-name join helper
 │   ├── csv.ts      # RFC 4180 CSV reader and writer (client-safe)
 │   ├── achievementCsv.ts # an achievement set as CSV, for the portal's draft editor
+│   ├── achievementIcons.ts # icon upload rules shared by the draft editor and its server action
 │   ├── achievementVocabulary.ts # rarity tiers and achievement kinds the API accepts (client-safe)
 │   └── site.ts     # site name, URLs, contact address, social links (never hard-code these)
 ├── i18n/

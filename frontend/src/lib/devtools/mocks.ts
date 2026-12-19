@@ -167,6 +167,7 @@ export async function devProgress(locale: Locale): Promise<PlayerProgress | null
         // Spread softcore unlocks across games, so the list shows both kinds.
         hardcore: (index + position) % 3 !== 2,
         unlockedOn: new Date(lastPlayed - position * hourMs).toISOString(),
+        icon: achievement.icon,
       });
     });
     return {

@@ -52,7 +52,12 @@ public sealed record UpdateGameDetailsRequest(
 }
 
 // The live set (what players see) and its draft (the developers' next version), if any.
-public sealed record DevSetResponse(string Status, int Revision, AchievementInput[] Live, DevDraftResponse? Draft);
+/** Icons holds the URLs of every icon key the live set and the draft use, so the editor can show
+ *  them without knowing where media is stored.
+**/
+public sealed record DevSetResponse(string Status, int Revision, AchievementInput[] Live, DevDraftResponse? Draft, Dictionary<string, AchievementIconResponse> Icons);
+
+public sealed record AchievementIconUploadResponse(string Key, string Small, string Large);
 
 public sealed record DevDraftResponse(
     string Status,

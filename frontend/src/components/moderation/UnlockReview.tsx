@@ -4,6 +4,7 @@ import { useActionState, useId, type ReactNode } from "react";
 import { moderationAction, type ModerationState } from "@/app/[lang]/moderation/actions";
 import { FormMessage, inputClasses, SubmitButton } from "@/components/auth/FormParts";
 import { ConfirmButton } from "@/components/dev/DevParts";
+import { AchievementIcon } from "@/components/game/AchievementIcon";
 import { Badge } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { interpolate } from "@/i18n/format";
@@ -179,6 +180,7 @@ function UnlocksPanel({
                 className="mt-1 size-4 shrink-0 accent-accent"
               />
             )}
+            <AchievementIcon icon={unlock.icon} rarityTier={unlock.rarityTier} className="size-11 text-lg" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="flex flex-wrap items-center gap-2 font-semibold">
                 <span className="wrap-anywhere">{unlock.title}</span>

@@ -256,7 +256,7 @@
       },
       {
         "title": "Profile Photos and Moderation",
-        "body": "If you upload a profile photo, it’s public. We store only a resized copy without its metadata, such as location, and we record when you confirmed you may use it. Your photo is deleted when you remove or replace it, when moderators remove it, or when your account is disabled. If you report content, we keep your report and share it only with moderators. We also keep a record of moderation decisions, including any achievements removed from your account, so they can be restored; text kept as evidence is erased after 90 days, except where the law requires us to keep it, such as serious illegal content."
+        "body": "If you upload a profile photo, it’s public. We store only a resized copy without its metadata, such as location, and we record when you confirmed you may use it. Your photo is deleted when you remove or replace it, when moderators remove it, or when your account is disabled. If you develop a game and upload achievement icons, they become public once a moderator approves them, and we record which account uploaded each one; we store only a resized square copy without metadata. If you report content, we keep your report and share it only with moderators. We also keep a record of moderation decisions, including any achievements removed from your account, so they can be restored; text kept as evidence is erased after 90 days, except where the law requires us to keep it, such as serious illegal content."
       },
       {
         "title": "Linked Games",
@@ -299,12 +299,12 @@
         "body": "No games, ROMs, disc images, recompiled executables, or game files of any kind. Every recomp needs your own legally obtained copy of the original game, and downloads come only from each project’s own pages."
       },
       {
-        "title": "Achievement Text",
-        "body": "Achievement titles and descriptions are written by us or by recomp developers. We don’t copy official trophy or achievement lists."
+        "title": "Achievements",
+        "body": "Achievement titles and descriptions are written by us or by recomp developers. We don’t copy official trophy or achievement lists. Achievement icons are uploaded by each game’s developers, who confirm they’re original or theirs to use, and a moderator reviews them with the set before players see them. Official trophy or achievement icons aren’t allowed, and moderators take them down."
       },
       {
         "title": "Images",
-        "body": "We never use game logos or official trophy icons, and we don’t store game art on our servers. Covers, backgrounds, and icons come from SteamGridDB, chosen by hand or picked from its top-rated images, and loaded from its servers, and are shown only to identify each game. Every image is credited on its game page with the artist and a link to its SteamGridDB page. Games without art get generated artwork."
+        "body": "We never use game logos or official trophy icons, and we don’t store game art on our servers. Game covers, backgrounds, and icons come from SteamGridDB, chosen by hand or picked from its top-rated images, and loaded from its servers, and are shown only to identify each game. Every image is credited on its game page with the artist and a link to its SteamGridDB page. Games without art get generated artwork."
       },
       {
         "title": "Trademarks",
@@ -753,6 +753,7 @@
     "review": "Review",
     "older": "Older",
     "deletedAccount": "Deleted account",
+    "deletedGame": "Deleted game",
     "reportedBy": "{target}, reported by {reporter}",
     "until": "Until {date}",
     "userTitle": "Account Review",
@@ -814,6 +815,15 @@
       "block_game": "Blocked from a game",
       "unblock_game": "Game block lifted"
     },
+    "logCategories": {
+      "label": "Log categories",
+      "players": "Players",
+      "games": "Games"
+    },
+    "gameLogActions": {
+      "remove_icon": "Icon removed"
+    },
+    "noGameActions": "No game actions recorded.",
     "report": {
       "button": "Report",
       "title": "Report Content",
@@ -931,7 +941,7 @@
       "developers": "Developers",
       "platformTeam": "No developers: the RecompAchievements team manages this game.",
       "draftHeading": "Draft",
-      "draftIntro": "Each achievement is compared with the live set by its API name. Check that the text is original: never official trophy or achievement names or descriptions.",
+      "draftIntro": "Each achievement is compared with the live set by its API name. Check that the text and icons are original: never official trophy or achievement names, descriptions, or icons.",
       "noDraft": "This set has no draft waiting for review.",
       "returnedDraft": "This draft was returned to its developers.",
       "changes": {
@@ -973,7 +983,18 @@
       },
       "publicationRequested": "Publication Requested",
       "publishNotRequested": "Its developers didn’t request publication, so this draft can only be approved as a preview or returned.",
-      "publishNoBuild": "Its developers requested publication, but the game has no verified build yet. Approve it as a preview or return it."
+      "publishNoBuild": "Its developers requested publication, but the game has no verified build yet. Approve it as a preview or return it.",
+      "icons": {
+        "heading": "Live Icons",
+        "intro": "The icons players see now. Take one down if it’s official trophy or achievement art, or breaks the community rules: every achievement of the game using it goes back to the placeholder, the image can’t be uploaded again, and the developers are emailed.",
+        "none": "No live achievement has an icon.",
+        "openLarge": "Open Full Size",
+        "remove": "Take Down Icon",
+        "removeBody": "The achievement shows the placeholder again, and its developers can upload a different icon in a new draft.",
+        "reasonShared": "This reason is emailed to the game’s developers.",
+        "done": "Done. The icon is down and its files are deleted.",
+        "cacheWarning": "Done, but the image may stay cached for a while. Tell an admin."
+      }
     },
     "unlocks": {
       "heading": "Achievements",
@@ -1210,7 +1231,8 @@
       "unavailable": "Something went wrong. Please try again in a few minutes.",
       "no_verified_build": "Register a verified build of the recomp before requesting publication.",
       "already_published": "This set is already published. Send the draft for review instead.",
-      "last_verified_build": "A published game keeps at least one verified build. Register its replacement first, then retire this one."
+      "last_verified_build": "A published game keeps at least one verified build. Register its replacement first, then retire this one.",
+      "icon_invalid": "An icon in the draft can’t be used any more. Upload it again or remove it."
     },
     "languages": {
       "en": "English",
@@ -1302,7 +1324,34 @@
       "requestPublicationTitle": "Request publication of the set?",
       "requestPublicationBody": "Request it only when the set is complete and the recomp has integrated the SDK, with its release build registered below as a verified build. A moderator reviews the draft; if they approve it, the set is published and players start earning its achievements. Published achievements can’t be removed or renamed afterwards.",
       "publicationNeedsBuild": "To request publication, register the recomp’s release build in Verified Builds first.",
-      "inReviewPublication": "Sent for review with a publication request on {date}. You can edit it again once the review ends."
+      "inReviewPublication": "Sent for review with a publication request on {date}. You can edit it again once the review ends.",
+      "icon": "Icon",
+      "iconHint": "Optional. A PNG, JPEG, or WebP image up to 500 KB; other shapes are cropped to a centered square.",
+      "iconRightsFirst": "Confirm the icon rights above to upload icons.",
+      "uploadIcon": "Upload Icon",
+      "replaceIcon": "Replace Icon",
+      "removeIcon": "Remove Icon",
+      "uploading": "Uploading…",
+      "iconsHint": "Each achievement can have its own square icon, reviewed with the draft. To upload many at once, name each file after its achievement’s API name (BOSS_GASCOIGNE.png).",
+      "iconRights": "These icons are original or ours to use. None is official trophy or achievement art from a game or its platform.",
+      "uploadIcons": "Upload Icons",
+      "iconsUploading": "Uploading icon {current} of {total}…",
+      "iconsAdded": {
+        "one": "{count} icon added. Save the draft to keep it.",
+        "other": "{count} icons added. Save the draft to keep them."
+      },
+      "iconsUnmatched": "These files match no API name: {files}.",
+      "iconsFailed": "These files couldn’t be uploaded: {files}.",
+      "iconErrors": {
+        "icon_invalid": "Use a static PNG, JPEG, or WebP image up to 500 KB.",
+        "icon_rights_required": "Confirm the icon rights first.",
+        "icon_removed": "Staff removed this image, so it can’t be used again.",
+        "icons_limit": "This game holds too many icons. Unused ones are cleared within a few days; try again then.",
+        "icons_unavailable": "Icon uploads are unavailable right now. Please try again later.",
+        "not_found": "This game can’t be found.",
+        "rateLimited": "Too many uploads. Wait a moment and try again.",
+        "unavailable": "The icon couldn’t be uploaded. Please try again."
+      }
     },
     "builds": {
       "heading": "Verified Builds",

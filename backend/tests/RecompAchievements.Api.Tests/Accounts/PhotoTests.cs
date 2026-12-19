@@ -302,7 +302,7 @@ public sealed class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         using var byModerator = await Send(client, HttpMethod.Post, path, moderator, new { reason = "Illegal" });
         using var byAdmin = await Send(client, HttpMethod.Post, path, admin, new { reason = "Illegal" });
-        using var log = await Send(client, HttpMethod.Get, "/api/v1/moderation/log", admin);
+        using var log = await Send(client, HttpMethod.Get, "/api/v1/moderation/log/players", admin);
 
         Assert.Equal(HttpStatusCode.Forbidden, byModerator.StatusCode);
         Assert.Equal(HttpStatusCode.OK, byAdmin.StatusCode);

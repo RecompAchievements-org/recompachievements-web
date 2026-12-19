@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { devGameUnlocks, devMockPlayer, devPlaytime, devProgress, devProgressOn } from "@/lib/devtools/mocks";
 import type { MedalTier } from "@/lib/medals";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
-import type { GameArt, RarityTier, SetStatus } from "./games";
+import type { AchievementIconUrls, GameArt, RarityTier, SetStatus } from "./games";
 
 export interface ProgressGame {
   slug: string;
@@ -43,6 +43,7 @@ export interface RecentUnlock {
   rarityTier: RarityTier;
   hardcore: boolean;
   unlockedOn: string;
+  icon: AchievementIconUrls | null;
 }
 
 // Games come most recently played first; medals has one entry per tier, Platinum first.

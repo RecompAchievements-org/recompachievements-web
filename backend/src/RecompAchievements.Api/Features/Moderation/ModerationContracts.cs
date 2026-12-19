@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Comments;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Moderation;
 
@@ -113,6 +114,22 @@ public sealed record ModerationActionResponse(
 
 public sealed record ModerationActionPageResponse(ModerationActionResponse[] Actions, Guid? NextCursor);
 
+/** One entry of the games moderation log. The game is null once deleted; the achievement title (in
+ *  the requested language) is null once the achievement is gone, while its API name stays.
+**/
+public sealed record GameModerationActionResponse(
+    Guid Id,
+    string? ModeratorUsername,
+    string Action,
+    string? GameSlug,
+    string? GameTitle,
+    string? ApiKeyName,
+    string? AchievementTitle,
+    string Reason,
+    DateTimeOffset CreatedAt);
+
+public sealed record GameModerationActionPageResponse(GameModerationActionResponse[] Actions, Guid? NextCursor);
+
 // What staff need to judge an account. It deliberately has no email or platform IDs.
 public sealed record ModerationUserResponse(
     string Username,
@@ -175,7 +192,9 @@ public sealed record ModerationUnlockResponse(
     int Points,
     DateTimeOffset SoftcoreUnlockedAt,
     DateTimeOffset? HardcoreUnlockedAt,
-    Guid? SessionId);
+    Guid? SessionId,
+    string RarityTier,
+    AchievementIconResponse? Icon);
 
 public sealed record ModerationSessionToggle(string Key, bool Enabled);
 

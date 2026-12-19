@@ -103,7 +103,7 @@ What that means for design decisions:
 | Backend API | .NET 10 (LTS) · ASP.NET Core Minimal APIs · EF Core | Raw performance for the high-frequency SDK telemetry API; strong typing; built-in OpenAPI |
 | Database | PostgreSQL 17 | Relational integrity; unique constraints prevent duplicate unlocks |
 | Cache / rate limit | Redis (or Valkey), added when needed | Cross-instance rate limits and cached rarity (in-memory rate limiting until then; live presence reads PostgreSQL sessions) |
-| Media storage | S3-compatible object storage behind a CDN | Player profile photos, processed by the API and served from a separate media address |
+| Media storage | S3-compatible object storage behind a CDN | Player profile photos and achievement icons, processed by the API and served from a separate media address |
 | Hosting (frontend) | Vercel | First-party support for Next.js 16 features (proxy, Cache Components, partial prerendering); preview deploy per PR |
 
 ### API surfaces
@@ -152,7 +152,9 @@ Games and their achievement sets live in the platform's database. Admins create 
 which are **featured** on the homepage; each game's developers manage it in the **developer
 portal**: its details (latest version, release date, repository), its achievement set (edited as a
 draft, or imported from and exported to a CSV file, and reviewed by a moderator before it goes
-live), verified builds, toggles, allowed mods,
+live), an optional square **icon** per achievement (uploaded one by one, or many at once matched by
+file name, and reviewed with the draft; locked achievements show it dimmed with a lock), verified
+builds, toggles, allowed mods,
 and game keys. A **preview set** (original achievement text) is shown but accepts no unlocks; a
 **published** set accepts them. Developers **request publication** when the set is complete, the
 recomp has integrated the SDK, and its release build is registered as a verified build. A published
@@ -209,7 +211,8 @@ Data: `users` (username, email, confirmation, Discord and GitHub IDs, password h
 role, mute end, profile photo, whether presence is shown, created, edited, and last activity dates), `user_sessions`
 (hashed session tokens), `user_tokens` (hashed single-use email links), `comments`
 (plain-text comments on profile walls and game pages), `moderation_reports`, the append-only
-`moderation_actions` audit log, `unlock_removals` and `game_blocks` for achievement moderation, and
+`moderation_actions` audit log of actions on players, the `game_moderation_actions` log of actions on a
+game's content (such as icon takedowns), `unlock_removals` and `game_blocks` for achievement moderation, and
 `subscriptions` (what each account follows for email notifications, starting with its own wall).
 The forum uses `forum_categories` (each decides who may post and whether posts take comments) and
 `forum_posts` (Markdown text in English with optional Spanish and Portuguese). Endpoints are listed
@@ -237,7 +240,9 @@ only once a moderator who doesn't develop the game approves it; otherwise it goe
 developers with a note. Until a set is first published, the moderator can approve it as a
 **preview**: the game shows on the site, but its achievements can't be earned. A preview set is
 published only when its developers requested publication with the draft and the game has a
-verified build.
+verified build. Moderators can also **take down** a live achievement icon (for example, official
+trophy art) with a reason: the achievement goes back to the placeholder, the image can't be
+uploaded again, and the developers are emailed.
 
 ### Website pages
 
@@ -257,11 +262,11 @@ verified build.
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
-| `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block, with the player's medal and how each action changed it), achievement set reviews (`/moderation/sets`), and the audit log |
+| `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block, with the player's medal and how each action changed it), achievement set reviews (`/moderation/sets`, with icon takedowns), and the audit log (`/moderation/log`), split into players and games (`?category=games`) |
 | `/admin` | Admins only: create games, edit their name, place in the featured slider, and art, and their credits (which the game's developers can also edit), release a game with a published set and a verified build to Ready to Play or withdraw it, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
 | `/games` | Game directory, in the same order as the home page's games, with a filter for All Games or only Ready to Play ones (`?show=ready`, with a count on each) |
-| `/games/[slug]` | Game detail — a Ready to Play pill for released games, "Made By" credits (developer accounts and other contributors), achievements, points, rarity (with the signed-in player's unlocks, medal, and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
-| `/dev` | Developer portal — a game's developers manage its details (including credits for contributors without an account), achievement set, builds, toggles, mods, presence text, and keys |
+| `/games/[slug]` | Game detail — a Ready to Play pill for released games, "Made By" credits (developer accounts and other contributors), achievements with their icons, points, rarity (with the signed-in player's unlocks, medal, and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
+| `/dev` | Developer portal — a game's developers manage its details (including credits for contributors without an account), achievement set and its icons, builds, toggles, mods, presence text, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
 Brazil** (`/pt/...`). See [`frontend/README.md`](frontend/README.md#internationalization).
@@ -357,13 +362,16 @@ Account, DNS, and email configuration are kept outside this repository.
   publication of a preview set once it's complete and the SDK is integrated
 - [x] Completion medals: Silver, Gold, and Platinum for core sets, earned from real unlocks,
   recalculated by moderator actions, and featured by each player from Settings
+- [x] Achievement icons: developers upload a square icon per achievement (one by one or in bulk),
+  reviewed with the set, shown dimmed with a lock until unlocked, and taken down by staff when needed
 - [ ] Leaderboards and the public API docs
 
 ## Legal & content policy
 
 RecompAchievements tracks **achievement definitions and player progress only**. It does **not**
 host or link to game binaries, ROMs, or recompiled executables, and it never uses game logos or
-official trophy icons. Achievement text is original. Game art (covers, backgrounds, icons) comes
+official trophy icons. Achievement text is original, and achievement icons are original or the
+developers' own: they confirm it on every upload, and moderators review them with the set. Game art (covers, backgrounds, icons) comes
 from [SteamGridDB](https://www.steamgriddb.com/), chosen by hand or picked from its top-rated
 images through its official API, loaded from its servers rather than stored here, and credited on each game page with the artist and a link; it is used only to
 identify the game. Games without art get generated artwork.
@@ -373,8 +381,8 @@ publisher, platform holder, or with RetroAchievements.
 
 If you believe content on the platform infringes your rights, contact
 [contact@recompachievements.org](mailto:contact@recompachievements.org); valid requests are
-handled within 5 business days. Profile photos are uploaded by players, who confirm they may use
-them, and repeat infringers are disabled. The full policy is on the website's
+handled within 5 business days. Profile photos are uploaded by players, and achievement icons by
+each game's developers, who confirm they may use them; repeat infringers are disabled. The full policy is on the website's
 [content policy](https://recompachievements.org/content-policy) and
 [community rules](https://recompachievements.org/rules) pages.
 

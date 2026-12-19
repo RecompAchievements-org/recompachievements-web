@@ -126,7 +126,15 @@ public sealed record ModerationUserResponse(
     int OpenReports,
     ModerationActionResponse[] RecentActions);
 
-public sealed record ModerationResultResponse(string Status, bool CachePurged);
+/** Medal is set by actions on a player's unlocks when they changed the game's medal: its tier
+ *  before and after (silver, gold, platinum, or null for none).
+**/
+public sealed record ModerationResultResponse(string Status, bool CachePurged, MedalChangeResponse? Medal = null);
+
+public sealed record MedalChangeResponse(string? From, string? To);
+
+// The player's medal for the game's core set and when each tier was reached (a skipped tier has none).
+public sealed record ModerationMedalResponse(string Tier, DateTimeOffset? SilverAt, DateTimeOffset? GoldAt, DateTimeOffset? PlatinumAt);
 
 /** Removes unlocks of one game (Mode "remove") or makes them softcore ("downgrade"). Exactly one
  *  scope: the named achievements, every unlock a session recorded, or All of the game's unlocks.
@@ -214,6 +222,7 @@ public sealed record ModerationGameDetailResponse(
     string Slug,
     string Title,
     ModerationBlockResponse? Block,
+    ModerationMedalResponse? Medal,
     ModerationUnlockResponse[] Unlocks,
     ModerationSessionResponse[] Sessions,
     UnlockRemovalResponse[] Removals);

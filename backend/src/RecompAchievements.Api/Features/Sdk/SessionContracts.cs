@@ -177,6 +177,7 @@ public sealed record StartSessionResponse(
 
 public sealed record SessionStateResponse(bool Hardcore, string[] SoftcoreReasons);
 
-public sealed record UnlockResponse(string ApiKeyName, string Result, string? Mode);
+// Medal is the set's medal (silver, gold, platinum) when this unlock earned or upgraded it, otherwise null.
+public sealed record UnlockResponse(string ApiKeyName, string Result, string? Mode, string? Medal = null);
 
 public sealed record OfflineSessionResponse(UnlockResponse[] Unlocks);

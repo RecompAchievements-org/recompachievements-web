@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GameArt } from "@/components/game/GameArt";
+import { MedalIcon, medalClasses } from "@/components/progress/MedalIcon";
 import { Card } from "@/components/ui/Card";
+import { IconTooltip } from "@/components/ui/IconTooltip";
 import { localizePath, type Locale } from "@/i18n/config";
 import { formatNumber, formatPlaytime, interpolate, plural } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
@@ -57,7 +59,14 @@ export function ProgressRow({ row, locale, messages, action }: { row: GameProgre
             <Link href={localizePath(locale, `/games/${game.slug}`)} className="min-w-0 font-semibold wrap-anywhere hover:text-accent">
               {game.title}
             </Link>
-            <span className="shrink-0 font-mono text-sm font-semibold text-gold">{`${formatNumber(locale, percent)}%`}</span>
+            <span className="flex shrink-0 items-center gap-2">
+              {row.medal && (
+                <IconTooltip label={messages.progress.medals[row.medal]} text={messages.progress.medals[row.medal]}>
+                  <MedalIcon tier={row.medal} className={`size-6 ${medalClasses[row.medal]}`} />
+                </IconTooltip>
+              )}
+              <span className="font-mono text-sm font-semibold text-gold">{`${formatNumber(locale, percent)}%`}</span>
+            </span>
           </div>
           <ProgressBar label={game.title} percent={percent} />
           {/** The progress line on the left; playtime (and any action) on the right, wrapping under it on narrow screens. **/}

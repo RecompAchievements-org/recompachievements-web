@@ -5,7 +5,8 @@ reference for players, recomp developers, and contributors; the database schema,
 `librecompachievements` SDK follow it.
 
 > **Status:** agreed design. Games, sets (see [Preview sets](#preview-sets)), achievements, sessions,
-> unlocks, and badges are implemented; scoring, medals, and titles are not yet.
+> unlocks, badges, and core-set completion medals are implemented; subsets (and their medals),
+> scoring, and titles are not yet.
 > Values marked *initial* can be tuned later without changing the model.
 
 ## Principles
@@ -254,43 +255,40 @@ Beaten becomes Mastered once the remaining unlocks are upgraded.
 - **Set changes don't take a medal away.** A player keeps it if achievements are added later. When achievements are added after a medal was earned, the profile can show that new ones
   are available.
 - **Profile counters** show Platinum, Gold, and Silver for core sets. Each set counts once, at its
-  current tier. A player chooses the games each card features: **up to three** for Platinum and
-  **one** each for Gold and Silver. Until they choose, each card features the most recently
-  upgraded games. Upgrading a game removes it from the lower tier's featured spot.
+  current tier. A player chooses in Settings the games each card features: **up to four** for
+  Platinum and **one** each for Gold and Silver. Their choices come first, in their order, and the
+  most recently upgraded games fill the rest of the card. Upgrading a game removes it from the
+  lower tier's featured spot.
+- **The game is told.** When an unlock earns or upgrades a medal, the SDK's answer to it names the
+  new medal, so the game can celebrate it (see `docs/sdk-protocol.md`).
 
 ### How medals are stored
 
 `user_set_medals` holds each player's current medal per set, and `user_medal_events` is its
 append-only history. After a new or upgraded unlock, the server recalculates the set's tier from
-`user_unlocks` and saves the unlock, the medal, and the event in **one transaction**. The medal write
-is an upsert that only applies when the new tier is higher, so repeated or simultaneous requests
-are safe and gameplay can't lower a medal (moderator removals use their own audited path):
+`user_unlocks` and saves the unlock, the medal, and the event in **one transaction**. The
+recalculation holds a lock on that player's medal for that set until the transaction ends, so
+simultaneous unlocks are judged one after the other and the last one always sees the others. A
+gameplay recalculation only ever raises the tier; moderator actions use their own audited path.
 
-```sql
-INSERT INTO user_set_medals AS m
-  (user_id, set_id, kind, tier, tier_1_at, tier_2_at, tier_3_at, upgraded_at, earned_set_revision)
-VALUES (@user, @set, @kind, @tier, @tier_1_at, @tier_2_at, @tier_3_at, @now, @set_revision)
-ON CONFLICT (user_id, set_id) DO UPDATE SET
-  tier                = EXCLUDED.tier,
-  tier_1_at           = COALESCE(m.tier_1_at, EXCLUDED.tier_1_at),
-  tier_2_at           = COALESCE(m.tier_2_at, EXCLUDED.tier_2_at),
-  tier_3_at           = COALESCE(m.tier_3_at, EXCLUDED.tier_3_at),
-  upgraded_at         = EXCLUDED.upgraded_at,
-  earned_set_revision = EXCLUDED.earned_set_revision,
-  featured_position   = NULL
-WHERE m.tier < EXCLUDED.tier;
-```
+Each tier's date is when the unlock that completed it was earned; a tier skipped on the way up
+keeps no date. `earned_set_revision` records the set's revision when the medal last went up, and
+each achievement records the revision that added it (`added_revision`), so achievements added
+later never count against a medal a moderator's action recalculates.
 
-Counters and featured games are read from this table through an index on
-`(user_id, kind, tier, upgraded_at DESC)`, so there are no separate counter columns to drift.
+Counters and featured games are counted from a player's rows in this table (found by its primary
+key), so there are no separate counter columns to drift. The table
+has no set kind yet: core sets are the only sets, and the kind (with Beaten and Mastered) arrives
+with subsets.
 
 A **moderator removal** runs in one transaction: it records each unlock as it was in
 `unlock_removals`, then deletes it from `user_unlocks` (remove) or clears its
-`hardcore_unlocked_at` (downgrade), and writes the `moderation_actions` entry. Once medals exist,
-the same transaction recalculates the set's medal (clearing the dates of tiers no longer held, or
-deleting the row) and adds a `moderation` event; scores reflect the removal right away, and shares
+`hardcore_unlocked_at` (downgrade), and writes the `moderation_actions` entry. The
+same transaction recalculates the set's medal (clearing the dates of tiers no longer held, or
+deleting the row) and adds a `moderation` event with the moderator; scores reflect the removal right away, and shares
 and Elo bonuses update at the next nightly recalculation. A **restore** puts the recorded unlock
-back, keeping the earliest dates if the player has earned it again since.
+back, keeping the earliest dates if the player has earned it again since, and raises the medal
+again if the restored unlock completes a tier.
 
 ## Progress counters
 
@@ -388,7 +386,7 @@ the rest, and fields marked *later*, arrive with their features.
 | `admin_actions` (*built*) | `admin_id`, `action` (`create_game`, `update_game`, `add_developer`, `remove_developer`, `retire_key`), `game_id`, `target_user_id`, `detail`, `reason`, `created_at`; append-only log of the admin area (no foreign keys, so entries outlive what they name) |
 | `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
 | `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at`, `publication_requested` (the developers asked to publish a preview set with this draft) |
-| `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`; *later:* `icon_url` |
+| `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`, `added_revision` (the set revision whose approval added it); *later:* `icon_url` |
 | `game_keys` (*built*) | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `ciphertext` (the key, encrypted), `master_key_id`, `created_by_id`, `created_at`, `retired_by_id`, `retired_at`; a game has one active key, or two while one is being replaced |
 | `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify until restored; platform, arch, and label can be corrected, and a build no session has used can be deleted; a game whose set is published always keeps at least one active build, so its last one is retired or deleted only after a replacement is registered) |
 | `game_toggles` (*built*) | `game_id`, `key`, `classification` (`allowed` / `assist`) |
@@ -402,8 +400,8 @@ the rest, and fields marked *later*, arrive with their features.
 | `game_blocks` (*built*) | `user_id` + `game_id` (primary key), `moderator_id`, `reason`, `created_at`; a player who can't collect achievements in one game until a moderator lifts it (lifting deletes the row; the audit log keeps the history) |
 | `sdk_request_nonces` (*built*) | `game_key_id` + `nonce` (primary key), `received_at`; nonces of signed requests already accepted, recorded before the request runs so none can be replayed; old rows are cleaned up |
 | `achievement_stats` | `achievement_id`, `hardcore_unlockers`, `share`, `elo_bonus`, `calculated_at` (nightly) |
-| `user_set_medals` | `user_id` + `set_id` (primary key), `kind` (`core` / `subset`), `tier` (core: 1 Silver, 2 Gold, 3 Platinum; subset: 1 Beaten, 2 Mastered; enforced by a check), `tier_1_at`, `tier_2_at`, `tier_3_at` (when each tier was reached; a skipped tier stays empty), `upgraded_at`, `earned_set_revision`, `featured_position` (core sets only; 1–3 for Platinum, 1 for Gold and Silver; unique per user and tier, null when not chosen) |
-| `user_medal_events` | `user_id`, `set_id`, `from_tier`, `to_tier`, `reason` (`earned`, `upgraded`, `moderation`), `session_id`, `actor_id` (the moderator, if any), `created_at`; append-only |
+| `user_set_medals` (*built*) | `user_id` + `set_id` (primary key), `tier` (1 Silver, 2 Gold, 3 Platinum; enforced by a check), `tier_1_at`, `tier_2_at`, `tier_3_at` (when each tier was reached; a skipped tier stays empty), `upgraded_at`, `earned_set_revision`, `featured_position` (1–4 for Platinum, 1 for Gold and Silver; unique per user and tier, null when not chosen); *later, with subsets:* `kind` (`core` / `subset`) and the Beaten and Mastered tiers |
+| `user_medal_events` (*built*) | `user_id`, `set_id`, `from_tier` (null when first earned), `to_tier` (null when a moderator's action took it away), `reason` (`earned`, `upgraded`, `moderation`), `session_id`, `actor_id` (the moderator, if any), `created_at`; append-only |
 | Badge catalog (*built*, in code) | Not a table: `BadgeCatalog` in the API lists each badge's permanent `key`, `kind` (`award`, `recognition`, `role`, `event`, `contribution`), rarity, whether admins grant it, and its name and description in English, Spanish, and Portuguese |
 | `user_badges` (*built*) | `user_id` + `badge_key` (primary key), `granted_at`, `granted_by_id` (the admin, null when awarded automatically), `banner_position` (1–6) and `photo_position` (1–3), each unique per user and null when not featured there |
 | `titles`, `user_titles` | Title text (per language), source (`event` / `role`); which titles a user holds, and for up to three of them a display position (1–3) |

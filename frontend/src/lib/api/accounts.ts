@@ -3,9 +3,11 @@ import { cacheLife } from "next/cache";
 import type { Locale } from "@/i18n/config";
 import type { Badge } from "@/lib/badges";
 import { devMockPlayer, devPlayerPresence } from "@/lib/devtools/mocks";
+import type { MedalTier } from "@/lib/medals";
 import { apiGet, apiSend, apiUpload, type ApiResult, type VisitorContext } from "./client";
 import type { UserRole } from "./moderation";
 import type { PlayerPresence } from "./presence";
+import type { ProgressGame } from "./progress";
 
 export const platforms = ["discord", "github"] as const;
 export type Platform = (typeof platforms)[number];
@@ -73,6 +75,21 @@ export interface MyBadges {
   photo: string[];
 }
 
+// A medal the signed-in player holds, with its game.
+export interface HeldMedal {
+  tier: MedalTier;
+  game: ProgressGame;
+  upgradedAt: string;
+}
+
+// The signed-in player's medals (best and newest first) and the game slugs each card features by their choice, in order.
+export interface MyMedals {
+  held: HeldMedal[];
+  platinum: string[];
+  gold: string[];
+  silver: string[];
+}
+
 export interface OAuthStart {
   authorizeUrl: string;
   state: string;
@@ -136,6 +153,11 @@ export const getMyBadges = (locale: Locale, visitor: VisitorContext) => apiSend<
 
 export const setFeaturedBadges = (banner: string[], photo: string[], visitor: VisitorContext) =>
   apiSend<void>("PUT", `${base}/badges/featured`, { banner, photo }, visitor);
+
+export const getMyMedals = (visitor: VisitorContext) => apiSend<MyMedals>("GET", `${base}/medals`, undefined, visitor);
+
+export const setFeaturedMedals = (featured: Record<MedalTier, string[]>, visitor: VisitorContext) =>
+  apiSend<void>("PUT", `${base}/medals/featured`, featured, visitor);
 
 // The platforms offered for sign-in (those configured on the API); the same for every visitor.
 export async function getPlatforms(): Promise<Platform[]> {

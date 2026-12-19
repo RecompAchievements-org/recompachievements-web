@@ -3,11 +3,12 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath, type Locale } from "@/i18n/config";
-import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, setFeaturedBadges, setPresenceVisibility, signOut, uploadPhoto } from "@/lib/api/accounts";
+import { addEmail, deletePhoto, disconnectPlatform, forgotPassword, isPlatform, setEmailPreferences, setFeaturedBadges, setFeaturedMedals, setPresenceVisibility, signOut, uploadPhoto } from "@/lib/api/accounts";
 import { bannerBadgeLimit, isBadgeKey, photoBadgeLimit } from "@/lib/badges";
 import { revokeConnectedGame } from "@/lib/api/deviceLinks";
 import { checkEmail, errorFrom, type AuthError, type FieldError } from "@/lib/auth/forms";
 import { clearEmailOffer, clearSession, getCurrentAccount, visitor } from "@/lib/auth/session";
+import { medalFeaturedLimit, medalTiers, type MedalTier } from "@/lib/medals";
 
 export type AddEmailState =
   | { status: "idle" }
@@ -159,6 +160,33 @@ export async function featuredBadgesAction(_previous: FeaturedBadgesState, formD
     if (!result.ok) return { status: "error", error: errorFrom(result) };
   } catch (caught) {
     console.error("Saving featured badges failed", caught);
+    return { status: "error", error: "unavailable" };
+  }
+
+  refresh();
+  return { status: "saved" };
+}
+
+export type FeaturedMedalsState = { status: "idle" | "saved" } | { status: "error"; error: AuthError };
+
+const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+// The chosen game slugs for each tier, in order; the API checks again that the player holds each medal.
+export async function featuredMedalsAction(_previous: FeaturedMedalsState, formData: FormData): Promise<FeaturedMedalsState> {
+  const featured = {} as Record<MedalTier, string[]>;
+  for (const tier of medalTiers) {
+    const slugs = formData.getAll(tier).map(String);
+    if (slugs.length > medalFeaturedLimit[tier] || new Set(slugs).size !== slugs.length || !slugs.every((slug) => slugPattern.test(slug))) {
+      return { status: "error", error: "medals_invalid" };
+    }
+    featured[tier] = slugs;
+  }
+
+  try {
+    const result = await setFeaturedMedals(featured, await visitor());
+    if (!result.ok) return { status: "error", error: errorFrom(result) };
+  } catch (caught) {
+    console.error("Saving featured medals failed", caught);
     return { status: "error", error: "unavailable" };
   }
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { apiSend, type VisitorContext } from "./client";
+import type { MedalTier } from "@/lib/medals";
 import type { ReportReason } from "@/lib/moderationVocabulary";
 import type { PlayerAvatar } from "./accounts";
 
@@ -116,14 +117,24 @@ export interface ModerationGameDetail {
   slug: string;
   title: string;
   block: { moderatorUsername: string | null; reason: string; createdAt: string } | null;
+  // The player's medal for the game and when each tier was reached (a skipped tier has no date).
+  medal: { tier: MedalTier; silverAt: string | null; goldAt: string | null; platinumAt: string | null } | null;
   unlocks: ModerationUnlock[];
   sessions: ModerationSession[];
   removals: UnlockRemoval[];
 }
 
+// A medal tier before and after an action on unlocks, null for none.
+export interface MedalChange {
+  from: MedalTier | null;
+  to: MedalTier | null;
+}
+
+// medal is set when an action on a player's unlocks changed the game's medal.
 export interface ModerationResult {
   status: string;
   cachePurged: boolean;
+  medal: MedalChange | null;
 }
 
 const base = "/api/v1/moderation";

@@ -343,12 +343,16 @@ expired.
 {
   "apiKeyName": "BOSS_GASCOIGNE",
   "result": "upgraded",
-  "mode": "hardcore"
+  "mode": "hardcore",
+  "medal": "gold"
 }
 ```
 
 - `result` is `unlocked` (first time), `upgraded` (a softcore unlock is now hardcore), or `already`
   (nothing changed). All three mean the unlock is recorded, so a retried request is safe.
+- `medal` is the set's completion medal (`silver`, `gold`, or `platinum`) when this unlock earned
+  or upgraded it, so the game can celebrate it; otherwise `null`. A retried request never repeats
+  it. Older SDK versions ignore the field.
 - `mode` is how the platform judged the unlock, from the session's state when the unlock arrives.
   The SDK sends a session's `PATCH` updates and unlocks in the order they happened, so that is the
   state the session had when the unlock was earned.
@@ -400,7 +404,7 @@ they can be upgraded later in an online hardcore session.
 ```json
 {
   "unlocks": [
-    { "apiKeyName": "BOSS_GASCOIGNE", "result": "unlocked", "mode": "softcore" }
+    { "apiKeyName": "BOSS_GASCOIGNE", "result": "unlocked", "mode": "softcore", "medal": null }
   ]
 }
 ```
@@ -409,6 +413,8 @@ they can be upgraded later in an online hardcore session.
   again records nothing new and returns the same kind of results, so retries are safe.
 - An unlock the platform doesn't know comes back as `"result": "unknown_achievement"` in its row,
   without failing the others.
+- When the batch earns a set's medal, the last recorded unlock of that set in the batch carries
+  `medal`; every other row has `null`. Offline unlocks are softcore, so it can only be `silver`.
 - Unlocks of an online session that expired before they could be sent use this endpoint too, with
   that session's state and a new `sessionId`.
 - The platform checks the times: `endedAt` can't be in the future or too long ago, and every

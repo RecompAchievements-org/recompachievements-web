@@ -73,6 +73,9 @@ public sealed class Achievement
     public required string Kind { get; set; }
     public int? ProgressionStep { get; set; }
     public int DisplayOrder { get; set; }
+
+    // The set revision whose approval added it; medals earned before then don't count it against them.
+    public int AddedRevision { get; set; }
 }
 
 /** Text shown in each site language. English is required; Spanish and Portuguese fall back to

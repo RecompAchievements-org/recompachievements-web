@@ -12,7 +12,7 @@ import { localizePath, type Locale } from "@/i18n/config";
 import { formatDate, interpolate } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
-import { getMyBadges, getPlatforms, platforms, type MyBadges, type Platform } from "@/lib/api/accounts";
+import { getMyBadges, getMyMedals, getPlatforms, platforms, type MyBadges, type MyMedals, type Platform } from "@/lib/api/accounts";
 import { getConnectedGames, type ConnectedGame } from "@/lib/api/deviceLinks";
 import { isAuthError } from "@/lib/auth/forms";
 import { getCurrentAccount, getEmailOffer, visitor } from "@/lib/auth/session";
@@ -22,6 +22,7 @@ import { dismissEmailOffer, emailPreferencesAction, presenceVisibilityAction, si
 import { DisconnectButton } from "./DisconnectButton";
 import { AddEmailForm } from "./EmailForms";
 import { FeaturedBadgesForm } from "./FeaturedBadgesForm";
+import { FeaturedMedalsForm } from "./FeaturedMedalsForm";
 import { PasswordLinkForm } from "./PasswordLinkForm";
 import { PhotoForm } from "./PhotoForm";
 import { RevokeGameButton } from "./RevokeGameButton";
@@ -47,7 +48,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[lang]/
 
 async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/settings">, "searchParams">) {
   const locale = await getLocale();
-  const { auth, moderation, rarity } = await getMessages();
+  const { auth, moderation, rarity, profile } = await getMessages();
   const account = await getCurrentAccount();
   if (!account) redirect(localizePath(locale, "/sign-in"));
 
@@ -69,12 +70,15 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
   // Null when the list couldn't be loaded, so the section says so instead of showing none.
   let games: ConnectedGame[] | null = null;
   let badges: MyBadges | null = null;
+  let medals: MyMedals | null = null;
   const context = await visitor();
-  const [gamesResult, badgesResult] = await Promise.allSettled([getConnectedGames(context), getMyBadges(locale, context)]);
+  const [gamesResult, badgesResult, medalsResult] = await Promise.allSettled([getConnectedGames(context), getMyBadges(locale, context), getMyMedals(context)]);
   if (gamesResult.status === "fulfilled" && gamesResult.value.ok) games = gamesResult.value.data;
   else if (gamesResult.status === "rejected") console.error("Loading connected games failed", gamesResult.reason);
   if (badgesResult.status === "fulfilled" && badgesResult.value.ok) badges = badgesResult.value.data;
   else if (badgesResult.status === "rejected") console.error("Loading badges failed", badgesResult.reason);
+  if (medalsResult.status === "fulfilled" && medalsResult.value.ok) medals = medalsResult.value.data;
+  else if (medalsResult.status === "rejected") console.error("Loading medals failed", medalsResult.reason);
 
   return (
     <div className="flex flex-col gap-6">
@@ -151,6 +155,22 @@ async function SettingsPanel({ searchParams }: Pick<PageProps<"/[lang]/account/s
             photo={badges.photo}
             copy={auth.badges}
             rarityLabels={rarity}
+            errors={auth.errors}
+          />
+        )}
+      </Section>
+
+      <Section title={auth.medals.heading} intro={auth.medals.intro}>
+        {medals === null ? (
+          <p className="text-sm text-danger">{auth.medals.unavailable}</p>
+        ) : medals.held.length === 0 ? (
+          <p className="text-sm text-subtle">{auth.medals.none}</p>
+        ) : (
+          <FeaturedMedalsForm
+            held={medals.held}
+            chosen={{ platinum: medals.platinum, gold: medals.gold, silver: medals.silver }}
+            copy={auth.medals}
+            tierNames={profile.medalTiers}
             errors={auth.errors}
           />
         )}

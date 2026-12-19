@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Sdk;
 
 namespace RecompAchievements.Api.Features.Moderation;
@@ -136,12 +137,18 @@ internal static partial class ModerationEndpoints
             .Select(b => new ModerationBlockResponse(db.Users.Where(u => u.Id == b.ModeratorId).Select(u => u.Username).FirstOrDefault(), b.Reason, b.CreatedAt))
             .FirstOrDefaultAsync(cancellationToken);
 
+        var medal = await db.UserSetMedals
+            .Where(m => m.UserId == user.Id && db.AchievementSets.Any(s => s.Id == m.SetId && s.GameId == game.Id && s.Kind == AchievementSetKind.Core))
+            .Select(m => new { m.Tier, m.Tier1At, m.Tier2At, m.Tier3At })
+            .FirstOrDefaultAsync(cancellationToken);
+
         return TypedResults.Ok(new ModerationGameDetailResponse(
             user.Username,
             user.Role,
             game.Slug,
             game.Title,
             block,
+            medal is null ? null : new ModerationMedalResponse(MedalTiers.Name(medal.Tier)!, medal.Tier1At, medal.Tier2At, medal.Tier3At),
             [.. unlocks.Select(u => new ModerationUnlockResponse(u.ApiKeyName, u.Title.For(lang), u.Points, u.SoftcoreUnlockedAt, u.HardcoreUnlockedAt, u.SessionId))],
             [.. sessions.Select(s =>
             {
@@ -239,6 +246,7 @@ internal static partial class ModerationEndpoints
             ? changed.ExecuteUpdateAsync(set => set.SetProperty(u => u.HardcoreUnlockedAt, (DateTimeOffset?)null), cancellationToken)
             : changed.ExecuteDeleteAsync(cancellationToken));
 
+        var medal = await RecalculateMedalAsync(db, user.Id, game.Id, staff.Id, now, cancellationToken);
         var kind = downgrade ? ModerationActionKinds.DowngradeUnlocks : ModerationActionKinds.RemoveUnlocks;
         var reporters = await RecordAsync(db, time, staff, user.Id, kind, request.Reason, request.ReportId, null, null, $"{game.Slug}: {rows.Count}", null, cancellationToken);
         var blockAdded = request.BlockGame && await AddBlockAsync(db, time, staff, user.Id, game, request.Reason, cancellationToken);
@@ -256,7 +264,7 @@ internal static partial class ModerationEndpoints
         }
 
         await NotifyReportersAsync(db, links, reporters, AccountEmailKind.ReportActioned, cancellationToken);
-        return TypedResults.Ok(new ModerationResultResponse(downgrade ? "downgraded" : "removed", false));
+        return TypedResults.Ok(new ModerationResultResponse(downgrade ? "downgraded" : "removed", false, medal));
     }
 
     /** Puts a removed unlock back as it was before the removal. If the player earned it again since,
@@ -310,13 +318,14 @@ internal static partial class ModerationEndpoints
             """, cancellationToken);
         removal.RestoredById = staff.Id;
         removal.RestoredAt = time.GetUtcNow();
+        var medal = await RecalculateMedalAsync(db, user.Id, game.Id, staff.Id, removal.RestoredAt.Value, cancellationToken);
         var apiKeyName = await db.Achievements.Where(a => a.Id == removal.AchievementId).Select(a => a.ApiKeyName).FirstAsync(cancellationToken);
         var reporters = await RecordAsync(db, time, staff, user.Id, ModerationActionKinds.RestoreUnlocks, request.Reason, request.ReportId, null, null, $"{game.Slug}: {apiKeyName}", null, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await links.SendUnlockModerationNoticeAsync(user, AccountEmailKind.AchievementsRestored, game.Title, ReasonText(request.Reason), cancellationToken);
         await NotifyReportersAsync(db, links, reporters, AccountEmailKind.ReportActioned, cancellationToken);
-        return TypedResults.Ok(new ModerationResultResponse("restored", false));
+        return TypedResults.Ok(new ModerationResultResponse("restored", false, medal));
     }
 
     private static async Task<Results<Ok<ModerationResultResponse>, NotFound, ProblemHttpResult>> BlockGameAsync(
@@ -390,6 +399,15 @@ internal static partial class ModerationEndpoints
 
         await links.SendUnlockModerationNoticeAsync(user, AccountEmailKind.GameUnblocked, game.Title, ReasonText(request.Reason), cancellationToken);
         return TypedResults.Ok(new ModerationResultResponse("unblocked", false));
+    }
+
+    // Sets the game's core-set medal to what the player's remaining unlocks earn; null when it didn't change.
+    private static async Task<MedalChangeResponse?> RecalculateMedalAsync(
+        AppDbContext db, Guid userId, Guid gameId, Guid staffId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var setId = await db.AchievementSets.Where(s => s.GameId == gameId && s.Kind == AchievementSetKind.Core).Select(s => s.Id).FirstAsync(cancellationToken);
+        var (before, after) = await MedalAwards.RecalculateAsync(db, userId, setId, staffId, now, cancellationToken);
+        return before == after ? null : new MedalChangeResponse(MedalTiers.Name(before), MedalTiers.Name(after));
     }
 
     // Adds the block inside the caller's transaction (which records it); false if it already exists.

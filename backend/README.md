@@ -151,6 +151,8 @@ next to the ProblemDetails fields.
 | `PUT /presence-visibility` | Signed in: `{ show }` chooses whether the profile and the home page show what the player is playing (`204`); on by default. Hidden players still count, without their names, in the presence totals |
 | `GET /badges?lang=` | Signed in: every badge held (rarest first) and the keys featured on the badges card (`banner`) and the photo (`photo`), in order |
 | `PUT /badges/featured` | Signed in: `{ banner, photo }` sets the featured badges in order: held keys, each once, one to six for the card (none when nothing is held) and up to three for the photo (`204`). `400 badges_invalid` |
+| `GET /medals` | Signed in: every completion medal held (`tier`, `game`, `upgradedAt`; best and newest first) and the game slugs the player chose for each card (`platinum`, `gold`, `silver`), in order |
+| `PUT /medals/featured` | Signed in: `{ platinum, gold, silver }` sets the games each medal card features first, in order: slugs of games where the player holds a medal of that tier, each once, up to four for Platinum and one each for Gold and Silver (`204`); the most recent medals fill the rest. `400 medals_invalid` |
 | `POST /forgot-password` | Emails a single-use link (1 hour) to set or reset the password, only to a confirmed email. Always `202`. This is also how platform-created accounts set their first password |
 | `POST /reset-password` | Sets the password with that link; signs out every session and sends a notice. `404`, `410` |
 | `GET /usernames/available?username=` | Whether a username can be chosen (`available`), and whether it's `reserved` (never available, as opposed to taken by someone) |
@@ -180,8 +182,8 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited. A comment by someone else emails the wall's owner, unless they turned it off in Settings; a burst of comments sends one email |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
-| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`, and `playedSeconds`, the time played online), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
-| `GET /games/{slug}/unlocks` | The player's unlocks in one game (`unlocks`: `apiKeyName`, `unlockedOn`, and `hardcoreOn`, `null` while softcore only) and `playedSeconds`, the time played online. `404` for an unknown game |
+| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`, `playedSeconds`, the time played online, and `medal`), `medals` (one entry per tier, Platinum first: `total` and the `featured` games, the player's choice first and then the most recent), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
+| `GET /games/{slug}/unlocks` | The player's unlocks in one game (`unlocks`: `apiKeyName`, `unlockedOn`, and `hardcoreOn`, `null` while softcore only), `playedSeconds`, the time played online, and `medal` (`silver`, `gold`, `platinum`, or `null`). `404` for an unknown game |
 
 **Presence and stats** (`/api/v1`; public, read only):
 
@@ -272,12 +274,18 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `GET /users/{username}/games/{slug}?lang=` | A player's unlocks in one game, each with its session (verified build, platform, toggles, mods, offline, party, softcore reasons), the removal history, and the block |
 | `POST /users/{username}/games/{slug}/unlocks/remove` | `mode` (`remove` or `downgrade`) and exactly one scope (`apiKeyNames`, `sessionId`, or `all`), optional `reportId` and `blockGame`: records each unlock in `unlock_removals`, then deletes it or clears its hardcore date, and emails the player. `409 nothing_to_remove` |
 | `POST /users/{username}/games/{slug}/removals/{id}/restore` | Puts a removed unlock back, keeping the earliest dates if it was earned again, and emails the player. `409 already_restored` |
+
 | `POST /users/{username}/games/{slug}/block`, `/unblock` | Blocks the player from collecting in the game (the SDK API answers `403 cannot_collect`) or lifts it; both email the player. `409 already_blocked`, `409 not_blocked` |
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
 | `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
 | `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
 | `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; with `preview: true` the set stays a preview instead (`approved_preview` in the log). An optional `note` is kept and included in the developers' email. `409 draft_invalid` when the draft breaks the set rules, `409 set_published` for a preview approval of a published set. Publishing a preview set needs the developers' publication request (`409 publication_not_requested`) and an active verified build (`409 no_verified_build`) |
 | `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
+
+Removing, downgrading, and restoring unlocks recalculate the player's medal for the game in the same
+transaction (achievements added after it was earned never count against it); when it changed, the
+answer's `medal` gives the tier before and after (`from`, `to`, `null` for none). The game detail
+includes the current `medal` and when each tier was reached.
 
 Set reviews answer `403 review_forbidden` to the game's developers and to the draft's last editor,
 and `409 not_in_review` when no draft is waiting (also when another reviewer decided first). Each
@@ -309,8 +317,8 @@ before the body is read by the endpoint (`401 invalid_signature`, `401 stale_req
 | `PATCH /sessions/{id}` | Replaces the reported toggles or mods (`200` with `hardcore` and `softcoreReasons`); hardcore lost is never regained in the session |
 | `POST /sessions/{id}/heartbeat` | Keeps the session open and stores its presence (`204`); reopens a session the server closed |
 | `POST /sessions/{id}/end` | Ends the session (`204`) |
-| `POST /sessions/{id}/unlocks` | Records one unlock (`200`): `result` `unlocked`, `upgraded`, or `already`, and `mode` `hardcore` or `softcore` from the session's state. `404 unknown_achievement`, `404 unknown_session`, `409 session_expired` |
-| `POST /offline-sessions` | Records a session played offline and its unlocks as softcore (`200`, one result per unlock); sending the same `sessionId` again records nothing new |
+| `POST /sessions/{id}/unlocks` | Records one unlock (`200`): `result` `unlocked`, `upgraded`, or `already`, `mode` `hardcore` or `softcore` from the session's state, and `medal` when it earned or upgraded the set's completion medal (else `null`). `404 unknown_achievement`, `404 unknown_session`, `409 session_expired` |
+| `POST /offline-sessions` | Records a session played offline and its unlocks as softcore (`200`, one result per unlock, a medal earned by the batch on its set's last recorded unlock); sending the same `sessionId` again records nothing new |
 
 Player tokens are stored only as hashes and belong to one player, one game, and one device:
 linking the same game again on the same device replaces the earlier token. A session is hardcore

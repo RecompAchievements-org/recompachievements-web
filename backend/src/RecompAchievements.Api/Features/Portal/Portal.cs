@@ -124,6 +124,7 @@ public sealed class DraftAchievement
     public required string RarityTier { get; set; }
     public required string Kind { get; set; }
     public int? ProgressionStep { get; set; }
+    public string? IconKey { get; set; }
 
     public static DraftAchievement From(AchievementInput input) => new()
     {
@@ -134,9 +135,10 @@ public sealed class DraftAchievement
         RarityTier = input.RarityTier,
         Kind = input.Kind,
         ProgressionStep = input.ProgressionStep,
+        IconKey = input.IconKey,
     };
 
-    public AchievementInput ToInput() => new(ApiKeyName, Title, Description, Points, RarityTier, Kind, ProgressionStep);
+    public AchievementInput ToInput() => new(ApiKeyName, Title, Description, Points, RarityTier, Kind, ProgressionStep, IconKey);
 }
 
 internal static class DraftStatuses

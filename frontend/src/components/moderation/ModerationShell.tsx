@@ -6,7 +6,7 @@ import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { localizePath, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import type { Messages } from "@/i18n/server";
-import type { ModerationLogEntry, ReportStatus } from "@/lib/api/moderation";
+import type { GameModerationLogEntry, ModerationLogEntry, ReportStatus } from "@/lib/api/moderation";
 import { cx } from "@/lib/cx";
 import { UserSearch } from "./UserSearch";
 
@@ -78,6 +78,44 @@ export function LogList({ entries, locale, copy }: { entries: ModerationLogEntry
             <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line">{entry.reason}</p>
             {entry.evidence && <p className="rounded-md bg-surface-raised p-2 text-sm text-muted wrap-anywhere whitespace-pre-line">{entry.evidence}</p>}
             {entry.expiresAt && <p className="text-xs text-subtle">{copy.until.replace("{date}", formatModerationDate(locale, entry.expiresAt))}</p>}
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The games moderation log: what staff did to a game's content, such as taking an icon down.
+export function GameLogList({ entries, locale, copy }: { entries: GameModerationLogEntry[]; locale: Locale; copy: Messages["moderation"] }) {
+  if (entries.length === 0) return <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">{copy.noGameActions}</p>;
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <Card className="flex flex-col gap-2 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="gold">{copy.gameLogActions[entry.action as keyof typeof copy.gameLogActions] ?? entry.action}</Badge>
+              <span className="text-sm text-subtle">{formatModerationDate(locale, entry.createdAt)}</span>
+            </div>
+            <p className="text-sm text-muted wrap-anywhere">
+              <span className="font-semibold text-foreground">{entry.moderatorUsername ?? copy.deletedAccount}</span>
+              {" → "}
+              {entry.gameSlug ? (
+                <Link href={localizePath(locale, `/moderation/sets/${entry.gameSlug}`)} className="text-accent underline hover:text-accent-strong">
+                  {entry.gameTitle ?? entry.gameSlug}
+                </Link>
+              ) : (
+                copy.deletedGame
+              )}
+            </p>
+            {entry.apiKeyName && (
+              <p className="text-sm wrap-anywhere">
+                {entry.achievementTitle && <span className="font-semibold">{entry.achievementTitle} </span>}
+                <code className="text-xs text-subtle">{entry.apiKeyName}</code>
+              </p>
+            )}
+            <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line">{entry.reason}</p>
           </Card>
         </li>
       ))}

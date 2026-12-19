@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath } from "@/i18n/config";
 import { runModeration, type MedalChange, type ModerationOperation, type UserRole } from "@/lib/api/moderation";
@@ -61,6 +61,11 @@ function readOperation(formData: FormData): ModerationOperation | null {
       const slug = String(formData.get("slug") ?? "");
       return usernamePattern.test(username) && slugPattern.test(slug) ? { op, username, slug, reason, reportId } : null;
     }
+    case "remove_achievement_icon": {
+      const slug = String(formData.get("slug") ?? "");
+      const apiKeyName = String(formData.get("apiKeyName") ?? "");
+      return slugPattern.test(slug) && apiKeyNamePattern.test(apiKeyName) ? { op, slug, apiKeyName, reason } : null;
+    }
     default:
       return null;
   }
@@ -112,7 +117,13 @@ export async function moderationAction(_previous: ModerationState, formData: For
     return { status: "error", error: "unavailable" };
   }
 
-  if (state.status === "done") refresh();
+  if (state.status !== "done") return state;
+  // A removed icon leaves the cached game pages at once.
+  if (operation.op === "remove_achievement_icon") {
+    updateTag("games");
+    updateTag(`game:${operation.slug}`);
+  }
+  refresh();
   return state;
 }
 

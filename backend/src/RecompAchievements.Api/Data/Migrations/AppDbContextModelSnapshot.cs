@@ -564,6 +564,11 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("display_order");
 
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)")
+                        .HasColumnName("icon_key");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -622,6 +627,9 @@ namespace RecompAchievements.Api.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_achievements");
+
+                    b.HasIndex("IconKey")
+                        .HasDatabaseName("ix_achievements_icon_key");
 
                     b.HasIndex("SetId", "ApiKeyName")
                         .IsUnique()
@@ -982,6 +990,53 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("game_blocks", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.GameModerationAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("ApiKeyName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("api_key_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("detail");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<Guid>("ModeratorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moderator_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_game_moderation_actions");
+
+                    b.ToTable("game_moderation_actions", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.ModerationAction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1293,6 +1348,38 @@ namespace RecompAchievements.Api.Data.Migrations
                     b.ToTable("subscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementIcon", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_id");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<Guid>("UploadedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_id");
+
+                    b.HasKey("Key")
+                        .HasName("pk_achievement_icons");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_achievement_icons_game_id");
+
+                    b.ToTable("achievement_icons", (string)null);
+                });
+
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>
                 {
                     b.Property<Guid>("SetId")
@@ -1332,6 +1419,8 @@ namespace RecompAchievements.Api.Data.Migrations
 
                             b1.Property<string>("ApiKeyName")
                                 .IsRequired();
+
+                            b1.Property<string>("IconKey");
 
                             b1.Property<string>("Kind")
                                 .IsRequired();
@@ -2044,6 +2133,12 @@ namespace RecompAchievements.Api.Data.Migrations
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Games.Achievement", b =>
                 {
+                    b.HasOne("RecompAchievements.Api.Features.Portal.AchievementIcon", null)
+                        .WithMany()
+                        .HasForeignKey("IconKey")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_achievements_achievement_icons_icon_key");
+
                     b.HasOne("RecompAchievements.Api.Features.Games.AchievementSet", null)
                         .WithMany("Achievements")
                         .HasForeignKey("SetId")
@@ -2138,6 +2233,16 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_subscriptions_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementIcon", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_achievement_icons_games_game_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Portal.AchievementSetDraft", b =>

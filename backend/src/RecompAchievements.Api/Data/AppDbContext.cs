@@ -22,6 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AchievementSet> AchievementSets => Set<AchievementSet>();
     public DbSet<Achievement> Achievements => Set<Achievement>();
     public DbSet<AchievementSetDraft> AchievementSetDrafts => Set<AchievementSetDraft>();
+    public DbSet<AchievementIcon> AchievementIcons => Set<AchievementIcon>();
     public DbSet<GameDeveloper> GameDevelopers => Set<GameDeveloper>();
     public DbSet<GameBuild> GameBuilds => Set<GameBuild>();
     public DbSet<GameToggle> GameToggles => Set<GameToggle>();
@@ -41,6 +42,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ForumPost> ForumPosts => Set<ForumPost>();
     public DbSet<ModerationReport> ModerationReports => Set<ModerationReport>();
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+    public DbSet<GameModerationAction> GameModerationActions => Set<GameModerationAction>();
     public DbSet<UnlockRemoval> UnlockRemovals => Set<UnlockRemoval>();
     public DbSet<GameBlock> GameBlocks => Set<GameBlock>();
     public DbSet<SetReview> SetReviews => Set<SetReview>();

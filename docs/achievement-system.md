@@ -53,7 +53,8 @@ Game (e.g. Zelda 64: Recompiled)
 | Field | Meaning |
 |---|---|
 | Identifier | `api_key_name` (e.g. `BOSS_GASCOIGNE`), the name the SDK sends; it never changes once its set is published, because released games send it |
-| Title, description, icon | Shown on the site in English, Spanish, and Portuguese (English is required; missing translations fall back to it); icons are original or supplied by the developer |
+| Title, description | Shown on the site in English, Spanish, and Portuguese (English is required; missing translations fall back to it) |
+| Icon | Optional square image uploaded by the developers (see [Achievement icons](#achievement-icons)); without one, an original placeholder star in the rarity's color |
 | **Points** | **1–10**, set by the developer: 1 = easiest, 10 = hardest |
 | **Rarity tier** | Set by the developer and fixed: Common, Uncommon, Rare, Epic, Legendary |
 | **Kind** | `progression` (required story milestone), `win_condition` (finishing the game), or `standard` |
@@ -71,6 +72,28 @@ Game (e.g. Zelda 64: Recompiled)
 
 The tier describes how rare the developer *intends* the achievement to be. It never changes based on
 player data; the live data is reflected in the Elo bonus instead.
+
+### Achievement icons
+
+Each achievement can have its own **icon**, uploaded by the game's developers in the developer
+portal, one per achievement or many at once (each file named after an achievement's
+`api_key_name`). Icons must be original art or art the developers have the rights to: never official
+trophy or achievement icons from a game or its platform, which the uploader confirms on every upload.
+
+- **Square.** A PNG, JPEG, or WebP image of another shape is cropped to its centered square. The
+  platform never keeps an upload as received: it draws the image again from its pixels (dropping
+  all metadata) and stores only square WebP files; small pixel art is enlarged without blurring.
+- **Reviewed with the set.** An icon is part of the set draft, so it reaches players only when a
+  moderator approves the draft, like the achievement's text.
+- **Shown everywhere, never hidden.** Icons appear on the game page, profiles, and moderation pages.
+  An achievement the player hasn't unlocked shows its icon dimmed and in grayscale, with a small
+  lock.
+- **Staff take down.** A moderator or admin can take down a live icon with a reason (for example,
+  official trophy art): every achievement of the game using it goes back to the placeholder, the
+  image can never be uploaded again for that game, its files are deleted, and the developers are
+  emailed. Each takedown is kept in the games moderation log, beside the players one.
+- **Cleanup.** Icons that no live achievement and no draft uses any more (replaced, discarded, or
+  never saved) are deleted after a grace period.
 
 ### Rarity caps and review
 
@@ -115,7 +138,8 @@ header names the columns: `apiKeyName`, `kind`, `progressionStep`, `points`, `ra
 `title_en`, `description_en`, `title_es`, `description_es`, `title_pt`, `description_pt`. `kind`
 and `rarityTier` take the values above (`progression`, `win_condition`, `standard`; `common` to
 `legendary`); `progressionStep` and the Spanish and Portuguese columns may be empty. An import
-replaces the list in the editor; it's checked like any other edit when the draft is saved. Once a set is
+replaces the list in the editor, and each achievement keeps the icon it has there (icons aren't
+part of the file); it's checked like any other edit when the draft is saved. Once a set is
 published, its achievements can be edited but never removed or renamed, since players may have
 earned them.
 
@@ -378,15 +402,17 @@ the rest, and fields marked *later*, arrive with their features.
 | `forum_categories` (*built*) | `key`, `name` and `description` (localized), `admin_only` (who may start posts), `comments_enabled`, `display_order` |
 | `forum_posts` (*built*) | `category_id`, `slug` (unique per category, fixed once published), `title` and `body` (localized Markdown), `status` (`draft`, `published`), `author_id`, `created_at`, `published_at`, `edited_at`, `pinned_at` (set while pinned) |
 | `set_reviews` (*built*) | `game_id`, `set_id`, `reviewer_id`, `decision` (`approved`, `approved_preview`, `returned`), `note`, `revision` (the set's revision after the decision), `achievement_count`, `submitted_by_id`, `submitted_at`, `created_at`; append-only log of set review decisions (no foreign keys, so entries outlive what they name) |
-| `moderation_actions` (*built*) | `moderator_id`, `target_user_id`, `action`, `report_id`, `reason`, `evidence`, `expires_at`, `created_at`; append-only audit log of staff actions |
+| `moderation_actions` (*built*) | `moderator_id`, `target_user_id`, `action`, `report_id`, `reason`, `evidence`, `expires_at`, `created_at`; append-only audit log of staff actions on players |
 | `user_sessions` (*built*) | `user_id`, `token_hash`, `last_seen_at`, `expires_at` (website sign-ins, not game sessions) |
 | `user_tokens` (*built*) | `user_id`, `purpose` (`confirm_email`, `set_password`), `email`, `token_hash`, `expires_at` (single-use emailed links) |
 | `games` (*built*) | `id` (the game's permanent identifier, which the SDK sends; the `slug` can be renamed), `slug`, `title`, `original_platform`, `original_game`, `license`, `platforms`, `summary` (localized), `repo_url`, `featured`, `slider_order` (its place among featured games in the home page slider), `listed_at` (when its core set was first approved, as a preview or published; orders the game lists), `latest_version`, `released_at`, `ready_at` (when an admin released it to Ready to Play; null when it isn't), `credits` (names, each with an optional link, that the game's developers or admins add for contributors without an account), `art` (SteamGridDB cover, hero, and icon links with their pages and artists; hand-picked or picked automatically), `steam_grid_db_id` |
 | `game_developers` (*built*) | `game_id`, `user_id`, `added_by_id`, `added_at`; the accounts that develop a game (a link, not a role; a game without one is managed by the platform) |
 | `admin_actions` (*built*) | `admin_id`, `action` (`create_game`, `update_game`, `add_developer`, `remove_developer`, `retire_key`), `game_id`, `target_user_id`, `detail`, `reason`, `created_at`; append-only log of the admin area (no foreign keys, so entries outlive what they name) |
 | `achievement_sets` (*built*) | `game_id`, `kind` (`core` / `subset`), `status` (`preview`, `published`), `revision` (raised each time a reviewed draft goes live); *later:* `subset_type` (`dlc`, `mod`, `randomizer`, `challenge`), `requirements` |
-| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at`, `publication_requested` (the developers asked to publish a preview set with this draft) |
-| `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`, `added_revision` (the set revision whose approval added it); *later:* `icon_url` |
+| `achievement_set_drafts` (*built*) | `set_id` (one draft per set), `achievements` (the next version of the set's achievements, as JSON, each with its optional icon key), `status` (`editing`, `in_review`, `returned`), `review_note`, `updated_by_id`, `updated_at`, `submitted_at`, `publication_requested` (the developers asked to publish a preview set with this draft) |
+| `achievements` (*built*) | `set_id`, `api_key_name`, `title` and `description` (localized), `points` (1–10), `rarity_tier`, `kind` (`progression`, `win_condition`, `standard`), `progression_step` (optional), `display_order`, `added_revision` (the set revision whose approval added it), `icon_key` (the approved icon, or null for the placeholder) |
+| `achievement_icons` (*built*) | `key` (primary key; names the icon's files and comes from a hash of the image, so the same image always gets the same key), `game_id`, `uploaded_by_id`, `created_at`, `removed_at` (set when staff take it down; the key can't be used again) |
+| `game_moderation_actions` (*built*) | `moderator_id`, `game_id`, `action`, `api_key_name`, `detail`, `reason`, `created_at`; append-only log of staff actions on a game's content, such as icon takedowns (`remove_icon`, with the icon's key in `detail`) |
 | `game_keys` (*built*) | `game_id`, `key_id` (first 16 hex characters of the key's SHA-256), `ciphertext` (the key, encrypted), `master_key_id`, `created_by_id`, `created_at`, `retired_by_id`, `retired_at`; a game has one active key, or two while one is being replaced |
 | `game_builds` (*built*) | `game_id`, `platform` (`windows`, `linux`, `macos`), `arch` (`x86_64`, `arm64`), `sha256`, `label`, `created_at`, `retired_at` (verified builds; retired ones no longer verify until restored; platform, arch, and label can be corrected, and a build no session has used can be deleted; a game whose set is published always keeps at least one active build, so its last one is retired or deleted only after a replacement is registered) |
 | `game_toggles` (*built*) | `game_id`, `key`, `classification` (`allowed` / `assist`) |

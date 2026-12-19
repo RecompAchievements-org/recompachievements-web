@@ -59,7 +59,7 @@ public sealed class ModerationReport
     public DateTimeOffset CreatedAt { get; init; }
 }
 
-// One entry in the append-only audit log of what staff did and why.
+// One entry in the append-only players moderation log: what staff did to an account, and why.
 public sealed class ModerationAction
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
@@ -91,6 +91,40 @@ internal sealed class ModerationReportConfiguration : IEntityTypeConfiguration<M
         builder.HasIndex(report => new { report.ReporterId, report.TargetType, report.TargetKey })
             .IsUnique()
             .HasFilter("status = 'open'");
+    }
+}
+
+// What staff can do to a game's content; each is one entry in the games moderation log.
+internal static class GameModerationActionKinds
+{
+    public const string RemoveIcon = "remove_icon";
+}
+
+/** One entry in the append-only games moderation log, beside the players' one (ModerationAction).
+ *  ApiKeyName names the achievement acted on and Detail what was taken (an icon's key). Nothing here
+ *  is a foreign key, so entries outlive the game, achievement, or account they name.
+**/
+public sealed class GameModerationAction
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public Guid ModeratorId { get; init; }
+    public Guid GameId { get; init; }
+    public required string Action { get; init; }
+    public string? ApiKeyName { get; init; }
+    public string? Detail { get; init; }
+    public required string Reason { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+}
+
+internal sealed class GameModerationActionConfiguration : IEntityTypeConfiguration<GameModerationAction>
+{
+    public void Configure(EntityTypeBuilder<GameModerationAction> builder)
+    {
+        builder.HasKey(action => action.Id);
+        builder.Property(action => action.Action).HasMaxLength(24);
+        builder.Property(action => action.ApiKeyName).HasMaxLength(64);
+        builder.Property(action => action.Detail).HasMaxLength(200);
+        builder.Property(action => action.Reason).HasMaxLength(ModerationText.MaxLength);
     }
 }
 

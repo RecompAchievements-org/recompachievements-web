@@ -65,7 +65,7 @@ internal static partial class PhotoEndpoints
             return AccountProblems.Create(StatusCodes.Status503ServiceUnavailable, "photos_unavailable", "Photo uploads are unavailable");
         }
 
-        var upload = await ReadBodyAsync(context.Request.Body, cancellationToken);
+        var upload = await UploadBody.ReadAsync(context.Request.Body, AvatarImages.MaxUploadBytes, cancellationToken);
         if (upload is null || AvatarImages.Process(upload) is not { } avatar)
         {
             return AccountProblems.Create(StatusCodes.Status400BadRequest, "photo_invalid", "Use a static JPEG, PNG, or WebP image");
@@ -127,24 +127,6 @@ internal static partial class PhotoEndpoints
         }
 
         return await media.PurgeAsync(keys, cancellationToken);
-    }
-
-    private static async Task<byte[]?> ReadBodyAsync(Stream body, CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81_920];
-        int read;
-        while ((read = await body.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > AvatarImages.MaxUploadBytes)
-            {
-                return null;
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        return buffer.Length == 0 ? null : buffer.ToArray();
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Photo files {Prefix} could not be deleted")]

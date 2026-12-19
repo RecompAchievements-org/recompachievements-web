@@ -256,7 +256,7 @@
       },
       {
         "title": "Fotos de perfil e moderação",
-        "body": "Se você enviar uma foto de perfil, ela será pública. Guardamos apenas uma cópia redimensionada sem metadados, como localização, e registramos quando você confirmou que pode usá-la. Sua foto é excluída quando você a remove ou troca, quando a moderação a remove ou quando sua conta é desativada. Se você denunciar um conteúdo, guardamos sua denúncia e a compartilhamos apenas com a moderação. Também mantemos um registro das decisões de moderação, incluindo as conquistas removidas da sua conta, para que possam ser restauradas; o texto guardado como evidência é apagado após 90 dias, exceto quando a lei exige sua guarda, como em casos de conteúdo ilegal grave."
+        "body": "Se você enviar uma foto de perfil, ela será pública. Guardamos apenas uma cópia redimensionada sem metadados, como localização, e registramos quando você confirmou que pode usá-la. Sua foto é excluída quando você a remove ou troca, quando a moderação a remove ou quando sua conta é desativada. Se você desenvolve um jogo e envia ícones de conquistas, eles se tornam públicos quando a moderação os aprova, e registramos qual conta enviou cada um; guardamos apenas uma cópia quadrada redimensionada sem metadados. Se você denunciar um conteúdo, guardamos sua denúncia e a compartilhamos apenas com a moderação. Também mantemos um registro das decisões de moderação, incluindo as conquistas removidas da sua conta, para que possam ser restauradas; o texto guardado como evidência é apagado após 90 dias, exceto quando a lei exige sua guarda, como em casos de conteúdo ilegal grave."
       },
       {
         "title": "Jogos vinculados",
@@ -299,12 +299,12 @@
         "body": "Nenhum jogo, ROM, imagem de disco, executável recompilado ou arquivo de jogo de qualquer tipo. Cada recomp precisa da sua própria cópia do jogo original obtida legalmente, e os downloads vêm apenas das páginas de cada projeto."
       },
       {
-        "title": "Texto das conquistas",
-        "body": "Os títulos e descrições das conquistas são escritos por nós ou pelos desenvolvedores dos recomps. Não copiamos listas oficiais de troféus ou conquistas."
+        "title": "Conquistas",
+        "body": "Os títulos e descrições das conquistas são escritos por nós ou pelos desenvolvedores dos recomps. Não copiamos listas oficiais de troféus ou conquistas. Os ícones das conquistas são enviados pelos desenvolvedores de cada jogo, que confirmam que são originais ou que têm direito de usá-los, e a moderação os revisa com o conjunto antes que os jogadores os vejam. Ícones oficiais de troféus ou conquistas não são permitidos, e a moderação os remove."
       },
       {
         "title": "Imagens",
-        "body": "Nunca usamos logotipos de jogos nem ícones oficiais de troféus, e não guardamos arte de jogos nos nossos servidores. Capas, fundos e ícones vêm do SteamGridDB, escolhidos à mão ou entre suas imagens mais bem avaliadas, e carregados dos servidores dele, e são exibidos apenas para identificar cada jogo. Cada imagem tem crédito na página do jogo, com o artista e um link para a página dela no SteamGridDB. Jogos sem arte usam arte gerada."
+        "body": "Nunca usamos logotipos de jogos nem ícones oficiais de troféus, e não guardamos arte de jogos nos nossos servidores. Capas, fundos e ícones dos jogos vêm do SteamGridDB, escolhidos à mão ou entre suas imagens mais bem avaliadas, e carregados dos servidores dele, e são exibidos apenas para identificar cada jogo. Cada imagem tem crédito na página do jogo, com o artista e um link para a página dela no SteamGridDB. Jogos sem arte usam arte gerada."
       },
       {
         "title": "Marcas registradas",
@@ -753,6 +753,7 @@
     "review": "Analisar",
     "older": "Anteriores",
     "deletedAccount": "Conta excluída",
+    "deletedGame": "Jogo excluído",
     "reportedBy": "{target}, denunciado por {reporter}",
     "until": "Até {date}",
     "userTitle": "Análise da conta",
@@ -814,6 +815,15 @@
       "block_game": "Bloqueado em um jogo",
       "unblock_game": "Bloqueio de jogo retirado"
     },
+    "logCategories": {
+      "label": "Categorias do registro",
+      "players": "Jogadores",
+      "games": "Jogos"
+    },
+    "gameLogActions": {
+      "remove_icon": "Ícone removido"
+    },
+    "noGameActions": "Nenhuma ação sobre jogos registrada.",
     "report": {
       "button": "Denunciar",
       "title": "Denunciar conteúdo",
@@ -931,7 +941,7 @@
       "developers": "Desenvolvedores",
       "platformTeam": "Sem desenvolvedores: a equipe do RecompAchievements gerencia este jogo.",
       "draftHeading": "Rascunho",
-      "draftIntro": "Cada conquista é comparada com o conjunto publicado pelo nome de API. Verifique se o texto é original: nunca nomes ou descrições oficiais de troféus ou conquistas.",
+      "draftIntro": "Cada conquista é comparada com o conjunto publicado pelo nome de API. Verifique se os textos e os ícones são originais: nunca nomes, descrições ou ícones oficiais de troféus ou conquistas.",
       "noDraft": "Este conjunto não tem rascunho aguardando revisão.",
       "returnedDraft": "Este rascunho foi devolvido aos desenvolvedores.",
       "changes": {
@@ -973,7 +983,18 @@
       },
       "publicationRequested": "Publicação solicitada",
       "publishNotRequested": "Os desenvolvedores não solicitaram a publicação, então este rascunho só pode ser aprovado como prévia ou devolvido.",
-      "publishNoBuild": "Os desenvolvedores solicitaram a publicação, mas o jogo ainda não tem uma build verificada. Aprove como prévia ou devolva."
+      "publishNoBuild": "Os desenvolvedores solicitaram a publicação, mas o jogo ainda não tem uma build verificada. Aprove como prévia ou devolva.",
+      "icons": {
+        "heading": "Ícones publicados",
+        "intro": "Os ícones que os jogadores veem agora. Remova um se for arte oficial de troféus ou conquistas ou violar as regras da comunidade: todas as conquistas do jogo que o usam voltam ao ícone genérico, a imagem não pode ser enviada novamente e os desenvolvedores recebem um e-mail.",
+        "none": "Nenhuma conquista publicada tem ícone.",
+        "openLarge": "Abrir em tamanho original",
+        "remove": "Remover ícone",
+        "removeBody": "A conquista volta a mostrar o ícone genérico, e os desenvolvedores podem enviar outro em um novo rascunho.",
+        "reasonShared": "Este motivo é enviado por e-mail aos desenvolvedores do jogo.",
+        "done": "Pronto. O ícone foi removido e seus arquivos, apagados.",
+        "cacheWarning": "Pronto, mas a imagem pode continuar em cache por um tempo. Avise um administrador."
+      }
     },
     "unlocks": {
       "heading": "Conquistas",
@@ -1210,7 +1231,8 @@
       "unavailable": "Algo deu errado. Tente de novo em alguns minutos.",
       "no_verified_build": "Registre uma build verificada do recomp antes de solicitar a publicação.",
       "already_published": "Este conjunto já está publicado. Envie o rascunho para revisão.",
-      "last_verified_build": "Um jogo publicado mantém pelo menos uma build verificada. Registre primeiro a substituta e depois retire esta."
+      "last_verified_build": "Um jogo publicado mantém pelo menos uma build verificada. Registre primeiro a substituta e depois retire esta.",
+      "icon_invalid": "Um ícone do rascunho não pode mais ser usado. Envie-o novamente ou remova-o."
     },
     "languages": {
       "en": "Inglês",
@@ -1302,7 +1324,34 @@
       "requestPublicationTitle": "Solicitar a publicação do conjunto?",
       "requestPublicationBody": "Solicite apenas quando o conjunto estiver completo e o recomp tiver integrado o SDK, com a build de lançamento registrada abaixo como build verificada. Um moderador revisa o rascunho; se ele aprovar, o conjunto é publicado e os jogadores começam a obter as conquistas. Depois disso, conquistas publicadas não podem ser removidas nem renomeadas.",
       "publicationNeedsBuild": "Para solicitar a publicação, registre primeiro a build de lançamento do recomp em Builds verificadas.",
-      "inReviewPublication": "Enviado para revisão com solicitação de publicação em {date}. Você poderá editá-lo de novo quando a revisão terminar."
+      "inReviewPublication": "Enviado para revisão com solicitação de publicação em {date}. Você poderá editá-lo de novo quando a revisão terminar.",
+      "icon": "Ícone",
+      "iconHint": "Opcional. Uma imagem PNG, JPEG ou WebP de até 500 KB; outras proporções são cortadas em um quadrado centralizado.",
+      "iconRightsFirst": "Confirme os direitos dos ícones acima para enviá-los.",
+      "uploadIcon": "Enviar ícone",
+      "replaceIcon": "Trocar ícone",
+      "removeIcon": "Remover ícone",
+      "uploading": "Enviando…",
+      "iconsHint": "Cada conquista pode ter seu próprio ícone quadrado, revisado com o rascunho. Para enviar vários de uma vez, nomeie cada arquivo com o nome de API da conquista (BOSS_GASCOIGNE.png).",
+      "iconRights": "Estes ícones são originais ou temos direito de usá-los. Nenhum é arte oficial de troféus ou conquistas de um jogo ou de sua plataforma.",
+      "uploadIcons": "Enviar ícones",
+      "iconsUploading": "Enviando ícone {current} de {total}…",
+      "iconsAdded": {
+        "one": "{count} ícone adicionado. Salve o rascunho para mantê-lo.",
+        "other": "{count} ícones adicionados. Salve o rascunho para mantê-los."
+      },
+      "iconsUnmatched": "Estes arquivos não correspondem a nenhum nome de API: {files}.",
+      "iconsFailed": "Estes arquivos não puderam ser enviados: {files}.",
+      "iconErrors": {
+        "icon_invalid": "Use uma imagem estática PNG, JPEG ou WebP de até 500 KB.",
+        "icon_rights_required": "Confirme primeiro os direitos dos ícones.",
+        "icon_removed": "A moderação removeu esta imagem, e ela não pode ser usada novamente.",
+        "icons_limit": "Este jogo tem ícones demais. Os que não são usados são apagados em alguns dias; tente novamente depois.",
+        "icons_unavailable": "O envio de ícones está indisponível agora. Tente novamente mais tarde.",
+        "not_found": "Este jogo não foi encontrado.",
+        "rateLimited": "Envios demais. Aguarde um momento e tente novamente.",
+        "unavailable": "Não foi possível enviar o ícone. Tente novamente."
+      }
     },
     "builds": {
       "heading": "Builds verificadas",

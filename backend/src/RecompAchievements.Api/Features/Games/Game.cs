@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Games;
 
@@ -73,6 +74,9 @@ public sealed class Achievement
     public required string Kind { get; set; }
     public int? ProgressionStep { get; set; }
     public int DisplayOrder { get; set; }
+
+    // The approved icon (an achievement_icons key), or null for the placeholder.
+    public string? IconKey { get; set; }
 
     // The set revision whose approval added it; medals earned before then don't count it against them.
     public int AddedRevision { get; set; }
@@ -175,6 +179,8 @@ internal sealed class AchievementConfiguration : IEntityTypeConfiguration<Achiev
         builder.Property(achievement => achievement.ApiKeyName).HasMaxLength(64);
         builder.Property(achievement => achievement.RarityTier).HasMaxLength(16);
         builder.Property(achievement => achievement.Kind).HasMaxLength(16);
+        builder.Property(achievement => achievement.IconKey).HasMaxLength(96);
+        builder.HasOne<AchievementIcon>().WithMany().HasForeignKey(achievement => achievement.IconKey).OnDelete(DeleteBehavior.NoAction);
         builder.ComplexProperty(achievement => achievement.Title, text => text.ToJson());
         builder.ComplexProperty(achievement => achievement.Description, text => text.ToJson());
         builder.ToTable(table => table.HasCheckConstraint("ck_achievements_points", "points BETWEEN 1 AND 10"));

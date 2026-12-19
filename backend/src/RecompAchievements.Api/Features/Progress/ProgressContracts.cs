@@ -1,4 +1,5 @@
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Progress;
 
@@ -40,7 +41,8 @@ public sealed record RecentUnlockResponse(
     int Points,
     string RarityTier,
     bool Hardcore,
-    DateOnly UnlockedOn);
+    DateOnly UnlockedOn,
+    AchievementIconResponse? Icon);
 
 // HardcoreOn is null while the unlock is softcore only.
 public sealed record PlayerGameUnlockResponse(string ApiKeyName, DateOnly UnlockedOn, DateOnly? HardcoreOn);

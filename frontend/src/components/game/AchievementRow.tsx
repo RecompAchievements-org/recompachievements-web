@@ -1,18 +1,10 @@
+import { AchievementIcon } from "@/components/game/AchievementIcon";
 import { Badge } from "@/components/ui/Badge";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { formatDate, interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages } from "@/i18n/server";
 import type { Achievement } from "@/lib/api/games";
 import { dayDate, type GameUnlock } from "@/lib/api/progress";
-
-// Icon frame colors per rarity tier; placeholder icons until developers upload their own.
-export const achievementIconClasses = {
-  common: "border-rarity-common/40 text-rarity-common",
-  uncommon: "border-rarity-uncommon/40 text-rarity-uncommon",
-  rare: "border-rarity-rare/40 text-rarity-rare",
-  epic: "border-rarity-epic/40 text-rarity-epic",
-  legendary: "border-rarity-legendary/40 text-rarity-legendary",
-} as const;
 
 // unlock marks the row as earned by the signed-in player; locked dims one they haven't earned yet.
 export async function AchievementRow({ achievement: item, unlock, locked = false }: { achievement: Achievement; unlock?: GameUnlock; locked?: boolean }) {
@@ -22,15 +14,10 @@ export async function AchievementRow({ achievement: item, unlock, locked = false
 
   return (
     <li className={`flex items-start gap-4 rounded-xl border p-4 ${unlock ? "border-success/50" : "border-border"} ${locked ? "bg-surface/50" : "bg-surface"}`}>
-      {/** A locked achievement keeps the theme's colors but steps back: a lock instead of the
-       *  rarity star, softer text, and neutral badges.
+      {/** A locked achievement keeps the theme's colors but steps back: a dimmed icon with a lock,
+       *  softer text, and neutral badges.
       **/}
-      <div
-        aria-hidden="true"
-        className={`grid size-12 shrink-0 place-items-center rounded-lg border bg-surface-raised font-display text-xl ${locked ? "border-border text-subtle" : achievementIconClasses[item.rarityTier]}`}
-      >
-        {locked ? <LockIcon /> : "★"}
-      </div>
+      <AchievementIcon icon={item.icon} rarityTier={item.rarityTier} locked={locked} />
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className={`font-semibold ${locked ? "text-muted" : ""}`}>{item.title}</h3>
         <p className={`text-sm ${locked ? "text-subtle" : "text-muted"}`}>{item.description}</p>
@@ -43,16 +30,6 @@ export async function AchievementRow({ achievement: item, unlock, locked = false
         </div>
       </div>
     </li>
-  );
-}
-
-// The lock on locked achievements and their dropdown; size-5 unless a className sets another size.
-export function LockIcon({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
   );
 }
 

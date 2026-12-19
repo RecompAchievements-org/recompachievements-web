@@ -99,7 +99,7 @@ src/
 │   ├── game/                 # GameGrid (+ GameList), GameDirectory (/games, with its Ready to Play filter), GameCard, FeaturedSlider + SliderControls (client), GameArt,
 │   │                         # GeneratedArt, FadeInImage (client), GameBackdrop, GameArtCredits,
 │   │                         # GameDetailsCard, GameCredits (developer and contributor credits),
-│   │                         # ConsolePill, repoLinks, AchievementRow, PreviewNotice,
+│   │                         # ConsolePill, repoLinks, AchievementRow, AchievementIcon, PreviewNotice,
 │   │                         # GameCommentsSection (saved comments, per visitor)
 │   ├── layout/               # SiteHeader, SiteFooter, Logo, LocaleSwitcher, LocaleFlag, SocialLinks, AccountLink,
 │   │                         # AccountMenu (client), SiteMenu (client), MenuIcon, EmailRequiredBanner
@@ -110,7 +110,7 @@ src/
 │   │                         # actions.ts: every comment section
 │   ├── forum/                # Markdown (safe subset renderer), PostEditor (client), ForumParts,
 │   │                         # CategoryCard (forum home)
-│   ├── moderation/           # ReportButton, ModerationControls and UnlockReview (client), ModerationShell, UserSearch
+│   ├── moderation/           # ReportButton, ModerationControls, UnlockReview, and IconTakedown (client), ModerationShell, UserSearch
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), badgeDetailsData,
 │   │                         # ProfileSections
@@ -246,9 +246,16 @@ card, and beside the signed-in player's progress on a game page.
 a Server Action; the API checks it and creates the stored files. `ProfilePhoto` shows them without
 the image optimizer, so a removed photo leaves no copy on the website.
 
+**Achievement icons:** `AchievementIcon` is the only drawing of an achievement's icon: the uploaded
+icon in its rarity frame, or the original ★ placeholder without one. A locked achievement shows it
+in grayscale and faded with a small lock on the corner (the placeholder becomes the lock). It's used
+on game pages, profiles, the portal's editor, and moderation pages, and skips the image optimizer
+like `ProfilePhoto`, so a taken-down icon leaves no copy behind.
+
 **Moderation:** signed-in players report profiles, photos, comments, and another player's
 achievements in a game (from `/progress/[username]`) with `ReportButton`. Staff use `/moderation`
-for the report queue, report and account reviews, and the audit log;
+for the report queue, report and account reviews, and the audit log (players and games categories,
+the games one listing icon takedowns);
 `/moderation/users/[username]/games/[slug]` (`UnlockReview`) to remove, downgrade, or restore a
 player's unlocks in one game (seeing their medal for it and how each action changed it) and block
 them from it; and
@@ -256,13 +263,19 @@ them from it; and
 (with its live version), or unchanged against the live set, and the reviewer approves it (publishing
 the set, or, while it has never been published, keeping it a preview; a preview set is published only
 when its developers requested publication and the game has a verified build, and such drafts carry a
-Publication Requested badge) or returns it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). These pages
+Publication Requested badge) or returns it with a note (`moderation/sets/actions.ts`; approval calls `updateTag` for the game's tags). Draft achievements show their
+icons (a changed icon shows before and after), and the Live Icons section takes down a live icon
+with a reason (`IconTakedown`, through `moderation/actions.ts`, which also calls `updateTag`). These pages
 are `noindex` and show the not-found page to everyone else; the API enforces every permission.
 
 **Developer portal:** `/dev` lists the games the signed-in account develops (every game for admins)
 and `/dev/games/[slug]` manages one: details (including credits, with the `CreditsFields` editor the admin game form also uses), the achievement set draft (edited next to the live
 set, its achievements in a dropdown that starts closed and opens for a new set, an import, or a refused save, imported from or exported to CSV, then sent for review after a confirmation; for a preview set, Request Publication sends it asking to
-publish, and explains it needs a complete set, the SDK integrated, and a verified build), verified builds (corrected in
+publish, and explains it needs a complete set, the SDK integrated, and a verified build), achievement icons in the
+draft (each row uploads, replaces, or removes its icon, and Upload Icons sends many files at once, each
+matched to the achievement whose API name is its file name, then reports what was added, unmatched,
+or refused; uploads need the icon rights box ticked, go one at a time through
+`uploadAchievementIconAction`, and only the returned key is kept in the draft until it's saved), verified builds (corrected in
 place, retired and restored, or deleted while no session has used them; a published game's last active
 build can't be retired or deleted until a replacement is registered), toggles, allowed mods,
 presence text (`PresenceTemplatesEditor`: one row per key in English, Spanish, and Portuguese, with
@@ -273,8 +286,9 @@ through `src/lib/api/dev.ts` and every change through one Server Action (`dev/ac
 a refused change keeps what was typed. A new game key is the one secret an action returns: it's
 shown once, kept only in `KeysPanel`'s state, and never stored by the website. The header menu
 offers the portal to developers (`isDeveloper` from `/me`) and admins. CSV import and export run
-in the browser (`lib/csv.ts`, `lib/achievementCsv.ts`): an import only replaces the editor's list,
-and saving the draft goes through the API, which checks every set rule. The pages are `noindex`;
+in the browser (`lib/csv.ts`, `lib/achievementCsv.ts`): an import only replaces the editor's list
+(each achievement keeps its icon by API name), and saving the draft goes through the API, which
+checks every set rule. The pages are `noindex`;
 anyone who isn't the game's developer or an admin gets the not-found page, from the API's 404.
 
 **Admin area:** `/admin` lists every game and adds new ones, `/admin/games/[slug]` edits a game's

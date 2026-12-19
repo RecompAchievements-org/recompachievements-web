@@ -1,7 +1,7 @@
 import "server-only";
 import type { AchievementKind, RarityTier } from "@/lib/achievementVocabulary";
-import { apiSend, type ApiResult, type VisitorContext } from "./client";
-import type { GameCredit } from "./games";
+import { apiSend, apiUpload, type ApiResult, type VisitorContext } from "./client";
+import type { AchievementIconUrls, GameCredit } from "./games";
 
 /** The developer portal's API. Only a game's developers (and admins) can read or change a game;
  *  everyone else gets 404. Every call is per visitor and never cached.
@@ -29,6 +29,8 @@ export interface AchievementInput {
   rarityTier: RarityTier;
   kind: AchievementKind;
   progressionStep: number | null;
+  // An icon uploaded for this game (its key from uploadAchievementIcon), or null for the placeholder.
+  iconKey: string | null;
 }
 
 export interface DevGameSummary {
@@ -101,6 +103,8 @@ export interface DevGame {
       submittedAt: string | null;
       publicationRequested: boolean;
     } | null;
+    // The URLs of every icon the live set and the draft use, by key.
+    icons: Record<string, AchievementIconUrls>;
   };
   builds: DevBuild[];
   toggles: DevToggle[];
@@ -116,6 +120,12 @@ const game = (slug: string) => `${base}/${encodeURIComponent(slug)}`;
 export const getDevGames = (visitor: VisitorContext) => apiSend<DevGameSummary[]>("GET", base, undefined, visitor);
 
 export const getDevGame = (slug: string, visitor: VisitorContext) => apiSend<DevGame>("GET", game(slug), undefined, visitor);
+
+/** Uploads one achievement icon for the game. The API re-creates it as square WebP files and answers
+ *  its key, which the draft then uses; the same image always gets the same key.
+**/
+export const uploadAchievementIcon = (slug: string, content: ArrayBuffer, visitor: VisitorContext) =>
+  apiUpload<{ key: string } & AchievementIconUrls>(`${game(slug)}/achievement-icons?rightsConfirmed=true`, content, visitor);
 
 // One change in the portal; the API validates every one again.
 export type DevOperation =

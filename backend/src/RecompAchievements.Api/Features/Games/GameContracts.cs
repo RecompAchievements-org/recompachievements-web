@@ -1,4 +1,5 @@
 using RecompAchievements.Api.Features.Accounts;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Games;
 
@@ -71,4 +72,5 @@ public sealed record AchievementResponse(
     int Points,
     string RarityTier,
     string Kind,
-    int? ProgressionStep);
+    int? ProgressionStep,
+    AchievementIconResponse? Icon);

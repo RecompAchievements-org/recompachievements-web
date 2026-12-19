@@ -1,18 +1,23 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
+import { uploadAchievementIconAction, type IconUploadResult } from "@/app/[lang]/dev/actions";
 import { FormMessage, inputClasses } from "@/components/auth/FormParts";
+import { AchievementIcon } from "@/components/game/AchievementIcon";
 import { Badge } from "@/components/ui/Badge";
 import type { Locale } from "@/i18n/config";
 import { interpolate, plural } from "@/i18n/format";
+import { iconTypes, maxIconBytes } from "@/lib/achievementIcons";
 import { achievementCsvColumns, achievementsFromCsv, achievementsToCsv } from "@/lib/achievementCsv";
 import { achievementKinds, rarityTiers, type AchievementKind, type RarityTier } from "@/lib/achievementVocabulary";
 import type { AchievementInput, DevGame } from "@/lib/api/dev";
+import type { AchievementIconUrls } from "@/lib/api/games";
 import { cx } from "@/lib/cx";
 import { ConfirmButton, DevMessage, hasFieldError, PendingButton, secondaryButton, useDevForm, type DevCopy } from "./DevParts";
 
 // A CSV file larger than this isn't an achievement set.
 const maxCsvBytes = 256 * 1024;
+type Message = { tone: "success" | "danger"; text: string };
 type Language = "en" | "es" | "pt";
 
 /** One editable achievement. `key` keeps React's identity stable while rows move; `locked` marks a
@@ -29,7 +34,7 @@ const toRows = (achievements: AchievementInput[], published: Set<string>): Row[]
 
 // The same shape and field order the API answers with, so saved and edited sets compare as text.
 const normalize = (achievements: AchievementInput[]): AchievementInput[] =>
-  achievements.map(({ apiKeyName, title, description, points, rarityTier, kind, progressionStep }) => ({
+  achievements.map(({ apiKeyName, title, description, points, rarityTier, kind, progressionStep, iconKey }) => ({
     apiKeyName,
     title: { en: title.en, es: title.es || null, pt: title.pt || null },
     description: { en: description.en, es: description.es || null, pt: description.pt || null },
@@ -37,6 +42,7 @@ const normalize = (achievements: AchievementInput[]): AchievementInput[] =>
     rarityTier,
     kind,
     progressionStep: progressionStep ?? null,
+    iconKey: iconKey ?? null,
   }));
 
 const emptyAchievement = (): Row => ({
@@ -49,6 +55,7 @@ const emptyAchievement = (): Row => ({
   rarityTier: "common",
   kind: "standard",
   progressionStep: null,
+  iconKey: null,
 });
 
 /** The set's draft, edited next to the live set. It starts from the draft when there is one, else
@@ -78,7 +85,15 @@ export function DraftEditor({
   const savedJson = JSON.stringify(normalize(saved));
   const published = () => new Set(set.status === "published" ? set.live.map((achievement) => achievement.apiKeyName) : []);
   const [rows, setRows] = useState(() => toRows(saved, published()));
-  const [csvMessage, setCsvMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const [csvMessage, setCsvMessage] = useState<Message | null>(null);
+  // Icon URLs by key: the saved ones, plus every icon uploaded since the page loaded.
+  const [iconUrls, setIconUrls] = useState(set.icons);
+  const [iconRights, setIconRights] = useState(false);
+  const [iconMessage, setIconMessage] = useState<Message | null>(null);
+  const [rowIconError, setRowIconError] = useState<{ row: number; text: string } | null>(null);
+  const [uploadingRow, setUploadingRow] = useState<number | null>(null);
+  const [bulkProgress, setBulkProgress] = useState<string | null>(null);
+  const uploading = uploadingRow !== null || bulkProgress !== null;
   // The list starts closed to keep the page short; an empty set starts open, ready for its first row.
   const [listOpen, setListOpen] = useState(saved.length === 0);
   // A save the API refuses for an achievement opens the list, so the marked fields are in view.
@@ -92,6 +107,7 @@ export function DraftEditor({
   if (base !== savedJson) {
     setBase(savedJson);
     setRows(toRows(saved, published()));
+    setIconUrls((current) => ({ ...current, ...set.icons }));
     setCsvMessage(null);
   }
 
@@ -110,6 +126,59 @@ export function DraftEditor({
       [next[index], next[index + by]] = [next[index + by], next[index]];
       return next;
     });
+
+  const uploadIcon = async (file: File): Promise<IconUploadResult> => {
+    if (file.size > maxIconBytes || !(iconTypes as readonly string[]).includes(file.type)) return { ok: false, error: "icon_invalid" };
+    const form = new FormData();
+    form.set("slug", slug);
+    form.set("icon", file);
+    form.set("rights", iconRights ? "true" : "false");
+    const result = await uploadAchievementIconAction(form).catch((): IconUploadResult => ({ ok: false, error: "unavailable" }));
+    if (result.ok) setIconUrls((current) => ({ ...current, [result.key]: { small: result.small, large: result.large } }));
+    return result;
+  };
+  const setIcon = (rowKey: number, iconKey: string | null) =>
+    setRows((current) => current.map((row) => (row.key === rowKey ? { ...row, iconKey } : row)));
+
+  const uploadRowIcon = async (rowKey: number, file: File) => {
+    setUploadingRow(rowKey);
+    setRowIconError(null);
+    setIconMessage(null);
+    const result = await uploadIcon(file);
+    setUploadingRow(null);
+    if (result.ok) setIcon(rowKey, result.key);
+    else setRowIconError({ row: rowKey, text: text.iconErrors[result.error] });
+  };
+
+  // Each file goes to the achievement whose API name matches its name without the extension.
+  const uploadIcons = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = "";
+    if (files.length === 0) return;
+    setRowIconError(null);
+    setIconMessage(null);
+    const byName = new Map(rows.filter((row) => row.apiKeyName).map((row) => [row.apiKeyName.toUpperCase(), row.key]));
+    const matched = files.flatMap((file) => {
+      const rowKey = byName.get(file.name.replace(/\.[^.]*$/, "").trim().toUpperCase());
+      return rowKey === undefined ? [] : [{ file, rowKey }];
+    });
+    const unmatched = files.filter((file) => !matched.some((match) => match.file === file)).map((file) => file.name);
+    const failed: string[] = [];
+    for (const [index, { file, rowKey }] of matched.entries()) {
+      setBulkProgress(interpolate(text.iconsUploading, { current: index + 1, total: matched.length }));
+      const result = await uploadIcon(file);
+      if (result.ok) setIcon(rowKey, result.key);
+      else failed.push(`${file.name} (${text.iconErrors[result.error]})`);
+    }
+    setBulkProgress(null);
+    const added = matched.length - failed.length;
+    const parts = [
+      added > 0 ? plural(locale, added, text.iconsAdded) : null,
+      unmatched.length > 0 ? interpolate(text.iconsUnmatched, { files: unmatched.join(", ") }) : null,
+      failed.length > 0 ? interpolate(text.iconsFailed, { files: failed.join("; ") }) : null,
+    ].filter((part) => part !== null);
+    setIconMessage({ tone: added > 0 && failed.length === 0 && unmatched.length === 0 ? "success" : "danger", text: parts.join(" ") });
+  };
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([achievementsToCsv(normalize(rows))], { type: "text/csv;charset=utf-8" }));
@@ -137,7 +206,9 @@ export function DraftEditor({
       });
       return;
     }
-    setRows(toRows(result.achievements, published()));
+    // A file has no icons, so each achievement keeps the icon it has in the editor.
+    const icons = new Map(rows.map((row) => [row.apiKeyName, row.iconKey]));
+    setRows(toRows(result.achievements.map((achievement) => ({ ...achievement, iconKey: icons.get(achievement.apiKeyName) ?? null })), published()));
     setListOpen(true);
     setCsvMessage({ tone: "success", text: plural(locale, result.achievements.length, text.csvImported) });
   };
@@ -184,6 +255,26 @@ export function DraftEditor({
         </div>
       )}
 
+      {!inReview && (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm text-muted">{text.iconsHint}</p>
+          <label className="flex items-start gap-3 text-sm text-muted">
+            <input type="checkbox" checked={iconRights} onChange={(event) => setIconRights(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-accent" />
+            <span>{text.iconRights}</span>
+          </label>
+          <label
+            className={cx(
+              secondaryButton,
+              "w-full cursor-pointer focus-within:outline-2 focus-within:outline-accent has-disabled:cursor-not-allowed has-disabled:opacity-50 sm:w-auto sm:self-start",
+            )}
+          >
+            {bulkProgress ?? text.uploadIcons}
+            <input type="file" accept={iconTypes.join(",")} multiple disabled={!iconRights || uploading || rows.length === 0} onChange={uploadIcons} className="sr-only" />
+          </label>
+          <FormMessage tone={iconMessage?.tone} message={iconMessage?.text ?? null} />
+        </div>
+      )}
+
       <details open={listOpen} onToggle={(event) => setListOpen(event.currentTarget.open)} className="group/list flex flex-col">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2 transition-colors hover:bg-surface-raised [&::-webkit-details-marker]:hidden">
           <span className="font-mono text-sm text-muted">{interpolate(text.summary, { count: rows.length, points })}</span>
@@ -205,6 +296,14 @@ export function DraftEditor({
                 onChange={(change) => update(index, change)}
                 onMove={(by) => move(index, by)}
                 onRemove={() => setRows((current) => current.filter((_, at) => at !== index))}
+                icon={row.iconKey ? (iconUrls[row.iconKey] ?? null) : null}
+                iconState={{
+                  canUpload: iconRights && !uploading,
+                  uploading: uploadingRow === row.key,
+                  error: rowIconError?.row === row.key ? rowIconError.text : null,
+                  rightsNeeded: !iconRights,
+                }}
+                onUploadIcon={(file) => uploadRowIcon(row.key, file)}
                 copy={copy}
                 rarityNames={rarityNames}
               />
@@ -287,6 +386,9 @@ function AchievementRow({
   onChange,
   onMove,
   onRemove,
+  icon,
+  iconState,
+  onUploadIcon,
   copy,
   rarityNames,
 }: {
@@ -299,6 +401,9 @@ function AchievementRow({
   onChange: (change: Partial<AchievementInput>) => void;
   onMove: (by: number) => void;
   onRemove: () => void;
+  icon: AchievementIconUrls | null;
+  iconState: { canUpload: boolean; uploading: boolean; error: string | null; rightsNeeded: boolean };
+  onUploadIcon: (file: File) => void;
   copy: DevCopy;
   rarityNames: Record<RarityTier, string>;
 }) {
@@ -330,6 +435,42 @@ function AchievementRow({
       </div>
 
       <fieldset disabled={readOnly} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <span className={cx("text-sm font-semibold", invalid("iconKey") && "text-danger")}>{text.icon}</span>
+          <div className="flex items-center gap-3">
+            <AchievementIcon icon={icon} rarityTier={row.rarityTier} className="size-16 text-2xl" />
+            {!readOnly && (
+              <div className="flex min-w-0 flex-wrap gap-2">
+                <label
+                  className={cx(
+                    secondaryButton,
+                    "cursor-pointer focus-within:outline-2 focus-within:outline-accent has-disabled:cursor-not-allowed has-disabled:opacity-50",
+                  )}
+                >
+                  {iconState.uploading ? text.uploading : row.iconKey ? text.replaceIcon : text.uploadIcon}
+                  <input
+                    type="file"
+                    accept={iconTypes.join(",")}
+                    disabled={!iconState.canUpload}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) onUploadIcon(file);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                {row.iconKey && (
+                  <button type="button" onClick={() => onChange({ iconKey: null })} disabled={iconState.uploading} className={secondaryButton}>
+                    {text.removeIcon}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {iconState.error && <p className="text-sm text-danger">{iconState.error}</p>}
+          {!readOnly && <p className="text-xs text-subtle">{iconState.rightsNeeded ? text.iconRightsFirst : text.iconHint}</p>}
+        </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
           {label("apiKeyName", text.apiKeyName)}
           <input

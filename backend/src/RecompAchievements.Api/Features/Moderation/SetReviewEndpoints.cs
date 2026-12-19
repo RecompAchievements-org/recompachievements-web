@@ -4,6 +4,7 @@ using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Portal;
+using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Moderation;
 
@@ -23,6 +24,7 @@ internal static partial class ModerationEndpoints
         staff.MapGet("/set-reviews/{slug}", GetSetReviewAsync).WithSummary("A game's live set beside its draft");
         writes.MapPost("/set-reviews/{slug}/approve", ApproveSetAsync).WithSummary("Make the draft the live set, published or as a preview");
         writes.MapPost("/set-reviews/{slug}/return", ReturnSetAsync).WithSummary("Send the draft back with a note");
+        writes.MapPost("/games/{slug}/achievements/{apiKeyName}/icon/remove", RemoveAchievementIconAsync).WithSummary("Take down a live achievement's icon");
     }
 
     private static async Task<Ok<SetReviewQueueResponse>> ListSetReviewsAsync(HttpContext context, AppDbContext db, CancellationToken cancellationToken)
@@ -67,11 +69,11 @@ internal static partial class ModerationEndpoints
     }
 
     private static async Task<Results<Ok<SetReviewResponse>, NotFound>> GetSetReviewAsync(
-        string slug, HttpContext context, AppDbContext db, CancellationToken cancellationToken) =>
-        await LoadSetReviewAsync(db, slug, Staff(context).Id, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+        string slug, HttpContext context, AppDbContext db, IMediaStore media, CancellationToken cancellationToken) =>
+        await LoadSetReviewAsync(db, media, slug, Staff(context).Id, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
 
     private static async Task<Results<Ok<SetReviewResponse>, NotFound, ProblemHttpResult>> ApproveSetAsync(
-        string slug, ApproveSetRequest request, HttpContext context, AppDbContext db, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
+        string slug, ApproveSetRequest request, HttpContext context, AppDbContext db, IMediaStore media, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
     {
         var staffId = Staff(context).Id;
         var game = await db.Games.AsTracking().FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
@@ -129,6 +131,13 @@ internal static partial class ModerationEndpoints
             return AccountProblems.Create(StatusCodes.Status409Conflict, "published_achievement_removed", "Published achievements can't be removed or renamed");
         }
 
+        /** Icons staff took down since the draft was saved are dropped. The icon rows stay locked until
+         *  the approval commits, so a takedown can't slip in between this check and the copy.
+        **/
+        var icons = inputs.Select(a => a.IconKey).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM achievement_icons WHERE key = ANY({icons}) FOR SHARE", cancellationToken);
+        var usableIcons = await AchievementIcons.UsableAsync(db, game.Id, icons, cancellationToken);
+
         // Achievements keep their IDs by apiKeyName, so unlocks stay attached to them.
         var live = set.Achievements.ToDictionary(a => a.ApiKeyName, StringComparer.Ordinal);
         db.Achievements.RemoveRange(removed);
@@ -157,6 +166,7 @@ internal static partial class ModerationEndpoints
             achievement.RarityTier = input.RarityTier;
             achievement.Kind = input.Kind;
             achievement.ProgressionStep = input.ProgressionStep;
+            achievement.IconKey = input.IconKey is { } key && usableIcons.Contains(key) ? key : null;
             achievement.DisplayOrder = order;
         }
 
@@ -173,11 +183,11 @@ internal static partial class ModerationEndpoints
         await transaction.CommitAsync(cancellationToken);
 
         await NotifyDevelopersAsync(db, links, game, request.Preview ? AccountEmailKind.SetApprovedPreview : AccountEmailKind.SetApproved, note, cancellationToken);
-        return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+        return await LoadSetReviewAsync(db, media, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<SetReviewResponse>, NotFound, ProblemHttpResult>> ReturnSetAsync(
-        string slug, ReturnSetRequest request, HttpContext context, AppDbContext db, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
+        string slug, ReturnSetRequest request, HttpContext context, AppDbContext db, IMediaStore media, AccountLinks links, TimeProvider time, CancellationToken cancellationToken)
     {
         var staffId = Staff(context).Id;
         var game = await db.Games.FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
@@ -208,7 +218,80 @@ internal static partial class ModerationEndpoints
         await transaction.CommitAsync(cancellationToken);
 
         await NotifyDevelopersAsync(db, links, game, AccountEmailKind.SetReturned, note, cancellationToken);
-        return await LoadSetReviewAsync(db, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+        return await LoadSetReviewAsync(db, media, slug, staffId, cancellationToken) is { } review ? TypedResults.Ok(review) : TypedResults.NotFound();
+    }
+
+    /** Takes an icon down everywhere in the game: every live achievement and the draft that use it
+     *  go back to the placeholder, and the icon can never be used again. The draft is locked before
+     *  the icon, in the same order as an approval, so the two never deadlock.
+    **/
+    private static async Task<Results<Ok<ModerationResultResponse>, NotFound>> RemoveAchievementIconAsync(
+        string slug,
+        string apiKeyName,
+        ModerationReasonRequest request,
+        HttpContext context,
+        AppDbContext db,
+        AccountLinks links,
+        IMediaStore media,
+        TimeProvider time,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        var staffId = Staff(context).Id;
+        var game = await db.Games.FirstOrDefaultAsync(g => g.Slug == slug, cancellationToken);
+        if (game is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var setIds = await db.AchievementSets.Where(s => s.GameId == game.Id).Select(s => s.Id).ToArrayAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM achievement_set_drafts WHERE set_id = ANY({setIds}) FOR UPDATE", cancellationToken);
+        var achievement = await db.Achievements
+            .Where(a => setIds.Contains(a.SetId) && a.ApiKeyName == apiKeyName)
+            .Select(a => new { a.Id, a.Title.En, a.IconKey })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (achievement?.IconKey is not { } key)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM achievement_icons WHERE key = {key} FOR UPDATE", cancellationToken);
+        var now = time.GetUtcNow();
+        var reason = ReasonText(request.Reason);
+        await db.AchievementIcons.Where(i => i.Key == key).ExecuteUpdateAsync(set => set.SetProperty(i => i.RemovedAt, now), cancellationToken);
+        await db.Achievements.Where(a => setIds.Contains(a.SetId) && a.IconKey == key)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.IconKey, (string?)null), cancellationToken);
+        foreach (var draft in await db.AchievementSetDrafts.AsTracking().Where(d => setIds.Contains(d.SetId)).ToListAsync(cancellationToken))
+        {
+            if (draft.Achievements.Any(a => a.IconKey == key))
+            {
+                foreach (var drafted in draft.Achievements.Where(a => a.IconKey == key))
+                {
+                    drafted.IconKey = null;
+                }
+
+                // A new list marks the JSON column as changed.
+                draft.Achievements = [.. draft.Achievements];
+            }
+        }
+
+        db.GameModerationActions.Add(new GameModerationAction
+        {
+            ModeratorId = staffId,
+            GameId = game.Id,
+            Action = GameModerationActionKinds.RemoveIcon,
+            ApiKeyName = apiKeyName,
+            Detail = key,
+            Reason = reason,
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var purged = await AchievementIcons.RemoveFilesAsync(media, key, loggers.CreateLogger(nameof(ModerationEndpoints)), cancellationToken);
+        await NotifyDevelopersAsync(db, links, game, AccountEmailKind.AchievementIconRemoved, reason, cancellationToken, $"{game.Title} ({achievement.En})");
+        return TypedResults.Ok(new ModerationResultResponse("removed", purged));
     }
 
     // Locks the set's draft until the transaction ends and returns it only while it's in review.
@@ -249,7 +332,7 @@ internal static partial class ModerationEndpoints
     private static ProblemHttpResult ReviewForbidden() =>
         AccountProblems.Create(StatusCodes.Status403Forbidden, "review_forbidden", "You can't review a set you develop or edited");
 
-    private static async Task<SetReviewResponse?> LoadSetReviewAsync(AppDbContext db, string slug, Guid staffId, CancellationToken cancellationToken)
+    private static async Task<SetReviewResponse?> LoadSetReviewAsync(AppDbContext db, IMediaStore media, string slug, Guid staffId, CancellationToken cancellationToken)
     {
         var game = await db.Games.Where(g => g.Slug == slug).Select(g => new { g.Id, g.Slug, g.Title, g.OriginalGame }).FirstOrDefaultAsync(cancellationToken);
         if (game is null)
@@ -268,6 +351,9 @@ internal static partial class ModerationEndpoints
         var history = await ReviewEntries(db, db.SetReviews.Where(r => r.SetId == set.Id).OrderByDescending(r => r.Id).Take(HistoryCount))
             .ToArrayAsync(cancellationToken);
         var canReview = draft?.Status == DraftStatuses.InReview && await CanReviewAsync(db, game.Id, draft.UpdatedById, staffId, cancellationToken);
+        AchievementInput[] live = [.. set.Achievements.OrderBy(a => a.DisplayOrder)
+            .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep, a.IconKey))];
+        AchievementInput[] drafted = draft is null ? [] : [.. draft.Achievements.Select(a => a.ToInput())];
 
         return new SetReviewResponse(
             game.Slug,
@@ -275,13 +361,13 @@ internal static partial class ModerationEndpoints
             game.OriginalGame,
             set.Status,
             set.Revision,
-            [.. set.Achievements.OrderBy(a => a.DisplayOrder)
-                .Select(a => new AchievementInput(a.ApiKeyName, a.Title, a.Description, a.Points, a.RarityTier, a.Kind, a.ProgressionStep))],
-            draft is null ? null : new SetReviewDraft(draft.Status, [.. draft.Achievements.Select(a => a.ToInput())], submittedBy, draft.SubmittedAt, draft.PublicationRequested),
+            live,
+            draft is null ? null : new SetReviewDraft(draft.Status, drafted, submittedBy, draft.SubmittedAt, draft.PublicationRequested),
             developers,
             await db.GameBuilds.HasVerifiedBuildAsync(game.Id, cancellationToken),
             canReview,
-            history);
+            history,
+            AchievementIcons.UrlMap(media, live.Concat(drafted)));
     }
 
     private static IQueryable<SetReviewEntry> ReviewEntries(AppDbContext db, IQueryable<SetReview> reviews) =>
@@ -296,14 +382,16 @@ internal static partial class ModerationEndpoints
             r.AchievementCount,
             r.CreatedAt));
 
-    private static async Task NotifyDevelopersAsync(AppDbContext db, AccountLinks links, Game game, AccountEmailKind kind, string? note, CancellationToken cancellationToken)
+    // Detail names what the email is about; the game's title unless given.
+    private static async Task NotifyDevelopersAsync(
+        AppDbContext db, AccountLinks links, Game game, AccountEmailKind kind, string? note, CancellationToken cancellationToken, string? detail = null)
     {
         var developers = await db.GameDevelopers.Where(d => d.GameId == game.Id)
             .Join(db.Users, d => d.UserId, u => u.Id, (d, u) => u)
             .ToListAsync(cancellationToken);
         foreach (var developer in developers)
         {
-            await links.SendSetReviewNoticeAsync(developer, kind, game.Slug, game.Title, note, cancellationToken);
+            await links.SendSetReviewNoticeAsync(developer, kind, game.Slug, detail ?? game.Title, note, cancellationToken);
         }
     }
 }

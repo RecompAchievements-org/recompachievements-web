@@ -5,7 +5,9 @@ using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Medals;
+using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Sdk;
+using RecompAchievements.Api.Infrastructure.Media;
 
 namespace RecompAchievements.Api.Features.Moderation;
 
@@ -86,6 +88,7 @@ internal static partial class ModerationEndpoints
         string username,
         string slug,
         AppDbContext db,
+        IMediaStore media,
         CancellationToken cancellationToken,
         [AllowedValues("en", "es", "pt")] string lang = "en")
     {
@@ -98,7 +101,7 @@ internal static partial class ModerationEndpoints
 
         var unlocks = await GameUnlocks(db, user.Id, game.Id)
             .OrderBy(x => x.Achievement.DisplayOrder)
-            .Select(x => new { x.Achievement.ApiKeyName, x.Achievement.Title, x.Achievement.Points, x.Unlock.SoftcoreUnlockedAt, x.Unlock.HardcoreUnlockedAt, x.Unlock.SessionId })
+            .Select(x => new { x.Achievement.ApiKeyName, x.Achievement.Title, x.Achievement.Points, x.Achievement.RarityTier, x.Achievement.IconKey, x.Unlock.SoftcoreUnlockedAt, x.Unlock.HardcoreUnlockedAt, x.Unlock.SessionId })
             .ToListAsync(cancellationToken);
 
         var sessionIds = unlocks.Where(u => u.SessionId is not null).Select(u => u.SessionId!.Value).Distinct().ToArray();
@@ -149,7 +152,7 @@ internal static partial class ModerationEndpoints
             game.Title,
             block,
             medal is null ? null : new ModerationMedalResponse(MedalTiers.Name(medal.Tier)!, medal.Tier1At, medal.Tier2At, medal.Tier3At),
-            [.. unlocks.Select(u => new ModerationUnlockResponse(u.ApiKeyName, u.Title.For(lang), u.Points, u.SoftcoreUnlockedAt, u.HardcoreUnlockedAt, u.SessionId))],
+            [.. unlocks.Select(u => new ModerationUnlockResponse(u.ApiKeyName, u.Title.For(lang), u.Points, u.SoftcoreUnlockedAt, u.HardcoreUnlockedAt, u.SessionId, u.RarityTier, AchievementIcons.Urls(media, u.IconKey)))],
             [.. sessions.Select(s =>
             {
                 var build = builds.GetValueOrDefault(s.BuildHash);

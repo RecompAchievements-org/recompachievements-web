@@ -19,6 +19,7 @@ internal enum AccountEmailKind
     SetApproved,
     SetApprovedPreview,
     SetReturned,
+    AchievementIconRemoved,
     WallComment,
     BadgeGranted,
     AchievementsRemoved,
@@ -225,6 +226,22 @@ internal static class AccountEmails
             "A moderação devolveu o rascunho do conjunto de conquistas de {1}. Nota: {3}",
             "Abrir o portal de desenvolvedores",
             "Edite o rascunho e envie-o para revisão novamente quando estiver pronto. O conjunto publicado não mudou."),
+
+        [(AccountEmailKind.AchievementIconRemoved, "en")] = new(
+            "An achievement icon was removed: {1}",
+            "A moderator removed an achievement icon from {1}, and the achievement shows the placeholder again. Reason: {3}",
+            "Open the Developer Portal",
+            "You can upload a different icon in a new draft. The removed image can’t be used again. If you think this was a mistake, write to contact@recompachievements.org."),
+        [(AccountEmailKind.AchievementIconRemoved, "es")] = new(
+            "Se retiró el icono de un logro: {1}",
+            "Un moderador retiró el icono de un logro de {1}, y el logro vuelve a mostrar el icono genérico. Motivo: {3}",
+            "Abrir el portal de desarrolladores",
+            "Puedes subir otro icono en un nuevo borrador. La imagen retirada no se puede volver a usar. Si crees que es un error, escribe a contact@recompachievements.org."),
+        [(AccountEmailKind.AchievementIconRemoved, "pt")] = new(
+            "O ícone de uma conquista foi removido: {1}",
+            "A moderação removeu o ícone de uma conquista de {1}, e a conquista volta a mostrar o ícone genérico. Motivo: {3}",
+            "Abrir o portal de desenvolvedores",
+            "Você pode enviar outro ícone em um novo rascunho. A imagem removida não pode ser usada novamente. Se achar que foi um engano, escreva para contact@recompachievements.org."),
 
         [(AccountEmailKind.WallComment, "en")] = new(
             "{1} commented on your wall",

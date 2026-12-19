@@ -106,6 +106,16 @@ Testcontainers.
   (`FOR UPDATE`) inside its transaction and commits with its `set_reviews` entry; the game's
   developers and the draft's last editor can't review it. A published `apiKeyName` can never be removed or renamed: players' unlocks
   point at it. Unlocks are accepted only on published sets.
+- **Achievement icons** (`Features/Portal/AchievementIcons.cs`) follow the photo rule: only
+  `SquareImages` output is stored (`crispUpscale` keeps small pixel art sharp), named by its hash.
+  An icon reaches players only through the draft and its review: a draft may name only this game's
+  icons that staff haven't taken down (checked on save and again on approval, where the icon rows
+  are locked `FOR SHARE` so a takedown can't slip in). The takedown
+  (`RemoveAchievementIconAsync`) locks the drafts, then the icon row, in the same order as an
+  approval; it clears the key everywhere in the game, keeps the row with `removed_at`, writes
+  its `game_moderation_actions` entry, and deletes and purges the files after the commit.
+  `achievement_icons` rows are deleted only by `AchievementIconCleanup`, row before files; a live
+  achievement's foreign key keeps an icon in use.
 - `GameRules` holds every rule from `docs/achievement-system.md` (points 1–10, a
   `win_condition`, rarity caps, text lengths, art hosts); request records call it from
   `IValidatableObject`. Achievement text is **original**: never official trophy or achievement
@@ -127,7 +137,9 @@ Testcontainers.
 - The admin area (`Features/Admin/`, `/api/v1/admin/...`) goes through `RequireAdminAsync`, which
   re-reads the role and enabled state and answers 404 to everyone else. Every write saves its
   `admin_actions` entry in the same `SaveChanges`; removing a developer and retiring a key need a
-  reason. Player moderation keeps its own log (`moderation_actions`). A new game's slug never
+  reason. Moderation keeps its own logs: `moderation_actions` for actions on players and
+  `game_moderation_actions` for actions on a game's content (such as icon takedowns; no foreign keys,
+  so entries outlive what they name). A new game's slug never
   changes, and the public game list and pages show only games whose core set has achievements
   (`Listed()`). Every game list uses one order (`InListOrder()`): Ready to Play games first (most recently released first), then published games, then preview ones, each most recently made public first (`listed_at`, set
   by the core set's first approval). `slider_order` orders only the featured slider.
@@ -217,7 +229,8 @@ are security rules; keep every one when changing the code:
   never be rendered as HTML or Markdown. New comment threads reuse `CommentThreads`.
 - **Profile photos** (`PhotoEndpoints`, `AvatarImages`): never store or serve an upload as received.
   Decode it, refuse anything but a static JPEG, PNG, or WebP, and store only the re-encoded WebP
-  files. Storage goes through `IMediaStore`; photo URLs come from `AvatarImages.Urls`.
+  files. Storage goes through `IMediaStore`; photo URLs come from `AvatarImages.Urls`. The decoding,
+  square crop, and encoding are shared with achievement icons in `Infrastructure/Media/SquareImages`.
 - **Pending platform sign-ups** are never stored: `PendingSignupTokens` signs them (HMAC, short
   lifetime) until the welcome step creates the account.
 - Errors the website must tell apart carry a `code` extension (`AccountProblems`); add new codes

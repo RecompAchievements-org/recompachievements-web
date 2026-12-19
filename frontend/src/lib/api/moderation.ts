@@ -3,6 +3,7 @@ import { apiSend, type VisitorContext } from "./client";
 import type { MedalTier } from "@/lib/medals";
 import type { ReportReason } from "@/lib/moderationVocabulary";
 import type { PlayerAvatar } from "./accounts";
+import type { AchievementIconUrls, RarityTier } from "./games";
 
 export type ReportTarget = "profile" | "photo" | "comment" | "achievements";
 export type ReportStatus = "open" | "resolved" | "dismissed";
@@ -27,6 +28,21 @@ export interface ModerationLogEntry {
   reason: string;
   evidence: string | null;
   expiresAt: string | null;
+  createdAt: string;
+}
+
+/** One entry of the games moderation log. The game is null once it's deleted, and the achievement
+ *  title once that achievement is gone; its API name stays.
+**/
+export interface GameModerationLogEntry {
+  id: string;
+  moderatorUsername: string | null;
+  action: string;
+  gameSlug: string | null;
+  gameTitle: string | null;
+  apiKeyName: string | null;
+  achievementTitle: string | null;
+  reason: string;
   createdAt: string;
 }
 
@@ -75,6 +91,8 @@ export interface ModerationUnlock {
   softcoreUnlockedAt: string;
   hardcoreUnlockedAt: string | null;
   sessionId: string | null;
+  rarityTier: RarityTier;
+  icon: AchievementIconUrls | null;
 }
 
 export interface ModerationSession {
@@ -161,8 +179,16 @@ export const getModerationGames = (username: string, visitor: VisitorContext) =>
 export const getModerationGame = (username: string, slug: string, locale: string, visitor: VisitorContext) =>
   apiSend<ModerationGameDetail>("GET", `${base}/users/${name(username)}/games/${name(slug)}?lang=${locale}`, undefined, visitor);
 
-export const getModerationLog = (before: string | null, visitor: VisitorContext) =>
-  apiSend<{ actions: ModerationLogEntry[]; nextCursor: string | null }>("GET", `${base}/log${before ? `?before=${name(before)}` : ""}`, undefined, visitor);
+export const getPlayerModerationLog = (before: string | null, visitor: VisitorContext) =>
+  apiSend<{ actions: ModerationLogEntry[]; nextCursor: string | null }>("GET", `${base}/log/players${before ? `?before=${name(before)}` : ""}`, undefined, visitor);
+
+export const getGameModerationLog = (before: string | null, locale: string, visitor: VisitorContext) =>
+  apiSend<{ actions: GameModerationLogEntry[]; nextCursor: string | null }>(
+    "GET",
+    `${base}/log/games?lang=${locale}${before ? `&before=${name(before)}` : ""}`,
+    undefined,
+    visitor,
+  );
 
 export type ModerationOperation =
   | { op: "resolve" | "dismiss"; reportId: string; reason: string }
@@ -182,7 +208,8 @@ export type ModerationOperation =
       reportId: string | null;
     }
   | { op: "restore_unlock"; username: string; slug: string; removalId: string; reason: string; reportId: string | null }
-  | { op: "block_game" | "unblock_game"; username: string; slug: string; reason: string; reportId: string | null };
+  | { op: "block_game" | "unblock_game"; username: string; slug: string; reason: string; reportId: string | null }
+  | { op: "remove_achievement_icon"; slug: string; apiKeyName: string; reason: string };
 
 export function runModeration(operation: ModerationOperation, visitor: VisitorContext) {
   const send = (method: "POST" | "PUT", path: string, body: unknown) => apiSend<ModerationResult>(method, `${base}${path}`, body, visitor);
@@ -220,5 +247,7 @@ export function runModeration(operation: ModerationOperation, visitor: VisitorCo
         reason: operation.reason,
         reportId: operation.reportId,
       });
+    case "remove_achievement_icon":
+      return send("POST", `/games/${name(operation.slug)}/achievements/${name(operation.apiKeyName)}/icon/remove`, { reason: operation.reason });
   }
 }

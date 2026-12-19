@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Portal;
 
 namespace RecompAchievements.Api.Features.Moderation;
 
@@ -42,7 +43,8 @@ public sealed record SetReviewResponse(
     string[] Developers,
     bool HasVerifiedBuild,
     bool CanReview,
-    SetReviewEntry[] History);
+    SetReviewEntry[] History,
+    Dictionary<string, AchievementIconResponse> Icons);
 
 public sealed record SetReviewDraft(string Status, AchievementInput[] Achievements, string? SubmittedBy, DateTimeOffset? SubmittedAt, bool PublicationRequested);
 

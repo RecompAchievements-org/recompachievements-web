@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AchievementIcon } from "@/components/game/AchievementIcon";
+import { IconTakedown } from "@/components/moderation/IconTakedown";
 import { formatModerationDate, ModerationShell, ModerationSkeleton } from "@/components/moderation/ModerationShell";
 import { SetReviewHistory } from "@/components/moderation/SetReviewHistory";
 import { SetReviewPanel } from "@/components/moderation/SetReviewPanel";
@@ -11,6 +13,7 @@ import { localizePath, type Locale } from "@/i18n/config";
 import { formatNumber, interpolate, plural } from "@/i18n/format";
 import { getLocale, getMessages, type Messages } from "@/i18n/server";
 import type { AchievementInput, LocalizedText } from "@/lib/api/dev";
+import type { AchievementIconUrls } from "@/lib/api/games";
 import { getSetReview } from "@/lib/api/setReviews";
 import { visitor } from "@/lib/auth/session";
 import { requireStaff } from "@/lib/auth/staff";
@@ -43,7 +46,8 @@ const sameAchievement = (a: AchievementInput, b: AchievementInput) =>
   a.points === b.points &&
   a.rarityTier === b.rarityTier &&
   a.kind === b.kind &&
-  (a.progressionStep ?? null) === (b.progressionStep ?? null);
+  (a.progressionStep ?? null) === (b.progressionStep ?? null) &&
+  (a.iconKey ?? null) === (b.iconKey ?? null);
 
 async function Review({ params }: Pick<Props, "params">) {
   await requireStaff();
@@ -57,6 +61,11 @@ async function Review({ params }: Pick<Props, "params">) {
 
   const review = result.data;
   const draft = review.draft;
+  const iconOf = (achievement: AchievementInput) => (achievement.iconKey ? (review.icons[achievement.iconKey] ?? null) : null);
+  const liveIcons = review.live.flatMap((achievement) => {
+    const icon = iconOf(achievement);
+    return icon ? [{ apiKeyName: achievement.apiKeyName, title: achievement.title.en, rarityTier: achievement.rarityTier, icon }] : [];
+  });
   const live = new Map(review.live.map((achievement) => [achievement.apiKeyName, achievement]));
   const kept = new Set(draft?.achievements.map((achievement) => achievement.apiKeyName));
   const rows: { achievement: AchievementInput; change: Change; before?: AchievementInput }[] = draft
@@ -123,7 +132,7 @@ async function Review({ params }: Pick<Props, "params">) {
               <ol className="flex flex-col gap-3">
                 {rows.map((row) => (
                   <li key={`${row.change}-${row.achievement.apiKeyName}`}>
-                    <AchievementCard {...row} locale={locale} messages={messages} />
+                    <AchievementCard {...row} iconOf={iconOf} locale={locale} messages={messages} />
                   </li>
                 ))}
               </ol>
@@ -131,6 +140,26 @@ async function Review({ params }: Pick<Props, "params">) {
           ) : (
             <p className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-muted">{draft?.status === "returned" ? copy.returnedDraft : copy.noDraft}</p>
           )}
+        </Card>
+      </section>
+
+      <section aria-labelledby="icons">
+        <Card className="flex flex-col gap-4 p-4 sm:p-6">
+          <div className="flex flex-col gap-2">
+            <h2 id="icons" className="font-display text-xl font-semibold sm:text-2xl">
+              {copy.icons.heading}
+            </h2>
+            <p className="text-sm leading-relaxed text-muted">{copy.icons.intro}</p>
+          </div>
+          <IconTakedown
+            slug={review.slug}
+            icons={liveIcons}
+            labels={copy.icons}
+            reasonLabel={messages.moderation.actions.reason}
+            workingLabel={messages.moderation.actions.working}
+            newTabHint={messages.common.opensInNewTab}
+            errors={messages.auth.errors}
+          />
         </Card>
       </section>
 
@@ -150,12 +179,14 @@ function AchievementCard({
   achievement,
   change,
   before,
+  iconOf,
   locale,
   messages,
 }: {
   achievement: AchievementInput;
   change: Change;
   before?: AchievementInput;
+  iconOf: (achievement: AchievementInput) => AchievementIconUrls | null;
   locale: Locale;
   messages: Messages;
 }) {
@@ -168,30 +199,43 @@ function AchievementCard({
           {achievement.apiKeyName}
         </span>
       </div>
-      <Version achievement={achievement} locale={locale} messages={messages} />
+      <Version achievement={achievement} icon={iconOf(achievement)} locale={locale} messages={messages} />
       {before && (
         <div className="mt-1 flex flex-col gap-2 border-l-2 border-border pl-3 text-muted">
           <p className="text-xs font-semibold tracking-wide uppercase">{copy.before}</p>
-          <Version achievement={before} locale={locale} messages={messages} />
+          <Version achievement={before} icon={iconOf(before)} locale={locale} messages={messages} />
         </div>
       )}
     </div>
   );
 }
 
-// One version of an achievement: its text in every language it has, and how it scores.
-function Version({ achievement, locale, messages }: { achievement: AchievementInput; locale: Locale; messages: Messages }) {
+// One version of an achievement: its icon, its text in every language it has, and how it scores.
+function Version({
+  achievement,
+  icon,
+  locale,
+  messages,
+}: {
+  achievement: AchievementInput;
+  icon: AchievementIconUrls | null;
+  locale: Locale;
+  messages: Messages;
+}) {
   const languages = messages.dev.languages;
   const translations = (["es", "pt"] as const).filter((language) => achievement.title[language] || achievement.description[language]);
   return (
     <div className="flex flex-col gap-2">
-      <div>
-        <p className="font-semibold wrap-anywhere" lang="en">
-          {achievement.title.en}
-        </p>
-        <p className="text-sm leading-relaxed text-muted wrap-anywhere" lang="en">
-          {achievement.description.en}
-        </p>
+      <div className="flex items-start gap-3">
+        <AchievementIcon icon={icon} rarityTier={achievement.rarityTier} className="size-16 text-2xl" />
+        <div className="min-w-0">
+          <p className="font-semibold wrap-anywhere" lang="en">
+            {achievement.title.en}
+          </p>
+          <p className="text-sm leading-relaxed text-muted wrap-anywhere" lang="en">
+            {achievement.description.en}
+          </p>
+        </div>
       </div>
       {translations.map((language) => (
         <div key={language} className="text-sm">

@@ -15,7 +15,7 @@ used by `librecompachievements`. For the project overview see the
 - **.NET 10 (LTS)**, ASP.NET Core **Minimal APIs**
 - **EF Core 10** with **PostgreSQL 17** (Npgsql), snake_case table and column names
 - **xUnit v3** integration tests against a real PostgreSQL container (Testcontainers)
-- **SkiaSharp** to re-create uploaded photos and the **AWS S3 SDK** for S3-compatible media storage
+- **SkiaSharp** to re-create uploaded photos and achievement icons, and the **AWS S3 SDK** for S3-compatible media storage
 - Built-in ASP.NET Core rate limiting, ProblemDetails errors, OpenAPI, and health checks
 - Container image on Microsoft's minimal "chiseled" runtime (no shell, non-root)
 
@@ -66,15 +66,15 @@ backend/
 │   ├── Program.cs                    # Composition root: wires the pieces below
 │   ├── Infrastructure/               # Database, error handling, rate limiting, proxy, security, API docs
 │   ├── Infrastructure/Email/         # IEmailSender: transactional email API (hosted) or console logging (Development)
-│   ├── Infrastructure/Media/         # IMediaStore: S3-compatible storage and CDN purge, or a local folder (Development)
+│   ├── Infrastructure/Media/         # IMediaStore: S3-compatible storage and CDN purge, or a local folder (Development); SquareImages (square WebP re-creation)
 │   ├── Data/                         # AppDbContext and Migrations/
 │   └── Features/<Feature>/           # One folder per feature: endpoints, contracts, entity config
 │       ├── Accounts/                 # Users, sessions, email links, Discord/GitHub sign-in, profile photos, account emails, cleanup
 │       ├── Comments/                 # Comments on profile walls and game pages (one shared table)
-│       ├── Moderation/               # Reports, staff actions, the audit log, and set reviews
+│       ├── Moderation/               # Reports, staff actions, the players and games logs, and set reviews
 │       ├── Notifications/            # Subscriptions: what each account follows for email notifications
 │       ├── Badges/                   # Badge catalog (with its en/es/pt text), held badges, automatic awards, featured badges
-│       ├── Portal/                   # Developer portal: game developers, set drafts, builds, toggles, mods, game keys (GameKeyVault)
+│       ├── Portal/                   # Developer portal: game developers, set drafts, achievement icons (uploads, cleanup), builds, toggles, mods, game keys (GameKeyVault)
 │       ├── Admin/                    # Admin area: create and edit games, release them to Ready to Play, assign developers, retire keys, grant badges, the admin log
 │       ├── Progress/                 # Players' public achievement progress, read from their unlocks
 │       ├── Sdk/                      # SDK API: request signing and version gate, device link, player tokens, connected games, sessions, unlocks, cleanup
@@ -104,7 +104,7 @@ environments set these (see `.env.example`):
 | `Discord__ClientId`, `Discord__ClientSecret` | Optional. The Discord application used for "Continue with Discord"; without both, Discord isn't offered |
 | `GitHub__ClientId`, `GitHub__ClientSecret` | Optional. The GitHub OAuth app used for "Continue with GitHub"; without both, GitHub isn't offered |
 | `SteamGridDb__ApiKey` | Optional. SteamGridDB API key: games without `art` get it picked once after startup. Empty: nothing is fetched |
-| `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
+| `MediaStorage__BucketName`, `__ServiceUrl`, `__AccessKey`, `__SecretKey`, `__PublicBaseUrl` | S3-compatible bucket for profile photos and achievement icons, and its public CDN address. Without a bucket, Development uses an ignored `.local-media/` folder and other environments turn uploads off |
 | `MediaStorage__PurgeUrl`, `MediaStorage__PurgeToken` | CDN purge endpoint and token; required with a bucket outside Development, so removed images leave the CDN |
 | `MediaStorage__EvidenceBucketName` | Optional private bucket for evidence kept under a legal hold |
 | `AlphaPhase__EndsAt` | Until when new accounts get the Alpha Tester badge at sign-up (ISO 8601; production: `2027-01-01T00:00:00Z`, the same moment the `Badges` migration used for existing accounts). Empty gives it to every new account (development and tests) |
@@ -133,7 +133,7 @@ with PKCE; client secrets stay on the API.
 | `GET /openapi/v1.json`, `GET /scalar` | OpenAPI document and reference UI (Development only) |
 | `GET /api/v1/games?lang=en` | Listed games (those whose core set has achievements): Ready to Play games first (most recently released first), then published games, then preview ones, each most recently made public first. Each with its core set's status, achievement count, total points, featured flag and `sliderOrder` (its place in the home page slider), latest version, release date, `readyAt` (when it was released to Ready to Play, or `null`), and image |
 | `GET /api/v1/games/ready?lang=en` | The 20 most recent Ready to Play games (released by an admin, core set published), newest release first, each with its summary and `credits`: `developers` (public developer accounts with `username` and `avatar`, in the order they were added) and `others` (`name` and optional `url`, written by the game's developers or admins) |
-| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, license, `readyAt`, and `credits` as above) with its core-set achievements in order; `404` if unknown or not listed yet |
+| `GET /api/v1/games/{slug}?lang=en` | One game (including original game, repository, license, `readyAt`, and `credits` as above) with its core-set achievements in order, each with its `icon` (`small` 96px and `large` 256px URLs, or `null` for the placeholder); `404` if unknown or not listed yet |
 
 **Accounts** (`/api/v1/auth`). Signed-in requests send the session token as
 `Authorization: Bearer <token>`; errors carry a machine-readable `code` (e.g. `username_taken`)
@@ -182,7 +182,7 @@ disabled accounts, and unconfirmed registrations). Names of pages under `/accoun
 | `GET /wall?page=<n>` | One numbered page of comments (default `1`), newest first, with each author’s username, join date, and photo, `canDelete` for the signed-in viewer, and `page`, `pageSize`, `total`, and `totalPages`; an invalid page is `400`, and a page past the end is empty. Comments by disabled accounts are hidden |
 | `POST /wall` | Signed in with a confirmed email (`403 email_required`) and not muted (`403 account_muted`): posts plain text, up to 1000 characters. Rate limited. A comment by someone else emails the wall's owner, unless they turned it off in Settings; a burst of comments sends one email |
 | `DELETE /wall/{id}` | The comment's author or the wall's owner (`204`); anyone else gets `404`. Rate limited |
-| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`, `playedSeconds`, the time played online, and `medal`), `medals` (one entry per tier, Platinum first: `total` and the `featured` games, the player's choice first and then the most recent), and the six most recent unlocks (`recent`, an upgrade to hardcore counts); dates are UTC days |
+| `GET /progress?lang=` | Achievement progress from the player's unlocks: totals (`unlocked`, `hardcoreUnlocked`, `points`), `games` (each game played or with unlocks, most recent first: core-set size, unlocks, points, `lastPlayedOn`, `playedSeconds`, the time played online, and `medal`), `medals` (one entry per tier, Platinum first: `total` and the `featured` games, the player's choice first and then the most recent), and the six most recent unlocks (`recent`, each with its achievement's `icon`; an upgrade to hardcore counts); dates are UTC days |
 | `GET /games/{slug}/unlocks` | The player's unlocks in one game (`unlocks`: `apiKeyName`, `unlockedOn`, and `hardcoreOn`, `null` while softcore only), `playedSeconds`, the time played online, and `medal` (`silver`, `gold`, `platinum`, or `null`). `404` for an unknown game |
 
 **Presence and stats** (`/api/v1`; public, read only):
@@ -224,9 +224,10 @@ else gets `404`, and access is read from the database on every request. Writes a
 
 | Route | Purpose |
 |---|---|
-| `GET /games/{slug}` | The game as its developers see it: editable details, the live set and its draft, builds, toggles, allowed mods, key ids, and developers |
+| `GET /games/{slug}` | The game as its developers see it: editable details, the live set and its draft (each achievement with its `iconKey`, and `icons`: the URLs of every key used), builds, toggles, allowed mods, key ids, and developers |
 | `PUT /games/{slug}/details` | Summary, platforms, repository, license, latest version, release date, SteamGridDB id (a new id drops picked art), and `credits` (as in the admin game form). The title, slug, original game, featured flag, order, and hand-picked art stay with admins |
-| `PUT /games/{slug}/set/draft`, `DELETE …` | Saves the whole draft (validated by the set rules) or discards it. `409 draft_in_review` while it's reviewed; `409 published_achievement_removed` when a published `apiKeyName` is missing |
+| `PUT /games/{slug}/set/draft`, `DELETE …` | Saves the whole draft (validated by the set rules) or discards it. Each achievement may name an uploaded icon (`iconKey`). `409 draft_in_review` while it's reviewed; `409 published_achievement_removed` when a published `apiKeyName` is missing; `400 icon_invalid` when an `iconKey` isn't one of this game's icons or was taken down |
+| `PUT /games/{slug}/achievement-icons?rightsConfirmed=true` | Uploads one achievement icon (raw image body), confirming it's original or the developers' to use. Accepts a static JPEG, PNG, or WebP, center-crops it to a square, and stores new 96px and 256px WebP files; answers its `key` (the same image always gets the same key) with the `small` and `large` URLs, for the draft to use. `400 icon_invalid`, `400 icon_rights_required`, `400 icon_removed` (taken down by staff), `409 icons_limit` when the game holds too many icons (unused ones are cleaned up), `503 icons_unavailable` without media storage. Rate limited |
 | `POST /games/{slug}/set/draft/submit` | Sends the draft for review; `requestPublication: true` asks to publish a preview set with it (the set complete and the SDK integrated). `409 no_draft`, `409 draft_in_review`; with a publication request, `409 already_published` for a published set and `409 no_verified_build` when the game has no active verified build |
 | `POST /games/{slug}/builds`, `PUT …/builds/{id}`, `POST …/builds/{id}/retire`, `POST …/builds/{id}/restore`, `DELETE …/builds/{id}` | Registers a verified build (platform, arch, executable SHA-256, label; `409 build_exists`), corrects its platform, arch, and label (never its hash), retires one or restores a retired one, or deletes one no session has used (`409 build_in_use`). While the core set is published, the last active build can't be retired or deleted until another is registered (`409 last_verified_build`). Each build says whether a session has used it (`inUse`) |
 | `PUT /games/{slug}/toggles`, `PUT …/mods` | Replaces the toggles (`assist` or `allowed`) or the mods allowed in hardcore |
@@ -264,23 +265,25 @@ entry, and answer `403 moderation_forbidden` when the target isn't allowed.
 | `GET /reports?status=&before=`, `GET /reports/{id}` | The report queue and one report with its target and account summary |
 | `POST /reports/{id}/resolve`, `/dismiss` | Closes a report and tells the reporter the outcome |
 | `GET /users/{username}` | Account summary for staff, with no email or platform IDs |
-| `GET /log?before=` | The append-only audit log |
+| `GET /log/players?before=` | The append-only log of actions on players (accounts, photos, comments, unlocks), newest first |
+| `GET /log/games?before=&lang=` | The append-only log of actions on a game's content (`remove_icon`), newest first, with the game and the achievement's title in `lang` (null once deleted) |
 | `POST /comments/{id}/remove` | Removes a comment (wall or game page) and emails its author the reason; report reviews include `commentLocation` (thread and page) to open it in context |
 | `POST /users/{username}/photo/remove` | Deletes a photo, purges it from the CDN, and emails the reason |
 | `POST /users/{username}/mute`, `/unmute` | Mutes until a date, or ends the mute |
 | `POST /users/{username}/disable`, `/enable` | Disables an account (ends its sessions and removes its photo) or enables it |
 | `PUT /users/{username}/role` | Admin only: changes a role |
 | `GET /users/{username}/games` | The games where a player has unlocks, removals, or a block, with unlock, hardcore, and removal counts |
-| `GET /users/{username}/games/{slug}?lang=` | A player's unlocks in one game, each with its session (verified build, platform, toggles, mods, offline, party, softcore reasons), the removal history, and the block |
+| `GET /users/{username}/games/{slug}?lang=` | A player's unlocks in one game, each with its rarity, `icon`, and session (verified build, platform, toggles, mods, offline, party, softcore reasons), the removal history, and the block |
 | `POST /users/{username}/games/{slug}/unlocks/remove` | `mode` (`remove` or `downgrade`) and exactly one scope (`apiKeyNames`, `sessionId`, or `all`), optional `reportId` and `blockGame`: records each unlock in `unlock_removals`, then deletes it or clears its hardcore date, and emails the player. `409 nothing_to_remove` |
 | `POST /users/{username}/games/{slug}/removals/{id}/restore` | Puts a removed unlock back, keeping the earliest dates if it was earned again, and emails the player. `409 already_restored` |
 
 | `POST /users/{username}/games/{slug}/block`, `/unblock` | Blocks the player from collecting in the game (the SDK API answers `403 cannot_collect`) or lifts it; both email the player. `409 already_blocked`, `409 not_blocked` |
 | `POST /users/{username}/photo/legal-hold` | Admin only, for serious illegal content: preserves a private copy, unpublishes the image, and disables the account without emailing its owner |
 | `GET /set-reviews` | Set drafts waiting for review, oldest first (each with `canReview`), and the last decisions |
-| `GET /set-reviews/{slug}` | A game's live set beside its draft, its developers, and the set's past decisions |
+| `GET /set-reviews/{slug}` | A game's live set beside its draft (with `icons`, as in the portal), its developers, and the set's past decisions |
 | `POST /set-reviews/{slug}/approve` | Makes the draft the live set (achievements keep their IDs by `apiKeyName`), publishes it, and raises its revision; with `preview: true` the set stays a preview instead (`approved_preview` in the log). An optional `note` is kept and included in the developers' email. `409 draft_invalid` when the draft breaks the set rules, `409 set_published` for a preview approval of a published set. Publishing a preview set needs the developers' publication request (`409 publication_not_requested`) and an active verified build (`409 no_verified_build`) |
 | `POST /set-reviews/{slug}/return` | Sends the draft back with a required `note`, shown to the developers. The live set doesn't change |
+| `POST /games/{slug}/achievements/{apiKeyName}/icon/remove` | Takes down a live achievement's icon with a `reason`: every achievement of the game and the draft using it go back to the placeholder, the image can't be uploaded again, the takedown is kept in the games log (`game_moderation_actions`), the files are deleted and purged from the CDN (`cachePurged`), and the developers are emailed the reason. `404` when the achievement has no icon |
 
 Removing, downgrading, and restoring unlocks recalculate the player's medal for the game in the same
 transaction (achievements added after it was earned never count against it); when it changed, the
@@ -358,6 +361,15 @@ Sets follow [`docs/achievement-system.md`](../docs/achievement-system.md) (`Game
 1–10, at least one `win_condition`, rarity caps per set, and `progressionStep` on story milestones.
 Achievement text is **original**: never official trophy lists or icons. A set changes only through
 its draft, which goes live after review; a published `apiKeyName` can't be removed or renamed.
+
+**Achievement icons** (`Portal/AchievementIcons.cs`) are uploaded through the portal and stored in
+media storage as `achievement-icons/{gameId}/{hash}-96.webp` and `-256.webp`, named by a hash of the
+re-created image, so the URLs never change and stay cached. An `achievement_icons` row records each
+upload for its game, written before the files (uploading the same image again restarts its grace
+period), and a game can hold only a bounded number of icons at once. Drafts and live achievements point at it by key, and an approval copies the
+key to the live achievement (dropping one staff took down meanwhile). `AchievementIconCleanup`
+runs every 12 hours and deletes icons that no live achievement and no draft uses any more once they're past
+a grace period; icons staff took down keep their row so the image can't come back.
 
 **Where a game's art comes from:**
 

@@ -126,13 +126,14 @@ internal sealed class GameKeyVault(IOptions<SdkKeyOptions> options)
 
 internal static class PortalSetup
 {
-    /** The game key vault. Without a master key (SdkKeys) the portal still works, but issuing keys
-     *  answers keys_unavailable.
+    /** The game key vault and the achievement icon cleanup. Without a master key (SdkKeys) the
+     *  portal still works, but issuing keys answers keys_unavailable.
     **/
     public static IServiceCollection AddDeveloperPortal(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<SdkKeyOptions>(configuration.GetSection("SdkKeys"));
         services.AddSingleton<GameKeyVault>();
+        services.AddHostedService<AchievementIconCleanup>();
         return services;
     }
 }

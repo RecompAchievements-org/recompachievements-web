@@ -42,6 +42,10 @@ internal static class RateLimiting
     public const string DeveloperPolicy = "developer";
     private const int DeveloperWritesPerWindow = 120;
 
+    // Achievement icon uploads per client IP within 10 minutes: enough for a whole set at once.
+    public const string IconUploadPolicy = "icon-uploads";
+    private const int IconUploadsPerWindow = 300;
+
     public const string AdminPolicy = "admin";
     private const int AdminWritesPerWindow = 120;
 
@@ -139,6 +143,7 @@ internal static class RateLimiting
             options.AddPolicy(PhotoPolicy, context => WindowLimit(context, PhotoWritesPerWindow));
             options.AddPolicy(ForumPolicy, context => WindowLimit(context, ForumWritesPerWindow));
             options.AddPolicy(DeveloperPolicy, context => WindowLimit(context, DeveloperWritesPerWindow));
+            options.AddPolicy(IconUploadPolicy, context => WindowLimit(context, IconUploadsPerWindow));
             options.AddPolicy(AdminPolicy, context => WindowLimit(context, AdminWritesPerWindow));
             options.AddPolicy(SdkLinkStartPolicy, context => WindowLimit(context, SdkLinkStartsPerWindow));
             options.AddPolicy(SdkLinkPollPolicy, context => WindowLimit(context, SdkLinkPollsPerWindow));

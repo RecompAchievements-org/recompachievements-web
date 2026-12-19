@@ -7,7 +7,8 @@ import { getLocale, getMessages } from "@/i18n/server";
 import type { Achievement } from "@/lib/api/games";
 import { getGameUnlocks, type GameUnlock, type PlayerGameUnlocks } from "@/lib/api/progress";
 import { getCurrentAccount, visitor } from "@/lib/auth/session";
-import { AchievementRow, LockIcon } from "./AchievementRow";
+import { LockIcon } from "./AchievementIcon";
+import { AchievementRow } from "./AchievementRow";
 
 export function AchievementList({ achievements, unlocks, locked = false }: { achievements: Achievement[]; unlocks?: Map<string, GameUnlock>; locked?: boolean }) {
   return (

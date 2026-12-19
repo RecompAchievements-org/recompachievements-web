@@ -1,6 +1,7 @@
 import "server-only";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
 import type { AchievementInput } from "./dev";
+import type { AchievementIconUrls } from "./games";
 
 /** Review of achievement set drafts, for staff. Everything answers 404 to anyone else; every call
  *  is per visitor and never cached.
@@ -51,6 +52,8 @@ export interface SetReview {
   hasVerifiedBuild: boolean;
   canReview: boolean;
   history: SetReviewEntry[];
+  // The URLs of every icon the live set and the draft use, by key.
+  icons: Record<string, AchievementIconUrls>;
 }
 
 const base = "/api/v1/moderation/set-reviews";

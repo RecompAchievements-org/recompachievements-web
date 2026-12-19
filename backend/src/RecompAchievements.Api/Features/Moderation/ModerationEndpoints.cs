@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,8 @@ internal static partial class ModerationEndpoints
         staff.MapGet("/reports", ListReportsAsync).WithSummary("A page of reports, newest first");
         staff.MapGet("/reports/{id:guid}", GetReportAsync).WithSummary("One report with its target");
         staff.MapGet("/users/{username}", GetUserAsync).WithSummary("An account's moderation summary");
-        staff.MapGet("/log", ListLogAsync).WithSummary("A page of the audit log, newest first");
+        staff.MapGet("/log/players", ListLogAsync).WithSummary("A page of the players moderation log, newest first");
+        staff.MapGet("/log/games", ListGameLogAsync).WithSummary("A page of the games moderation log, newest first");
 
         var writes = staff.MapGroup("/").RequireRateLimiting(RateLimiting.ModerationPolicy);
         writes.MapPost("/reports/{id:guid}/resolve", (Guid id, ModerationReasonRequest request, HttpContext context, AppDbContext db, AccountLinks links, TimeProvider time, CancellationToken ct) =>
@@ -348,6 +350,37 @@ internal static partial class ModerationEndpoints
         var rows = await ActionResponses(db, actions.OrderByDescending(a => a.Id).Take(PageSize + 1)).ToListAsync(cancellationToken);
         var page = rows.Take(PageSize).ToArray();
         return TypedResults.Ok(new ModerationActionPageResponse(page, rows.Count > PageSize ? page[^1].Id : null));
+    }
+
+    private static async Task<Ok<GameModerationActionPageResponse>> ListGameLogAsync(
+        Guid? before, AppDbContext db, CancellationToken cancellationToken, [AllowedValues("en", "es", "pt")] string lang = "en")
+    {
+        var actions = db.GameModerationActions.AsQueryable();
+        if (before is { } cursor)
+        {
+            actions = actions.Where(a => a.Id.CompareTo(cursor) < 0);
+        }
+
+        var rows = await actions.OrderByDescending(a => a.Id).Take(PageSize + 1)
+            .Select(a => new
+            {
+                a.Id,
+                Moderator = db.Users.Where(u => u.Id == a.ModeratorId).Select(u => u.Username).FirstOrDefault(),
+                a.Action,
+                Game = db.Games.Where(g => g.Id == a.GameId).Select(g => new { g.Slug, g.Title }).FirstOrDefault(),
+                a.ApiKeyName,
+                Title = db.Achievements
+                    .Where(x => x.ApiKeyName == a.ApiKeyName && db.AchievementSets.Any(s => s.Id == x.SetId && s.GameId == a.GameId))
+                    .Select(x => x.Title)
+                    .FirstOrDefault(),
+                a.Reason,
+                a.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+        var page = rows.Take(PageSize)
+            .Select(r => new GameModerationActionResponse(r.Id, r.Moderator, r.Action, r.Game?.Slug, r.Game?.Title, r.ApiKeyName, r.Title?.For(lang), r.Reason, r.CreatedAt))
+            .ToArray();
+        return TypedResults.Ok(new GameModerationActionPageResponse(page, rows.Count > PageSize ? page[^1].Id : null));
     }
 
     // A legal hold's evidence location is never shown in any staff screen.

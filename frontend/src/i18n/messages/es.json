@@ -256,7 +256,7 @@
       },
       {
         "title": "Fotos de perfil y moderación",
-        "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación, incluidos los logros retirados de tu cuenta, para poder restaurarlos; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
+        "body": "Si subes una foto de perfil, es pública. Guardamos solo una copia redimensionada sin sus metadatos, como la ubicación, y registramos cuándo confirmaste que puedes usarla. Tu foto se elimina cuando la quitas o la cambias, cuando la retira la moderación o cuando se desactiva tu cuenta. Si desarrollas un juego y subes iconos de logros, se vuelven públicos cuando la moderación los aprueba, y registramos qué cuenta subió cada uno; guardamos solo una copia cuadrada redimensionada sin metadatos. Si reportas contenido, guardamos tu reporte y solo lo compartimos con el equipo de moderación. También conservamos un registro de las decisiones de moderación, incluidos los logros retirados de tu cuenta, para poder restaurarlos; el texto guardado como evidencia se borra a los 90 días, salvo cuando la ley exige conservarlo, como en casos de contenido ilegal grave."
       },
       {
         "title": "Juegos vinculados",
@@ -299,12 +299,12 @@
         "body": "Ningún juego, ROM, imagen de disco, ejecutable recompilado ni archivo de juego de ningún tipo. Cada recomp necesita tu propia copia del juego original obtenida legalmente, y las descargas vienen solo de las páginas de cada proyecto."
       },
       {
-        "title": "Texto de los logros",
-        "body": "Los títulos y descripciones de los logros los escribimos nosotros o los desarrolladores de los recomps. No copiamos listas oficiales de trofeos ni de logros."
+        "title": "Logros",
+        "body": "Los títulos y descripciones de los logros los escribimos nosotros o los desarrolladores de los recomps. No copiamos listas oficiales de trofeos ni de logros. Los iconos de los logros los suben los desarrolladores de cada juego, que confirman que son originales o que tienen derecho a usarlos, y la moderación los revisa con el conjunto antes de que los vean los jugadores. No se permiten iconos oficiales de trofeos ni de logros, y la moderación los retira."
       },
       {
         "title": "Imágenes",
-        "body": "Nunca usamos logotipos de juegos ni iconos oficiales de trofeos, y no guardamos arte de juegos en nuestros servidores. Las portadas, fondos e iconos vienen de SteamGridDB, elegidos a mano o entre sus imágenes mejor valoradas, y cargados desde sus servidores, y se muestran solo para identificar cada juego. Cada imagen lleva su crédito en la página del juego, con el artista y un enlace a su página en SteamGridDB. Los juegos sin arte usan arte generado."
+        "body": "Nunca usamos logotipos de juegos ni iconos oficiales de trofeos, y no guardamos arte de juegos en nuestros servidores. Las portadas, fondos e iconos de los juegos vienen de SteamGridDB, elegidos a mano o entre sus imágenes mejor valoradas, y cargados desde sus servidores, y se muestran solo para identificar cada juego. Cada imagen lleva su crédito en la página del juego, con el artista y un enlace a su página en SteamGridDB. Los juegos sin arte usan arte generado."
       },
       {
         "title": "Marcas registradas",
@@ -753,6 +753,7 @@
     "review": "Revisar",
     "older": "Anteriores",
     "deletedAccount": "Cuenta eliminada",
+    "deletedGame": "Juego eliminado",
     "reportedBy": "{target}, reportado por {reporter}",
     "until": "Hasta {date}",
     "userTitle": "Revisión de cuenta",
@@ -814,6 +815,15 @@
       "block_game": "Bloqueado en un juego",
       "unblock_game": "Bloqueo de juego levantado"
     },
+    "logCategories": {
+      "label": "Categorías del registro",
+      "players": "Jugadores",
+      "games": "Juegos"
+    },
+    "gameLogActions": {
+      "remove_icon": "Icono retirado"
+    },
+    "noGameActions": "No hay acciones sobre juegos registradas.",
     "report": {
       "button": "Reportar",
       "title": "Reportar contenido",
@@ -931,7 +941,7 @@
       "developers": "Desarrolladores",
       "platformTeam": "Sin desarrolladores: el equipo de RecompAchievements gestiona este juego.",
       "draftHeading": "Borrador",
-      "draftIntro": "Cada logro se compara con el conjunto publicado por su nombre de API. Comprueba que el texto sea original: nunca nombres ni descripciones oficiales de trofeos o logros.",
+      "draftIntro": "Cada logro se compara con el conjunto publicado por su nombre de API. Comprueba que los textos y los iconos sean originales: nunca nombres, descripciones ni iconos oficiales de trofeos o logros.",
       "noDraft": "Este conjunto no tiene un borrador pendiente de revisión.",
       "returnedDraft": "Este borrador se devolvió a sus desarrolladores.",
       "changes": {
@@ -973,7 +983,18 @@
       },
       "publicationRequested": "Publicación solicitada",
       "publishNotRequested": "Sus desarrolladores no solicitaron la publicación, así que este borrador solo se puede aprobar como vista previa o devolver.",
-      "publishNoBuild": "Sus desarrolladores solicitaron la publicación, pero el juego aún no tiene una build verificada. Apruébalo como vista previa o devuélvelo."
+      "publishNoBuild": "Sus desarrolladores solicitaron la publicación, pero el juego aún no tiene una build verificada. Apruébalo como vista previa o devuélvelo.",
+      "icons": {
+        "heading": "Iconos publicados",
+        "intro": "Los iconos que ven ahora los jugadores. Retira uno si es arte oficial de trofeos o logros o incumple las normas de la comunidad: todos los logros del juego que lo usan vuelven al icono genérico, la imagen no se puede volver a subir y se avisa por correo a los desarrolladores.",
+        "none": "Ningún logro publicado tiene icono.",
+        "openLarge": "Abrir a tamaño completo",
+        "remove": "Retirar icono",
+        "removeBody": "El logro vuelve a mostrar el icono genérico, y sus desarrolladores pueden subir otro en un nuevo borrador.",
+        "reasonShared": "Este motivo se envía por correo a los desarrolladores del juego.",
+        "done": "Hecho. El icono está retirado y sus archivos, borrados.",
+        "cacheWarning": "Hecho, pero la imagen puede seguir en caché un tiempo. Avisa a un administrador."
+      }
     },
     "unlocks": {
       "heading": "Logros",
@@ -1210,7 +1231,8 @@
       "unavailable": "Algo salió mal. Vuelve a intentarlo en unos minutos.",
       "no_verified_build": "Registra una build verificada del recomp antes de solicitar la publicación.",
       "already_published": "Este set ya está publicado. Envía el borrador a revisión.",
-      "last_verified_build": "Un juego publicado conserva al menos una build verificada. Registra primero su reemplazo y después retira esta."
+      "last_verified_build": "Un juego publicado conserva al menos una build verificada. Registra primero su reemplazo y después retira esta.",
+      "icon_invalid": "Un icono del borrador ya no se puede usar. Súbelo de nuevo o quítalo."
     },
     "languages": {
       "en": "Inglés",
@@ -1302,7 +1324,34 @@
       "requestPublicationTitle": "¿Solicitar la publicación del set?",
       "requestPublicationBody": "Solicítala solo cuando el set esté completo y el recomp haya integrado el SDK, con su build de lanzamiento registrada abajo como build verificada. Un moderador revisa el borrador; si lo aprueba, el set se publica y los jugadores empiezan a conseguir sus logros. Después, los logros publicados no se pueden eliminar ni renombrar.",
       "publicationNeedsBuild": "Para solicitar la publicación, registra primero la build de lanzamiento del recomp en Builds verificadas.",
-      "inReviewPublication": "Enviado a revisión con solicitud de publicación el {date}. Podrás editarlo de nuevo cuando termine la revisión."
+      "inReviewPublication": "Enviado a revisión con solicitud de publicación el {date}. Podrás editarlo de nuevo cuando termine la revisión.",
+      "icon": "Icono",
+      "iconHint": "Opcional. Una imagen PNG, JPEG o WebP de hasta 500 KB; otras proporciones se recortan a un cuadrado centrado.",
+      "iconRightsFirst": "Confirma los derechos de los iconos arriba para subirlos.",
+      "uploadIcon": "Subir icono",
+      "replaceIcon": "Cambiar icono",
+      "removeIcon": "Quitar icono",
+      "uploading": "Subiendo…",
+      "iconsHint": "Cada logro puede tener su propio icono cuadrado, que se revisa con el borrador. Para subir muchos a la vez, nombra cada archivo con el nombre de API de su logro (BOSS_GASCOIGNE.png).",
+      "iconRights": "Estos iconos son originales o tenemos derecho a usarlos. Ninguno es arte oficial de trofeos o logros de un juego o su plataforma.",
+      "uploadIcons": "Subir iconos",
+      "iconsUploading": "Subiendo icono {current} de {total}…",
+      "iconsAdded": {
+        "one": "{count} icono añadido. Guarda el borrador para conservarlo.",
+        "other": "{count} iconos añadidos. Guarda el borrador para conservarlos."
+      },
+      "iconsUnmatched": "Estos archivos no coinciden con ningún nombre de API: {files}.",
+      "iconsFailed": "Estos archivos no se pudieron subir: {files}.",
+      "iconErrors": {
+        "icon_invalid": "Usa una imagen estática PNG, JPEG o WebP de hasta 500 KB.",
+        "icon_rights_required": "Confirma primero los derechos de los iconos.",
+        "icon_removed": "El equipo de moderación retiró esta imagen y no se puede volver a usar.",
+        "icons_limit": "Este juego tiene demasiados iconos. Los que no se usan se borran en unos días; inténtalo de nuevo entonces.",
+        "icons_unavailable": "La subida de iconos no está disponible ahora. Inténtalo de nuevo más tarde.",
+        "not_found": "No se encuentra este juego.",
+        "rateLimited": "Demasiadas subidas. Espera un momento y vuelve a intentarlo.",
+        "unavailable": "No se pudo subir el icono. Inténtalo de nuevo."
+      }
     },
     "builds": {
       "heading": "Builds verificadas",

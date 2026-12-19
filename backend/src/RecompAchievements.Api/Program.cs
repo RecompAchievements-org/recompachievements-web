@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
 using RecompAchievements.Api.Features.Health;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Presence;
@@ -55,6 +56,7 @@ app.MapGroup("/api/v1")
     .MapPlayerEndpoints()
     .MapPresenceEndpoints()
     .MapBadgeEndpoints()
+    .MapMedalEndpoints()
     .MapProgressEndpoints()
     .MapWallEndpoints()
     .MapGameCommentEndpoints()

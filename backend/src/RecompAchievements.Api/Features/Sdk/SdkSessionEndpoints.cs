@@ -4,6 +4,7 @@ using Npgsql;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Infrastructure;
@@ -291,18 +292,28 @@ internal static class SdkSessionEndpoints
             return CannotCollect();
         }
 
-        var achievementId = await PublishedAchievements(db, session.GameId)
+        var achievement = await PublishedAchievements(db, session.GameId)
             .Where(a => a.ApiKeyName == request.ApiKeyName)
-            .Select(a => (Guid?)a.Id)
+            .Select(a => new { a.Id, a.SetId })
             .FirstOrDefaultAsync(cancellationToken);
-        if (achievementId is null)
+        if (achievement is null)
         {
             return Problem(StatusCodes.Status404NotFound, "unknown_achievement", "No achievement has this apiKeyName in the session's sets");
         }
 
+        // The unlock and the medal it may earn are saved together.
         var hardcore = session.IsHardcore;
-        var result = await RecordUnlockAsync(db, session.UserId, achievementId.Value, session.Id, session.BuildHash, earnedAt, hardcore, cancellationToken);
-        return TypedResults.Ok(new UnlockResponse(request.ApiKeyName, result, hardcore ? UnlockModes.Hardcore : UnlockModes.Softcore));
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await RecordUnlockAsync(db, session.UserId, achievement.Id, session.Id, session.BuildHash, earnedAt, hardcore, cancellationToken);
+        string? medal = null;
+        if (result != UnlockResults.Already)
+        {
+            var raised = await MedalAwards.RaiseAsync(db, session.UserId, [achievement.SetId], session.Id, time.GetUtcNow(), cancellationToken);
+            medal = raised.TryGetValue(achievement.SetId, out var tier) ? MedalTiers.Name(tier) : null;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.Ok(new UnlockResponse(request.ApiKeyName, result, hardcore ? UnlockModes.Hardcore : UnlockModes.Softcore, medal));
     }
 
     private static async Task<Results<Ok<OfflineSessionResponse>, ValidationProblem, ProblemHttpResult>> OfflineAsync(
@@ -351,7 +362,7 @@ internal static class SdkSessionEndpoints
         var names = request.Unlocks.Select(u => u.ApiKeyName).Distinct().ToArray();
         var known = await PublishedAchievements(db, caller.GameId)
             .Where(a => names.Contains(a.ApiKeyName))
-            .ToDictionaryAsync(a => a.ApiKeyName, a => a.Id, cancellationToken);
+            .ToDictionaryAsync(a => a.ApiKeyName, a => (a.Id, a.SetId), cancellationToken);
         var sessionId = request.SessionId!.Value;
 
         // The same offline session sent again records nothing new.
@@ -395,17 +406,31 @@ internal static class SdkSessionEndpoints
         }
 
         var results = new List<UnlockResponse>(request.Unlocks.Length);
+        // The last recorded unlock of each set, in the order sent, carries the medal the batch earned.
+        var lastRecorded = new Dictionary<Guid, int>();
         foreach (var unlock in request.Unlocks)
         {
-            if (!known.TryGetValue(unlock.ApiKeyName, out var achievementId))
+            if (!known.TryGetValue(unlock.ApiKeyName, out var achievement))
             {
                 results.Add(new UnlockResponse(unlock.ApiKeyName, UnlockResults.UnknownAchievement, null));
                 continue;
             }
 
             var result = await RecordUnlockAsync(
-                db, player.UserId, achievementId, sessionId, request.BuildHash, unlock.EarnedAt!.Value.ToUniversalTime(), false, cancellationToken);
+                db, player.UserId, achievement.Id, sessionId, request.BuildHash, unlock.EarnedAt!.Value.ToUniversalTime(), false, cancellationToken);
+            if (result != UnlockResults.Already)
+            {
+                lastRecorded[achievement.SetId] = results.Count;
+            }
+
             results.Add(new UnlockResponse(unlock.ApiKeyName, result, UnlockModes.Softcore));
+        }
+
+        var raised = await MedalAwards.RaiseAsync(db, player.UserId, lastRecorded.Keys, sessionId, now, cancellationToken);
+        foreach (var (setId, tier) in raised)
+        {
+            var index = lastRecorded[setId];
+            results[index] = results[index] with { Medal = MedalTiers.Name(tier) };
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -413,7 +438,7 @@ internal static class SdkSessionEndpoints
         return TypedResults.Ok(new OfflineSessionResponse([.. results]));
     }
 
-    private static OfflineSessionResponse Replayed(OfflineSessionRequest request, Dictionary<string, Guid> known) =>
+    private static OfflineSessionResponse Replayed(OfflineSessionRequest request, Dictionary<string, (Guid Id, Guid SetId)> known) =>
         new([.. request.Unlocks.Select(unlock => known.ContainsKey(unlock.ApiKeyName)
             ? new UnlockResponse(unlock.ApiKeyName, UnlockResults.Already, UnlockModes.Softcore)
             : new UnlockResponse(unlock.ApiKeyName, UnlockResults.UnknownAchievement, null))]);

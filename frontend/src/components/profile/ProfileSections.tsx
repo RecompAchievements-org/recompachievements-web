@@ -5,7 +5,8 @@ import { GameArt } from "@/components/game/GameArt";
 import { consoleName } from "@/components/game/names";
 import { PreviewNotice } from "@/components/game/PreviewNotice";
 import { PlaytimeText, ProgressBar, progressLine, ProgressRow } from "@/components/progress/ProgressRow";
-import { sampleMedals, sampleSubsets, type MedalTier } from "@/components/progress/sampleProgress";
+import { MedalIcon, medalClasses } from "@/components/progress/MedalIcon";
+import { sampleSubsets } from "@/components/progress/sampleProgress";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,17 +17,18 @@ import { formatNumber, plural } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocale, getMessages } from "@/i18n/server";
 import { getGames, type GameSummary } from "@/lib/api/games";
-import { completionPercent, getPlayerProgress, type PlayerProgress } from "@/lib/api/progress";
+import { completionPercent, getPlayerProgress, type PlayerProgress, type ProgressGame } from "@/lib/api/progress";
 import { visitor } from "@/lib/auth/session";
+import { medalTiers } from "@/lib/medals";
 
 // Recent achievements: same-height list rows in one panel, like the home page's Playing Now.
 const recentPanelClasses = "rounded-xl border border-border bg-surface p-2";
 const recentListClasses = "grid grid-cols-1 gap-1 sm:grid-cols-2";
 const recentRowClasses = "flex h-16 min-w-0 items-center gap-3 rounded-lg px-2 transition-colors hover:bg-surface-raised";
 
-/** The player sections of the public profile. Recent achievements, completion, and last game
- *  played come from the player's real unlocks; medals and subsets are labeled sample data built
- *  from real games until scoring exists.
+/** The player sections of the public profile. Medals, recent achievements, completion, and last
+ *  game played come from the player's real unlocks; subsets are labeled sample data built from real
+ *  games until subsets exist.
 **/
 export async function ProfileSections({ username }: { username: string }) {
   const locale = await getLocale();
@@ -46,7 +48,8 @@ export async function ProfileSections({ username }: { username: string }) {
   }
 
   const { recent, games: rows } = progress;
-  const medals = sampleMedals(games);
+  // Every tier gets a card, held or not, in the fixed order.
+  const medals = medalTiers.map((tier) => progress.medals.find((medal) => medal.tier === tier) ?? { tier, total: 0, featured: [] });
   const medalsEarned = medals.reduce((sum, medal) => sum + medal.total, 0);
   const subsets = sampleSubsets(games);
   const subsetCounts = {
@@ -57,19 +60,17 @@ export async function ProfileSections({ username }: { username: string }) {
 
   return (
     <>
-      <PreviewNotice title={messages.progress.sampleTitle} text={profile.sampleText} />
-
       <ProfileSection title={profile.medalsHeading} aside={<Badge tone="gold">{plural(locale, medalsEarned, profile.medalsCount)}</Badge>}>
         {/** Platinum is the large square; Gold and Silver are two rows beside it (below it on phones). **/}
         <ul className={medalGridClasses}>
           {medals.map(({ tier, featured, total }) => {
             const isPlatinum = tier === "platinum";
-            const hasMedal = featured.length > 0;
+            const hasMedal = total > 0;
             const tierColor = hasMedal ? medalClasses[tier] : "text-muted";
                         return (
               <li key={tier} className={`flex min-w-0 flex-col rounded-xl border border-border bg-surface px-3 pt-3 ${isPlatinum ? "sm:row-span-2" : ""}`}>
                 <div className="flex items-center gap-3 pb-3">
-                  <MedalIcon className={`size-10 shrink-0 ${medalClasses[tier]} ${hasMedal ? "" : "opacity-35"}`} />
+                  <MedalIcon tier={tier} className={`size-10 shrink-0 ${medalClasses[tier]} ${hasMedal ? "" : "opacity-35"}`} />
                   <h3 className={`min-w-0 flex-1 font-display font-semibold text-lg ${tierColor}`}>
                     {profile.medalTiers[tier]}
                   </h3>
@@ -173,6 +174,7 @@ export async function ProfileSections({ username }: { username: string }) {
       </ProfileSection>
 
       <ProfileSection title={profile.subsetsHeading}>
+        <PreviewNotice title={profile.subsetsSampleTitle} text={profile.subsetsSampleNote} />
         <dl className="grid grid-cols-2 gap-3">
           {(["mastered", "beaten"] as const).map((status) => (
             <div key={status} className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-3 sm:flex-row sm:items-baseline sm:justify-between sm:p-4">
@@ -221,7 +223,7 @@ export async function ProfileSections({ username }: { username: string }) {
 const subsetStatusClasses = { mastered: "text-success", beaten: "text-accent" } as const;
 
 // A game a medal features: its square icon, name, and original platform.
-function MedalGame({ game, href, large }: { game: GameSummary; href: string; large: boolean }) {
+function MedalGame({ game, href, large }: { game: ProgressGame; href: string; large: boolean }) {
   return (
     <Link href={href} className="-mx-2 flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 transition-colors hover:bg-surface-raised">
       <GameArt image={game.art?.icon ?? game.art?.cover} game={game} variant="thumb" sizes="40px" className="size-10 shrink-0" />
@@ -236,22 +238,6 @@ function MedalGame({ game, href, large }: { game: GameSummary; href: string; lar
 }
 
 const medalGridClasses = "grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:grid-rows-2";
-
-const medalClasses: Record<MedalTier, string> = {
-  platinum: "text-medal-platinum",
-  gold: "text-medal-gold",
-  silver: "text-medal-silver",
-};
-
-// The site's own medal (hexagon and star), so medals never resemble a platform's official icons.
-function MedalIcon({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
-      <path d="M24 3 42 13.5v21L24 45 6 34.5v-21z" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="m24 13 3.2 7.2 7.8.8-5.9 5.2 1.7 7.7-6.8-4-6.8 4 1.7-7.7L13 21l7.8-.8z" fill="currentColor" />
-    </svg>
-  );
-}
 
 // The short note a section shows while the player has nothing to list in it.
 function EmptyLegend({ text }: { text: string }) {
@@ -274,7 +260,6 @@ function ProfileSection({ title, aside, children }: { title: string; aside?: Rea
 export function ProfileSectionsSkeleton() {
   return (
     <>
-      <Skeleton className="h-24 w-full rounded-xl" />
       <SkeletonText widths={["w-44"]} className="font-display text-2xl" />
       <div className={medalGridClasses}>
         <Skeleton className="min-h-[17.5rem] rounded-xl sm:row-span-2 sm:min-h-[18.25rem]" />
@@ -303,6 +288,7 @@ export function ProfileSectionsSkeleton() {
         <Skeleton key={index} className="h-[6.5rem] rounded-xl" />
       ))}
       <SkeletonText widths={["w-44"]} className="font-display text-2xl" />
+      <Skeleton className="h-24 w-full rounded-xl" />
       <div className="grid grid-cols-2 gap-3">
         {[0, 1].map((index) => (
           <Skeleton key={index} className="h-[4.5rem] rounded-xl sm:h-14" />

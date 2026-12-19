@@ -248,7 +248,7 @@
     "sections": [
       {
         "title": "O que coletamos",
-        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, se você mostra o que está jogando, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador, os emblemas que você tem e os que você destaca, os comentários do seu mural, seu progresso de conquistas e quanto tempo você jogou cada jogo. Enquanto você joga, seu perfil e a página inicial também mostram o jogo e o que você está fazendo nele, a menos que você desative isso em Configurações; o número de jogadores online sempre conta você, sem seu nome. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
+        "body": "Conta: seu nome de usuário, seu e-mail (depois que você o confirma), uma senha protegida por hash seguro se você definir uma, o idioma do site e, se você entrar com Discord ou GitHub, o ID da sua conta nessa plataforma (e o e-mail dela, só quando a plataforma informa que está verificado e você o usa na sua conta). Também registramos se você quer receber e-mails sobre comentários no seu mural, se você mostra o que está jogando, quando o último foi enviado, quando sua conta foi criada e alterada pela última vez, sua última atividade e se ela está ativada. Seu perfil público mostra seu nome de usuário, quando você entrou, o dia da sua última atividade (nunca o horário), sua função se você for moderador ou administrador, os emblemas que você tem e os que você destaca, as medalhas de conclusão que você conquista e os jogos que você destaca nelas, os comentários do seu mural, seu progresso de conquistas e quanto tempo você jogou cada jogo. Enquanto você joga, seu perfil e a página inicial também mostram o jogo e o que você está fazendo nele, a menos que você desative isso em Configurações; o número de jogadores online sempre conta você, sem seu nome. Seu e-mail e suas plataformas conectadas nunca são mostrados. Não guardamos seu endereço IP."
       },
       {
         "title": "Comentários",
@@ -383,7 +383,8 @@
       "already_restored": "Esta conquista já foi restaurada.",
       "already_blocked": "Este jogador já está bloqueado neste jogo.",
       "not_blocked": "Este jogador não está bloqueado neste jogo.",
-      "badges_invalid": "Escolha emblemas que você tem, cada um uma vez só, dentro dos limites."
+      "badges_invalid": "Escolha emblemas que você tem, cada um uma vez só, dentro dos limites.",
+      "medals_invalid": "Escolha jogos em que você tem uma medalha desse nível, cada um uma vez só, dentro dos limites."
     },
     "signIn": {
       "metaTitle": "Entrar",
@@ -590,6 +591,22 @@
       "save": "Salvar emblemas",
       "saving": "Salvando…",
       "saved": "Seus emblemas em destaque foram salvos."
+    },
+    "medals": {
+      "heading": "Medalhas",
+      "intro": "Escolha os jogos que os cartões de medalhas do seu perfil destacam: até quatro em Platina e um em Ouro e em Prata. Cartões com menos escolhidos mostram suas medalhas mais recentes.",
+      "none": "Você ainda não tem medalhas. Termine a história de um jogo para ganhar Prata, no hardcore para Ouro, e desbloqueie todas as conquistas no hardcore para Platina.",
+      "unavailable": "Não conseguimos carregar suas medalhas. Tente de novo em instantes.",
+      "cardList": "Cartão de {tier} ({count}/{max})",
+      "cardEmpty": "Suas medalhas mais recentes deste nível são exibidas.",
+      "feature": "Destacar",
+      "toggle": "Destacar {game} no cartão de {tier}",
+      "moveUp": "Subir {game}",
+      "moveDown": "Descer {game}",
+      "remove": "Remover {game}",
+      "save": "Salvar medalhas",
+      "saving": "Salvando…",
+      "saved": "Suas medalhas em destaque foram salvas."
     }
   },
   "link": {
@@ -633,14 +650,18 @@
     "loading": "Carregando o progresso de conclusão…",
     "unavailable": "Não conseguimos carregar este progresso. Tente de novo em alguns minutos.",
     "photoAlt": "Foto de perfil padrão",
-    "sampleTitle": "Dados de exemplo",
     "averageCompletion": "Conclusão média",
     "achievementsUnlocked": "Conquistas desbloqueadas",
     "pointsEarned": "Pontos obtidos",
     "gamesHeading": "Jogos",
     "noGames": "Nenhum jogo jogado ainda.",
     "gameLine": "{unlocked} de {total} conquistas · {points}",
-    "playtime": "Tempo de jogo: {time}"
+    "playtime": "Tempo de jogo: {time}",
+    "medals": {
+      "platinum": "Medalha de platina",
+      "gold": "Medalha de ouro",
+      "silver": "Medalha de prata"
+    }
   },
   "profile": {
     "metaTitle": "Perfil do jogador",
@@ -648,7 +669,6 @@
     "unavailable": "Não conseguimos carregar este perfil. Tente de novo em alguns minutos.",
     "progressLink": "Progresso de conclusão",
     "settingsLink": "Configurações da conta",
-    "sampleText": "As medalhas e subsets desta página são exemplos, não o progresso real desta pessoa. Os reais virão com as pontuações.",
     "sectionsUnavailable": "Não conseguimos carregar esta seção. Tente de novo em alguns minutos.",
     "medalsHeading": "Medalhas conquistadas",
     "medalTiers": {
@@ -660,6 +680,8 @@
     "noAchievements": "Nenhuma conquista obtida",
     "medalTotal": "Total",
     "subsetsHeading": "Subsets conquistados",
+    "subsetsSampleTitle": "Dados de exemplo",
+    "subsetsSampleNote": "Estes subsets são exemplos, não o progresso real desta pessoa. Os reais virão quando os jogos adicionarem subsets.",
     "subsetCounters": {
       "mastered": "Masterizados",
       "beaten": "Zerados"
@@ -1030,7 +1052,12 @@
       "downgraded": "Mudada para softcore",
       "restored": "Restaurada por {moderator} · {date}",
       "by": "{moderator} · {date}",
-      "original": "Obtida em {date}"
+      "original": "Obtida em {date}",
+      "medalHeld": "Medalha: {medal}.",
+      "medalSince": "Medalha: {medal}, conquistada em {date}.",
+      "noMedalYet": "Sem medalha neste jogo.",
+      "medalChanged": "Medalha: {from} → {to}.",
+      "noMedal": "nenhuma"
     }
   },
   "rules": {

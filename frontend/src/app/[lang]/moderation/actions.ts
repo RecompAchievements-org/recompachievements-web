@@ -3,13 +3,13 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLocale, localizePath } from "@/i18n/config";
-import { runModeration, type ModerationOperation, type UserRole } from "@/lib/api/moderation";
+import { runModeration, type MedalChange, type ModerationOperation, type UserRole } from "@/lib/api/moderation";
 import { errorFrom, usernamePattern, type AuthError } from "@/lib/auth/forms";
 import { visitor } from "@/lib/auth/session";
 
 export type ModerationState =
   | { status: "idle" }
-  | { status: "done"; cachePurged: boolean; heldWithoutEvidence: boolean }
+  | { status: "done"; cachePurged: boolean; heldWithoutEvidence: boolean; medal: MedalChange | null }
   | { status: "error"; error: AuthError };
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,7 +105,7 @@ export async function moderationAction(_previous: ModerationState, formData: For
   try {
     const result = await runModeration(operation, await visitor());
     state = result.ok
-      ? { status: "done", cachePurged: result.data.cachePurged, heldWithoutEvidence: result.data.status === "held_without_evidence" }
+      ? { status: "done", cachePurged: result.data.cachePurged, heldWithoutEvidence: result.data.status === "held_without_evidence", medal: result.data.medal ?? null }
       : { status: "error", error: errorFrom(result) };
   } catch (error) {
     console.error("A moderation action failed", error);

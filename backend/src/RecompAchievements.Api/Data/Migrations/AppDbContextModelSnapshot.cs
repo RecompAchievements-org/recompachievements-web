@@ -550,6 +550,10 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AddedRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("added_revision");
+
                     b.Property<string>("ApiKeyName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -833,6 +837,116 @@ namespace RecompAchievements.Api.Data.Migrations
                         .HasDatabaseName("ix_games_slug");
 
                     b.ToTable("games", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Medals.UserMedalEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("FromTier")
+                        .HasColumnType("integer")
+                        .HasColumnName("from_tier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("SetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_id");
+
+                    b.Property<int?>("ToTier")
+                        .HasColumnType("integer")
+                        .HasColumnName("to_tier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_medal_events");
+
+                    b.HasIndex("SetId")
+                        .HasDatabaseName("ix_user_medal_events_set_id");
+
+                    b.HasIndex("UserId", "SetId")
+                        .HasDatabaseName("ix_user_medal_events_user_id_set_id");
+
+                    b.ToTable("user_medal_events", (string)null);
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Medals.UserSetMedal", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("SetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_id");
+
+                    b.Property<int>("EarnedSetRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("earned_set_revision");
+
+                    b.Property<int?>("FeaturedPosition")
+                        .HasColumnType("integer")
+                        .HasColumnName("featured_position");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier");
+
+                    b.Property<DateTimeOffset?>("Tier1At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tier_1_at");
+
+                    b.Property<DateTimeOffset?>("Tier2At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tier_2_at");
+
+                    b.Property<DateTimeOffset?>("Tier3At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tier_3_at");
+
+                    b.Property<DateTimeOffset>("UpgradedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("upgraded_at");
+
+                    b.HasKey("UserId", "SetId")
+                        .HasName("pk_user_set_medals");
+
+                    b.HasIndex("SetId")
+                        .HasDatabaseName("ix_user_set_medals_set_id");
+
+                    b.HasIndex("UserId", "Tier", "FeaturedPosition")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_set_medals_user_id_tier_featured_position")
+                        .HasFilter("featured_position IS NOT NULL");
+
+                    b.ToTable("user_set_medals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_set_medals_featured_position", "featured_position BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_user_set_medals_tier", "tier BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.GameBlock", b =>
@@ -1946,6 +2060,40 @@ namespace RecompAchievements.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_achievement_sets_games_game_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Medals.UserMedalEvent", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.AchievementSet", null)
+                        .WithMany()
+                        .HasForeignKey("SetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_medal_events_achievement_sets_set_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_medal_events_users_user_id");
+                });
+
+            modelBuilder.Entity("RecompAchievements.Api.Features.Medals.UserSetMedal", b =>
+                {
+                    b.HasOne("RecompAchievements.Api.Features.Games.AchievementSet", null)
+                        .WithMany()
+                        .HasForeignKey("SetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_set_medals_achievement_sets_set_id");
+
+                    b.HasOne("RecompAchievements.Api.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_set_medals_users_user_id");
                 });
 
             modelBuilder.Entity("RecompAchievements.Api.Features.Moderation.GameBlock", b =>

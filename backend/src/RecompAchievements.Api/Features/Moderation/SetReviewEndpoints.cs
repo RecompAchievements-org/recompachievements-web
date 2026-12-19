@@ -146,6 +146,7 @@ internal static partial class ModerationEndpoints
                     Description = input.Description,
                     RarityTier = input.RarityTier,
                     Kind = input.Kind,
+                    AddedRevision = set.Revision + 1,
                 };
                 db.Achievements.Add(achievement);
             }

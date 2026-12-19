@@ -10,6 +10,7 @@ import { interpolate } from "@/i18n/format";
 import type { Messages } from "@/i18n/server";
 import type { ModerationGameDetail, ModerationSession, ModerationUnlock, UnlockRemoval } from "@/lib/api/moderation";
 import { cx } from "@/lib/cx";
+import type { MedalTier } from "@/lib/medals";
 
 type Labels = Messages["moderation"]["unlocks"];
 
@@ -17,8 +18,10 @@ type Labels = Messages["moderation"]["unlocks"];
 export type ShownUnlock = ModerationUnlock & { earnedText: string; hardcoreText: string | null; sessionNumber: number | null };
 export type ShownSession = ModerationSession & { number: number; startedText: string; endedText: string | null; downgradedText: string | null };
 export type ShownRemoval = UnlockRemoval & { removedText: string; originalText: string; restoredText: string | null };
-export type ShownGameDetail = Omit<ModerationGameDetail, "unlocks" | "sessions" | "removals" | "block"> & {
+export type ShownGameDetail = Omit<ModerationGameDetail, "unlocks" | "sessions" | "removals" | "block" | "medal"> & {
   block: { moderatorUsername: string | null; reason: string; createdText: string } | null;
+  // The current medal and when its tier was reached.
+  medal: { tier: MedalTier; reachedText: string | null } | null;
   unlocks: ShownUnlock[];
   sessions: ShownSession[];
   removals: ShownRemoval[];
@@ -38,6 +41,7 @@ export function UnlockReview({
   doneLabel,
   cancelLabel,
   deletedAccount,
+  tierNames,
   errors,
 }: {
   detail: ShownGameDetail;
@@ -49,6 +53,7 @@ export function UnlockReview({
   doneLabel: string;
   cancelLabel: string;
   deletedAccount: string;
+  tierNames: Record<MedalTier, string>;
   errors: Messages["auth"]["errors"];
 }) {
   const [state, action, pending] = useActionState(moderationAction, { status: "idle" } satisfies ModerationState);
@@ -72,7 +77,25 @@ export function UnlockReview({
   return (
     <div className="flex flex-col gap-5">
       {state.status === "error" && <FormMessage message={errors[state.error]} />}
-      {state.status === "done" && <FormMessage tone="success" message={doneLabel} />}
+      {state.status === "done" && (
+        <FormMessage
+          tone="success"
+          message={
+            state.medal
+              ? `${doneLabel} ${interpolate(labels.medalChanged, {
+                  from: state.medal.from ? tierNames[state.medal.from] : labels.noMedal,
+                  to: state.medal.to ? tierNames[state.medal.to] : labels.noMedal,
+                })}`
+              : doneLabel
+          }
+        />
+      )}
+
+      <p className="text-sm text-muted">
+        {detail.medal
+          ? interpolate(detail.medal.reachedText ? labels.medalSince : labels.medalHeld, { medal: tierNames[detail.medal.tier], date: detail.medal.reachedText ?? "" })
+          : labels.noMedalYet}
+      </p>
 
       <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className={cx("text-sm wrap-anywhere", detail.block ? "text-gold" : "text-muted")}>

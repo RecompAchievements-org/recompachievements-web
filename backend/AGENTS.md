@@ -155,6 +155,14 @@ Testcontainers.
 - Unlock moderation (`ModerationEndpoints.Unlocks.cs`) writes each removed or downgraded unlock to
   `unlock_removals` in the same transaction as the change and its audit entry, never deletes those
   rows (a restore marks them), and emails the player only after the commit.
+- **Completion medals** (`Features/Medals/`) follow `docs/achievement-system.md` through
+  `MedalRules` (pure, unit-tested). Every change to `user_unlocks` updates the set's medal in the
+  same transaction: gameplay through `MedalAwards.RaiseAsync`, which only ever raises it, and
+  moderator actions through `MedalAwards.RecalculateAsync`, which may lower, remove, or raise it
+  and never counts achievements added after the medal was earned (`added_revision`, set when an
+  approval adds an achievement). Both hold the player-and-set lock before reading unlocks, so
+  simultaneous unlocks can't miss a medal; a new path that writes unlocks must do the same. Every
+  change adds a `user_medal_events` row.
 - Each Phase 3 change adds only the tables it uses (RULE-005). Until Phase 3 reaches `main`, its
   schema lives in one migration, `DeveloperPortal`: a later PR removes it, restores the snapshot
   from `main`, and adds it again with its own changes (see "Database and migrations").

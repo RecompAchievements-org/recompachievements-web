@@ -5,6 +5,7 @@ import type { ForumPostSummary } from "@/lib/api/forum";
 import { getGame, getGames, type GameDetail } from "@/lib/api/games";
 import type { PlatformStats, PlayerPresence, Presence, PresenceGame } from "@/lib/api/presence";
 import type { GameProgress, PlayerGameUnlocks, PlayerProgress, RecentUnlock } from "@/lib/api/progress";
+import { medalTiers, type MedalTier } from "@/lib/medals";
 import { getDevOptions } from "./options";
 
 /** Mock data for the local developer menu, to check the presence, playtime, progress, and news
@@ -129,9 +130,11 @@ export async function devPlaytime(index: number): Promise<number | null> {
 }
 
 /** Mock achievement progress over up to four real games: one complete, one mostly done, one
- *  started, and one with a single unlock, each mostly hardcore, played a few days apart.
+ *  started, and one with a single unlock, each mostly hardcore, played a few days apart. The
+ *  complete one holds Platinum and the mostly done one Silver; Gold stays empty to show that card.
 **/
 const progressShares = [1, 0.64, 0.25, 0];
+const progressMedals: (MedalTier | null)[] = ["platinum", "silver", null, null];
 const progressPlaytimes = [123 * 3600 + 40 * 60, 18 * 3600 + 20 * 60, 3 * 3600 + 5 * 60, 25 * 60];
 const dayMs = 24 * 60 * 60 * 1000;
 const hourMs = 60 * 60 * 1000;
@@ -175,13 +178,19 @@ export async function devProgress(locale: Locale): Promise<PlayerProgress | null
       points: earned.reduce((sum, achievement) => sum + achievement.points, 0),
       lastPlayedOn: new Date(lastPlayed).toISOString().slice(0, 10),
       playedSeconds: progressPlaytimes[index],
+      medal: progressMedals[index],
     };
+  });
+  const medals = medalTiers.map((tier) => {
+    const featured = games.filter((game) => game.medal === tier).map((game) => game.game);
+    return { tier, total: featured.length, featured };
   });
 
   return {
     unlocked: games.reduce((sum, game) => sum + game.unlocked, 0),
     hardcoreUnlocked: games.reduce((sum, game) => sum + game.hardcoreUnlocked, 0),
     points: games.reduce((sum, game) => sum + game.points, 0),
+    medals,
     games,
     // Sorted by the full time, then sent as whole UTC days like the API's dates.
     recent: recent
@@ -208,7 +217,7 @@ export async function devGameUnlocks(slug: string): Promise<PlayerGameUnlocks | 
     const unlockedOn = new Date(now - position * hourMs).toISOString().slice(0, 10);
     return { apiKeyName: achievement.apiKeyName, unlockedOn, hardcoreOn: isHardcore(position) ? unlockedOn : null };
   });
-  return { unlocks, playedSeconds: progressPlaytimes[1] };
+  return { unlocks, playedSeconds: progressPlaytimes[1], medal: progressMedals[1] };
 }
 
 /** Mock news posts for the home page's Latest News row: two pinned, then recent ones a few days

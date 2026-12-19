@@ -248,7 +248,7 @@
     "sections": [
       {
         "title": "What We Collect",
-        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, whether you show what you’re playing, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, the badges you hold and the ones you feature, comments on your wall, your achievement progress, and how long you’ve played each game. While you play, your profile and the home page also show the game and what you’re doing in it, unless you turn this off in Settings; the number of players online always counts you, without your name. Your email and connected platforms are never shown. We don’t store your IP address."
+        "body": "Account: your username, email address (once you confirm it), a securely hashed password if you set one, the site language, and, if you sign in with Discord or GitHub, that platform’s account ID (and its email, only when the platform says it’s verified and you use it for your account). We also record whether you want emails about comments on your wall, whether you show what you’re playing, when you were last sent one, when your account was created and last changed, when you were last active, and whether it’s enabled. Your public profile shows your username, when you joined, the day you were last active (never the time), your role if you’re a moderator or admin, the badges you hold and the ones you feature, the completion medals you earn and the games you feature on them, comments on your wall, your achievement progress, and how long you’ve played each game. While you play, your profile and the home page also show the game and what you’re doing in it, unless you turn this off in Settings; the number of players online always counts you, without your name. Your email and connected platforms are never shown. We don’t store your IP address."
       },
       {
         "title": "Comments",
@@ -383,7 +383,8 @@
       "already_restored": "This achievement was already restored.",
       "already_blocked": "This player is already blocked from this game.",
       "not_blocked": "This player isn’t blocked from this game.",
-      "badges_invalid": "Choose badges you hold, each once, within the limits."
+      "badges_invalid": "Choose badges you hold, each once, within the limits.",
+      "medals_invalid": "Choose games where you hold a medal of that tier, each once, within the limits."
     },
     "signIn": {
       "metaTitle": "Sign In",
@@ -590,6 +591,22 @@
       "save": "Save Badges",
       "saving": "Saving…",
       "saved": "Your featured badges were saved."
+    },
+    "medals": {
+      "heading": "Medals",
+      "intro": "Choose the games your profile’s medal cards feature: up to four on Platinum and one each on Gold and Silver. Cards with fewer chosen show your most recent medals.",
+      "none": "You don’t have any medals yet. Finish a game’s story to earn Silver, in hardcore for Gold, and unlock every achievement in hardcore for Platinum.",
+      "unavailable": "We couldn’t load your medals. Try again in a moment.",
+      "cardList": "{tier} card ({count}/{max})",
+      "cardEmpty": "Your most recent medals of this tier are shown.",
+      "feature": "Feature",
+      "toggle": "Feature {game} on the {tier} card",
+      "moveUp": "Move {game} up",
+      "moveDown": "Move {game} down",
+      "remove": "Remove {game}",
+      "save": "Save Medals",
+      "saving": "Saving…",
+      "saved": "Your featured medals were saved."
     }
   },
   "link": {
@@ -633,14 +650,18 @@
     "loading": "Loading completion progress…",
     "unavailable": "We couldn’t load this progress right now. Please try again in a few minutes.",
     "photoAlt": "Default profile photo",
-    "sampleTitle": "Sample Data",
     "averageCompletion": "Average Completion",
     "achievementsUnlocked": "Achievements Unlocked",
     "pointsEarned": "Points Earned",
     "gamesHeading": "Games",
     "noGames": "No games played yet.",
     "gameLine": "{unlocked} of {total} achievements · {points}",
-    "playtime": "Playtime: {time}"
+    "playtime": "Playtime: {time}",
+    "medals": {
+      "platinum": "Platinum medal",
+      "gold": "Gold medal",
+      "silver": "Silver medal"
+    }
   },
   "profile": {
     "metaTitle": "Player Profile",
@@ -648,7 +669,6 @@
     "unavailable": "We couldn’t load this profile right now. Please try again in a few minutes.",
     "progressLink": "Completion Progress",
     "settingsLink": "Account Settings",
-    "sampleText": "Medals and subsets on this page are examples, not this player’s real progress. Real ones will come with scoring.",
     "sectionsUnavailable": "We couldn’t load this section right now. Please try again in a few minutes.",
     "medalsHeading": "Medals Earned",
     "medalTiers": {
@@ -660,6 +680,8 @@
     "noAchievements": "No achievements earned",
     "medalTotal": "Total",
     "subsetsHeading": "Subsets Earned",
+    "subsetsSampleTitle": "Sample Data",
+    "subsetsSampleNote": "These subsets are examples, not this player’s real progress. Real ones will come when games add subsets.",
     "subsetCounters": {
       "mastered": "Mastered",
       "beaten": "Beaten"
@@ -1030,7 +1052,12 @@
       "downgraded": "Made softcore",
       "restored": "Restored by {moderator} · {date}",
       "by": "{moderator} · {date}",
-      "original": "Was earned {date}"
+      "original": "Was earned {date}",
+      "medalHeld": "Medal: {medal}.",
+      "medalSince": "Medal: {medal}, reached {date}.",
+      "noMedalYet": "No medal in this game.",
+      "medalChanged": "Medal: {from} → {to}.",
+      "noMedal": "none"
     }
   },
   "rules": {

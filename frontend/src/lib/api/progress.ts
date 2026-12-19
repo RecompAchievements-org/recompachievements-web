@@ -1,6 +1,7 @@
 import "server-only";
 import type { Locale } from "@/i18n/config";
 import { devGameUnlocks, devMockPlayer, devPlaytime, devProgress, devProgressOn } from "@/lib/devtools/mocks";
+import type { MedalTier } from "@/lib/medals";
 import { apiSend, type ApiResult, type VisitorContext } from "./client";
 import type { GameArt, RarityTier, SetStatus } from "./games";
 
@@ -22,6 +23,15 @@ export interface GameProgress {
   lastPlayedOn: string;
   // Time played online, in seconds.
   playedSeconds: number;
+  // The player's medal for the game, if any.
+  medal: MedalTier | null;
+}
+
+// How many medals of a tier the player holds and the games its profile card features, in order.
+export interface MedalSummary {
+  tier: MedalTier;
+  total: number;
+  featured: ProgressGame[];
 }
 
 export interface RecentUnlock {
@@ -35,11 +45,12 @@ export interface RecentUnlock {
   unlockedOn: string;
 }
 
-// Games come most recently played first.
+// Games come most recently played first; medals has one entry per tier, Platinum first.
 export interface PlayerProgress {
   unlocked: number;
   hardcoreUnlocked: number;
   points: number;
+  medals: MedalSummary[];
   games: GameProgress[];
   recent: RecentUnlock[];
 }
@@ -51,10 +62,11 @@ export interface GameUnlock {
   hardcoreOn: string | null;
 }
 
-// A player's achievements in one game and the time they've played it online, in seconds.
+// A player's achievements in one game, the time they've played it online in seconds, and their medal for it.
 export interface PlayerGameUnlocks {
   unlocks: GameUnlock[];
   playedSeconds: number;
+  medal: MedalTier | null;
 }
 
 /** Progress changes with every unlock, so it's loaded per request (never cached) with the
@@ -66,7 +78,7 @@ export async function getPlayerProgress(username: string, locale: Locale, visito
   const mockPlayer = !loaded.ok && loaded.status === 404 ? await devMockPlayer(username, locale) : null;
   if (!loaded.ok && !mockPlayer) return loaded;
   const mock = await devProgress(locale);
-  const progress = mock ?? (loaded.ok ? loaded.data : { unlocked: 0, hardcoreUnlocked: 0, points: 0, games: [], recent: [] });
+  const progress = mock ?? (loaded.ok ? loaded.data : { unlocked: 0, hardcoreUnlocked: 0, points: 0, medals: [], games: [], recent: [] });
   const games = await Promise.all(progress.games.map(async (game, index) => ({ ...game, playedSeconds: (await devPlaytime(index)) ?? game.playedSeconds })));
   return { ok: true, status: 200, data: { ...progress, games } };
 }

@@ -22,8 +22,9 @@ traditional emulators.
 > in the developer portal, and the stable SDK API (`/api/sdk/v1`) links games to player accounts and
 > records sessions and unlocks, which game pages and profiles show, and players earn badges. Profiles
 > and the home page show who is playing right now, with each game's presence text, and playtime. Recomps
-> already collecting achievements are highlighted as **Ready to Play**, crediting their developers. Medals,
-> subsets, and scores are still previews with sample data. The website has no versions: it improves over time.
+> already collecting achievements are highlighted as **Ready to Play**, crediting their developers. Players
+> earn **completion medals** from their unlocks; subsets and scores are still previews with sample data. The
+> website has no versions: it improves over time.
 
 ---
 
@@ -113,7 +114,8 @@ What that means for design decisions:
   e.g. `GET /api/v1/games/{slug}`, `POST /api/v1/auth/sign-in`, `GET /api/v1/auth/me`,
   `GET /api/v1/games/ready` (the Ready to Play games, with their credits),
   `GET /api/v1/presence` (who is playing now), `GET /api/v1/presence/history` (players online over
-  the last 24 hours), and
+  the last 24 hours), `GET /api/v1/users/{username}/progress` (a player's completion, medals, and
+  recent achievements), and
   `GET /api/v1/stats` (platform totals).
 - **Game client / SDK API — `/api/sdk/v1/...`** (live at `https://api.recompachievements.org`):
   called only by the SDK. Every request is signed with the game's key; players link a game once with a short code
@@ -121,7 +123,8 @@ What that means for design decisions:
   - `POST /link/start`, `POST /link/poll` — the device link; `DELETE /token` signs the game out.
   - `POST /sessions` — records the executable's build hash, toggles, and active mods, and returns
     whether the session can be hardcore, the achievements, and the player's unlocks.
-  - `POST /sessions/{id}/unlocks` — records an unlock after server-side integrity checks;
+  - `POST /sessions/{id}/unlocks` — records an unlock after server-side integrity checks, and says
+    when it earned or upgraded the set's medal;
     `PATCH /sessions/{id}`, `…/heartbeat`, and `…/end` report changes, presence, and the end.
   - `POST /offline-sessions` — syncs a session played without a connection (softcore).
 
@@ -141,7 +144,9 @@ Gold, and Platinum** medals; subsets award **Beaten** and **Mastered**. Medals c
 never downgraded by gameplay, even when playing later with in-game hacks. If achievements weren't
 legitimately earned (forged unlocks, or earned with a hidden hack), a moderator can remove them,
 which also removes their points and lowers or removes the medal. Removed achievements can be earned
-again legitimately; repeat or serious cheaters have their accounts disabled.
+again legitimately; repeat or serious cheaters have their accounts disabled. Medals are awarded with
+the unlock that earns them (`user_set_medals`, with their history in `user_medal_events`), and
+players choose in Settings which games each medal card on their profile features.
 
 Games and their achievement sets live in the platform's database. Admins create games and choose
 which are **featured** on the homepage; each game's developers manage it in the **developer
@@ -244,18 +249,18 @@ verified build.
 | `/forgot-password`, `/reset-password` | Set or reset a password through an emailed link |
 | `/welcome` | After a Discord/GitHub sign-up: shows the account email (or that there is none yet) and picks the username |
 | `/account` | Sends signed-in players to their own profile |
-| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver), last game played with its playtime, last achievements earned, completion with playtime per game, and subsets earned (Mastered and Beaten); medals and subsets are labeled sample data for now. All of it sits beside a card with the username on top, a green line saying what the player is playing right now, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
-| `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, email, email notifications, privacy (show what you're playing), connected platforms, password, sign out |
+| `/account/[username]` | Public player profile: a compact badges card (one to six featured, with the total earned; up to three also shown on the photo's bottom edge), Platinum, Gold, and Silver medal counters (up to four featured Platinum games, one each for Gold and Silver, chosen in Settings or else the most recent), last game played with its playtime, last achievements earned, completion with playtime and medal per game, and subsets earned (Mastered and Beaten); subsets are labeled sample data for now. All of it sits beside a card with the username on top, a green line saying what the player is playing right now, photo, points, Elo, ranking, last activity, member since, and the progress, settings, and report buttons at the bottom; full-width comment wall below |
+| `/account/settings` | Private settings: profile information, account standing (mutes), profile photo, featured badges and medals, email, email notifications, privacy (show what you're playing), connected platforms, password, sign out |
 | `/account/messages` | Placeholder for messages between players (future feature) |
 | `/progress/[username]` | Public completion progress of a player: average completion, achievements unlocked, and points (tinted tiles with icons, like the home stats), and every game played with its playtime, most recent first |
 | `/privacy` | Privacy notice |
 | `/content-policy` | What the site hosts, image sources, and removal requests |
 | `/rules` | Community rules: allowed content, copyright, reports, consequences, and appeals |
 | `/forum` | Forum home: each category with its pinned posts and five most recent posts; `/forum/news` lists official announcements (admins post, no comments), and `/forum/news/[slug]` shows one post. Admins write and edit posts at `/forum/news/new` and `/forum/news/[slug]/edit` |
-| `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block), achievement set reviews (`/moderation/sets`), and the audit log |
+| `/moderation` | Staff only: report queue, report and account reviews, a player's unlocks in one game (`/moderation/users/[username]/games/[slug]`: remove, downgrade, restore, block, with the player's medal and how each action changed it), achievement set reviews (`/moderation/sets`), and the audit log |
 | `/admin` | Admins only: create games, edit their name, place in the featured slider, and art, and their credits (which the game's developers can also edit), release a game with a published set and a verified build to Ready to Play or withdraw it, choose their developers, retire any game's key, grant and revoke badges (`/admin/badges`), and the admin log |
 | `/games` | Game directory, in the same order as the home page's games, with a filter for All Games or only Ready to Play ones (`?show=ready`, with a count on each) |
-| `/games/[slug]` | Game detail — a Ready to Play pill for released games, "Made By" credits (developer accounts and other contributors), achievements, points, rarity (with the signed-in player's unlocks and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
+| `/games/[slug]` | Game detail — a Ready to Play pill for released games, "Made By" credits (developer accounts and other contributors), achievements, points, rarity (with the signed-in player's unlocks, medal, and playtime; once they have one, locked achievements fold into a closed dropdown), and saved player comments |
 | `/dev` | Developer portal — a game's developers manage its details (including credits for contributors without an account), achievement set, builds, toggles, mods, presence text, and keys |
 
 The site is available in **English** (unprefixed URLs), **Spanish** (`/es/...`), and **Portuguese,
@@ -350,6 +355,8 @@ Account, DNS, and email configuration are kept outside this repository.
 - [x] Ready to Play: admins release recomps with a published set and a verified build to a home
   page section, with credits for each game's developers and contributors; developers request
   publication of a preview set once it's complete and the SDK is integrated
+- [x] Completion medals: Silver, Gold, and Platinum for core sets, earned from real unlocks,
+  recalculated by moderator actions, and featured by each player from Settings
 - [ ] Leaderboards and the public API docs
 
 ## Legal & content policy

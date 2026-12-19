@@ -41,17 +41,20 @@ async function ReviewPanel({ params, searchParams }: Pick<Props, "params" | "sea
   const { report } = await searchParams;
   const reportId = typeof report === "string" && idPattern.test(report) ? report : null;
   const locale = await getLocale();
-  const { moderation: copy, auth } = await getMessages();
+  const { moderation: copy, auth, profile } = await getMessages();
   const result = await getModerationGame(decodeURIComponent(username), slug, locale, await visitor());
   if (!result.ok && result.status === 404) notFound();
   if (!result.ok) return <p className="text-muted">{copy.unavailable}</p>;
 
   const game = result.data;
   const date = (value: string) => formatModerationDate(locale, value);
+  // When the current medal's tier was reached.
+  const medalAt = game.medal && { platinum: game.medal.platinumAt, gold: game.medal.goldAt, silver: game.medal.silverAt }[game.medal.tier];
   const sessionNumbers = new Map(game.sessions.map((session, index) => [session.id, game.sessions.length - index]));
   const detail: ShownGameDetail = {
     ...game,
     block: game.block && { moderatorUsername: game.block.moderatorUsername, reason: game.block.reason, createdText: date(game.block.createdAt) },
+    medal: game.medal && { tier: game.medal.tier, reachedText: medalAt ? date(medalAt) : null },
     unlocks: game.unlocks.map((unlock) => ({
       ...unlock,
       earnedText: date(unlock.softcoreUnlockedAt),
@@ -94,6 +97,7 @@ async function ReviewPanel({ params, searchParams }: Pick<Props, "params" | "sea
           doneLabel={copy.actions.done}
           cancelLabel={copy.report.cancel}
           deletedAccount={copy.deletedAccount}
+          tierNames={profile.medalTiers}
           errors={auth.errors}
         />
       </Card>

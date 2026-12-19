@@ -49,9 +49,10 @@ mock data on and off in your browser, to check layouts without running a game: l
 players playing, or nobody), community stats, achievement progress, playtime, news posts, and Ready
 to Play games (one or three, with long names and credits). The
 mocks reach the home page (including Latest News), profiles, player previews, the progress page, and game pages. Achievement progress
-uses up to four of your real games (one complete, one mostly done, one started, one with a single
-unlock) and fills a profile's last achievements, completion, and last game played; on a game page it
-marks about two thirds of the set as yours when you're signed in, preview sets included. Mock news posts
+uses up to four of your real games (one complete with Platinum, one mostly done with Silver, one
+started, one with a single unlock) and fills a profile's medals, last achievements, completion, and
+last game played; on a game page it marks about two thirds of the set as yours, with Silver, when
+you're signed in, preview sets included. Mock news posts
 exist only on the home page, so their links lead to the not-found page. The other mocks stress
 the layout on purpose (long names and presence text, very large numbers). Your choice is kept in a cookie until you switch it off. The
 menu, its cookie, and the mocks (`src/lib/devtools/`) do nothing in a production build.
@@ -74,7 +75,7 @@ src/
 │   │   ├── forgot-password/, reset-password/  # Set or reset a password through an emailed link
 │   │   ├── welcome/          # After a Discord/GitHub sign-up: shows the account email, picks the username
 │   │   ├── account/          # Redirect to own profile; [username]/ public profile and wall;
-│   │   │                     # settings/ (photo, email, platforms, password, sign out); messages/ (placeholder)
+│   │   │                     # settings/ (photo, featured badges and medals, email, platforms, password, sign out); messages/ (placeholder)
 │   │   ├── progress/         # [username]/: public completion progress
 │   │   ├── auth/             # startPlatform action; callback/[provider]/route.ts receives Discord/GitHub
 │   │   ├── games/            # Game directory; [slug]/ game page, its loading skeleton, and social card
@@ -113,7 +114,7 @@ src/
 │   ├── profile/              # ProfilePhoto, ProfileCard, ProfileBadges, BadgeIcon,
 │   │                         # BadgeDetails and PlayerPreview (client popovers), badgeDetailsData,
 │   │                         # ProfileSections
-│   ├── progress/             # ProgressRow; sampleProgress: sample medals and subsets until scoring exists
+│   ├── progress/             # ProgressRow, MedalIcon; sampleProgress: sample subsets until subsets exist
 │   ├── seo/                  # JsonLd (schema.org structured data)
 │   └── ui/                   # Primitives: Button/ButtonLink, Card, Badge, ExternalLink, Skeleton,
 │                             # HumanCheck (client, human-verification widget), Tabs (client),
@@ -213,9 +214,10 @@ account pages are `noindex` and left out of the sitemap.
 
 **Public profiles:** `/account/<username>` can be opened by anyone and shows only public data
 (`getPublicPlayer`), in this order: the badges the player features (from `getPublicPlayer`), the
-sample data notice, medals, last game played, last achievements earned, completion (the player's
-unlocks from `getPlayerProgress` in `src/lib/api/progress.ts`, per request), subsets earned (medals
-and subsets are labeled sample data), and a
+medals (the player's choice from Settings first, then the most recent), last
+game played, last achievements earned, completion with each game's medal (the player's unlocks and
+medals from `getPlayerProgress` in `src/lib/api/progress.ts`, per request), subsets earned (with a
+sample data card until subsets exist), and a
 full-width comment wall. Walls and game pages both use `SavedComments` (built on the shared
 `CommentThread`) with a thread reference, so they share posting, deleting, reports, mute notices,
 and numbered pages (`CommentPagination`, `?commentsPage=` in the URL, one page shown at a time). Every comment
@@ -248,7 +250,8 @@ the image optimizer, so a removed photo leaves no copy on the website.
 achievements in a game (from `/progress/[username]`) with `ReportButton`. Staff use `/moderation`
 for the report queue, report and account reviews, and the audit log;
 `/moderation/users/[username]/games/[slug]` (`UnlockReview`) to remove, downgrade, or restore a
-player's unlocks in one game and block them from it; and
+player's unlocks in one game (seeing their medal for it and how each action changed it) and block
+them from it; and
 `/moderation/sets` to review achievement set drafts: each draft achievement is marked new, changed
 (with its live version), or unchanged against the live set, and the reviewer approves it (publishing
 the set, or, while it has never been published, keeping it a preview; a preview set is published only
@@ -399,7 +402,7 @@ color passes WCAG AA (4.5:1) on all three surface levels.
 | `accent` / `accent-strong` | `#8b7bff` / `#a397ff` | Brand violet: links, primary buttons, focus ring / hover |
 | `on-accent` | `#0a0c14` | Text on accent backgrounds |
 | `gold` / `on-gold` | `#f5c04a` / `#0a0c14` | Points and achievement highlights |
-| `medal-platinum` · `medal-gold` · `medal-silver` | `#bfe8f5` · `#f5c04a` · `#c4ccd8` | Completion medals on profiles |
+| `medal-platinum` · `medal-gold` · `medal-silver` | `#7ddcf0` · `#f5c04a` · `#c4ccd8` | Completion medals (profiles, completion rows, game pages, Settings) |
 | `success` · `danger` · `info` | `#3ddc97` · `#ff6b7a` · `#5cc8ff` | Status |
 | `rarity-common` … `rarity-legendary` | `#a8b0c4` · `#4ade80` · `#60a5fa` · `#c084fc` · `#fbbf24` | Rarity tiers |
 | `console-playstation` · `console-nintendo` · `console-xbox` | `#5b9dff` · `#ff6b78` · `#5fcf5f` | Original console pills on game pages (`ConsolePill`) |

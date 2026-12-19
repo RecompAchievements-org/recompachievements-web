@@ -4,12 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using RecompAchievements.Api.Data;
 using RecompAchievements.Api.Features.Accounts;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Sdk;
 
 namespace RecompAchievements.Api.Features.Progress;
 
-/** A player's public achievement progress, built from their unlocks: completion per game, recent
- *  achievements, and which achievements of one game they have. Progress is public like the rest of
+/** A player's public achievement progress, built from their unlocks: completion per game, medals,
+ *  recent achievements, and which achievements of one game they have. Progress is public like the rest of
  *  the profile; dates are whole UTC days, never times, like the profile's last activity.
 **/
 internal static class ProgressEndpoints
@@ -71,6 +72,9 @@ internal static class ProgressEndpoints
             })
             .ToListAsync(cancellationToken);
 
+        var medals = await MedalAwards.ListedAsync(db, userId.Value, cancellationToken);
+        var medalByGame = medals.ToDictionary(m => m.GameId, m => m.Tier);
+
         static DateTimeOffset LatestOf(DateTimeOffset softcore, DateTimeOffset? hardcore) =>
             hardcore is { } upgraded && upgraded > softcore ? upgraded : softcore;
 
@@ -89,7 +93,8 @@ internal static class ProgressEndpoints
                     own.Count(u => u.HardcoreUnlockedAt is not null),
                     own.Sum(u => u.Points),
                     DateOnly.FromDateTime(lastPlayed.UtcDateTime),
-                    sessions?.PlayedSeconds ?? 0));
+                    sessions?.PlayedSeconds ?? 0,
+                    MedalTiers.Name(medalByGame.GetValueOrDefault(game.Id))));
             })
             .OrderByDescending(row => row.LastPlayed)
             .ThenBy(row => row.Row.Game.Title, StringComparer.Ordinal)
@@ -130,6 +135,7 @@ internal static class ProgressEndpoints
             rows.Sum(row => row.Unlocked),
             rows.Sum(row => row.HardcoreUnlocked),
             rows.Sum(row => row.Points),
+            MedalAwards.Summaries(medals),
             rows,
             recent));
     }
@@ -156,6 +162,11 @@ internal static class ProgressEndpoints
             .Where(s => s.UserId == userId && s.GameId == gameId)
             .SumAsync(s => s.PlayedSeconds, cancellationToken);
 
+        var medal = await db.UserSetMedals
+            .Where(m => m.UserId == userId && db.AchievementSets.Any(set => set.Id == m.SetId && set.GameId == gameId && set.Kind == AchievementSetKind.Core))
+            .Select(m => m.Tier)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return TypedResults.Ok(new PlayerGameUnlocksResponse(
             [.. unlocks
                 .OrderBy(u => u.ApiKeyName, StringComparer.Ordinal)
@@ -163,7 +174,8 @@ internal static class ProgressEndpoints
                     u.ApiKeyName,
                     DateOnly.FromDateTime(u.SoftcoreUnlockedAt.UtcDateTime),
                     u.HardcoreUnlockedAt is { } hardcore ? DateOnly.FromDateTime(hardcore.UtcDateTime) : null))],
-            playedSeconds));
+            playedSeconds,
+            MedalTiers.Name(medal)));
     }
 
     // The player's unlocks of achievements in core sets (the only sets that exist so far).

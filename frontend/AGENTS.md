@@ -27,7 +27,7 @@ React 19, TypeScript (strict), Tailwind CSS v4 (CSS-first config in `src/app/glo
   backend directly. That layer calls the .NET API (`backend/`) from server code only, using a
   server-only base URL environment variable; the browser never talks to the API. Features are
   built end to end (database → API → page), so there is no mock-data layer. The exceptions, by
-  the owner's request, are `components/progress/sampleProgress.ts` (medals and subsets on public
+  the owner's request, are `components/progress/sampleProgress.ts` (subsets on public
   profiles), which must stay labeled "sample data" on screen, with those pages `noindex`, and is
   deleted when real data exists; and the local developer menu (`lib/devtools/`,
   `components/devtools/`), whose mocks replace API data only under `next dev`. Every devtools
@@ -174,7 +174,7 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   (`?show=ready`, each with its count) that work without JavaScript and can be shared
 - `/games/[slug]` — game detail: info (a Ready to Play pill beside the console pill for released
   games, and "Made By" credits through `GameCredits`), preview notice, and achievements on the left (for a
-  published set, `ViewerAchievementList` marks the signed-in player's unlocks, and adds their playtime; once they
+  published set, `ViewerAchievementList` marks the signed-in player's unlocks, and adds their medal and playtime; once they
   have at least one, unlocked achievements come first and the rest sit dimmed, with a lock icon, in a
   closed Locked Achievements dropdown, in its own
   `<Suspense>`, with the plain cached list as the fallback); a sticky
@@ -190,15 +190,15 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/account` — redirects to the signed-in player's profile, or to `/sign-in`
 - `/account/[username]` — public profile: a compact badges card (one to six featured with the
   total earned; two rows of three on phones, one row of six from tablets up; up to three also
-  overlap the photo's bottom edge), then, in this order, the sample data notice, medal counters with
+  overlap the photo's bottom edge), then, in this order, medal counters with
   featured games (icon, name, platform; up to four in the tall Platinum card, listed from the top, one each in the
-  Gold and Silver rows beside it; original medal icon, never official
-  trophy icons), last game played (its playtime on the right of the progress line, as in
-  completion), last achievements earned, completion (each game with its playtime), and subsets
-  earned (Mastered and Beaten counters with a list; medals, achievements, and subsets each
+  Gold and Silver rows beside it; the player's choice from Settings first, then the most recent;
+  the original `MedalIcon`, never official trophy icons), last game played (its playtime on the right of the progress line, as in
+  completion), last achievements earned, completion (each game with its playtime and medal), and subsets
+  earned (a sample data card under the heading, then Mastered and Beaten counters with a list; medals, achievements, and subsets each
   show a short "none earned" legend when empty) on the left
-  (`ProfileSections`: achievements, completion, and last game come from the player's unlocks;
-  medals and subsets are labeled sample data); `ProfileCard` on the right (first on phones) with
+  (`ProfileSections`: medals, achievements, completion, and last game come from the player's
+  unlocks; subsets are labeled sample data); `ProfileCard` on the right (first on phones) with
   the username on top with the green `PresenceLine` under it while the player is in a game (also in
   the comment preview card; hidden when they turn it off in Settings), photo (staff accounts get a small `StaffRibbon` tab hanging from the middle of its top edge,
   with a thin line along that edge in the same color: Admin in purple, Moderator in gold, named the
@@ -206,7 +206,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
   active day, member since, and the progress, settings, and report buttons at the bottom; the comment wall
   below at full width. `noindex`; other casings redirect to the real username
 - `/account/settings` — private: profile information (username, account type, member since, last
-  activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), email (add and confirm one when missing), email notifications, Privacy (show
+  activity), account standing (an active mute, or "None"), profile photo (upload, replace, remove), featured badges (`FeaturedBadgesForm`) and medals
+  (`FeaturedMedalsForm`: per tier, in order), email (add and confirm one when missing), email notifications, Privacy (show
   what you're playing), connected platforms,
   connected games (one entry per game and device, each disconnected after a confirmation dialog),
   password (worded as "change" or "set" depending on whether one exists), sign out
@@ -224,7 +225,8 @@ Paths below are unprefixed (English); each also exists under `/es` and `/pt`. Pa
 - `/moderation` — staff report queue; `/moderation/reports/[id]`, `/moderation/users/[username]`, and
   `/moderation/log` review a report, an account, and the audit log;
   `/moderation/users/[username]/games/[slug]` lists a player's unlocks in one game with their
-  sessions, to remove, downgrade, restore, or block (`?report=` links the action to a report); `/moderation/sets` lists set
+  sessions and the player's medal, to remove, downgrade, restore, or block (the result says how the
+  medal changed; `?report=` links the action to a report); `/moderation/sets` lists set
   drafts waiting for review and `/moderation/sets/[slug]` compares one with the live set, to approve
   it (published, or as a preview while the set was never published; a preview set is published
   only with the developers' publication request and a verified build, else the panel says why; requests carry a
@@ -357,6 +359,14 @@ src/
   `BadgeIcon` draws every badge as one inline SVG: the rarity sets the color, and each badge has its
   own glyph by key (`badgeGlyphs`), falling back to its kind's glyph. A new badge in the API's
   catalog gets its glyph there too, drawn as original line art in the same 48-unit grid.
+- Medals come from the API with the player's progress (`getPlayerProgress`: `medals` per tier and
+  each game's `medal`) and the game page's unlocks; tiers and card limits are in `lib/medals.ts`,
+  which client components may import. `MedalIcon` (`components/progress/`) is the only medal
+  drawing: a round medal on a ribbon (never a hexagon, which is the badges' shape) whose shape
+  differs per tier (Silver plain, Gold with an inner ring, Platinum with a starburst edge and the
+  accent-purple star), colored per tier with `medalClasses`; it's decoration, so it sits beside visible text
+  or inside an `IconTooltip` that names the medal (completion rows). Settings' Medals section (`FeaturedMedalsForm`) orders each card's games with
+  buttons, like the badges form.
 - Below `lg`, the header's main links (Games, Forum, GitHub) move into `SiteMenu`, a menu button that
   opens on tap or click and closes on Escape, an outside press, or choosing a link. The release
   badge is always visible: beside the logo from `lg`, and in a strip below the header row before

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { MedalIcon, medalClasses } from "@/components/progress/MedalIcon";
 import { Badge } from "@/components/ui/Badge";
 import { formatNumber, formatPlaytime, interpolate } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
@@ -38,15 +39,23 @@ export async function ViewerAchievementList({ slug, achievements }: { slug: stri
   }
 
   const locale = await getLocale();
-  const { game } = await getMessages();
+  const { game, progress: progressText } = await getMessages();
   const byName = new Map(progress.unlocks.map((unlock) => [unlock.apiKeyName, unlock]));
   const unlocked = achievements.filter((item) => byName.has(item.apiKeyName));
   const locked = achievements.filter((item) => !byName.has(item.apiKeyName));
   return (
     <>
-      {/** Progress on the left and playtime on the right with the time in green, as on the completion page. **/}
+      {/** Progress (after the player's medal, if any) on the left and playtime on the right with the time in green, as on the completion page. **/}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted">
-        <p>{interpolate(game.yourProgress, { unlocked: formatNumber(locale, unlocked.length), total: formatNumber(locale, achievements.length) })}</p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {progress.medal && (
+            <span className={`inline-flex items-center gap-1.5 font-semibold ${medalClasses[progress.medal]}`}>
+              <MedalIcon tier={progress.medal} className="size-5 shrink-0" />
+              {progressText.medals[progress.medal]}
+            </span>
+          )}
+          <span>{interpolate(game.yourProgress, { unlocked: formatNumber(locale, unlocked.length), total: formatNumber(locale, achievements.length) })}</span>
+        </p>
         {progress.playedSeconds > 0 && (
           <p>{rich(game.yourPlaytime, { time: <span className="font-semibold text-success">{formatPlaytime(locale, progress.playedSeconds)}</span> })}</p>
         )}

@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
  *  (made for icons in a top-right corner; the caller positions a wrapper around it). The tooltip
  *  shows on mouse hover and keyboard focus, and a tap toggles it on touch screens; tapping
  *  elsewhere or pressing Escape hides it. Pointer events stop here, so a tap never counts as a
- *  swipe in the slider around it.
+ *  swipe in the slider around it. A tooltip that only repeats the label isn't announced twice.
 **/
 export function IconTooltip({ label, text, children }: { label: string; text: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -29,7 +29,7 @@ export function IconTooltip({ label, text, children }: { label: string; text: st
       <button
         type="button"
         aria-label={label}
-        aria-describedby={open ? tooltipId : undefined}
+        aria-describedby={open && text !== label ? tooltipId : undefined}
         onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
         onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
         onPointerDown={(event) => {

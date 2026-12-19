@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Presence;
@@ -43,6 +44,8 @@ namespace RecompAchievements.Api.Infrastructure;
 [JsonSerializable(typeof(FeaturedBadgesRequest))]
 [JsonSerializable(typeof(AdminUserBadgesResponse))]
 [JsonSerializable(typeof(PlayerProgressResponse))]
+[JsonSerializable(typeof(MyMedalsResponse))]
+[JsonSerializable(typeof(FeaturedMedalsRequest))]
 [JsonSerializable(typeof(PlayerGameUnlocksResponse))]
 [JsonSerializable(typeof(CreateCommentRequest))]
 [JsonSerializable(typeof(CommentResponse))]

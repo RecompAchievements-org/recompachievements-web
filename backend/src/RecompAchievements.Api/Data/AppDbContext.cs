@@ -5,6 +5,7 @@ using RecompAchievements.Api.Features.Badges;
 using RecompAchievements.Api.Features.Comments;
 using RecompAchievements.Api.Features.Forum;
 using RecompAchievements.Api.Features.Games;
+using RecompAchievements.Api.Features.Medals;
 using RecompAchievements.Api.Features.Moderation;
 using RecompAchievements.Api.Features.Portal;
 using RecompAchievements.Api.Features.Sdk;
@@ -45,6 +46,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SetReview> SetReviews => Set<SetReview>();
     public DbSet<AdminAction> AdminActions => Set<AdminAction>();
     public DbSet<UserBadge> UserBadges => Set<UserBadge>();
+    public DbSet<UserSetMedal> UserSetMedals => Set<UserSetMedal>();
+    public DbSet<UserMedalEvent> UserMedalEvents => Set<UserMedalEvent>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

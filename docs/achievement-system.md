@@ -284,7 +284,8 @@ Beaten becomes Mastered once the remaining unlocks are upgraded.
   most recently upgraded games fill the rest of the card. Upgrading a game removes it from the
   lower tier's featured spot.
 - **The game is told.** When an unlock earns or upgrades a medal, the SDK's answer to it names the
-  new medal, so the game can celebrate it (see `docs/sdk-protocol.md`).
+  new medal, so the game can celebrate it: SDK 1.1.0 and later report it as an event (see
+  `docs/sdk-protocol.md`).
 
 ### How medals are stored
 

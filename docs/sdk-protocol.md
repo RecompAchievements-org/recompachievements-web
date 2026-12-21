@@ -45,7 +45,7 @@ agree on every detail. Values in the examples (codes, intervals, hashes) are ill
 Every request sends:
 
 ```
-User-Agent: librecompachievements/1.0.0 (linux; x86_64) 0193f19c-4a2b-7e10-8c3d-5f6a7b8c9d0e/1.09.3
+User-Agent: librecompachievements/1.1.0 (linux; x86_64) 0193f19c-4a2b-7e10-8c3d-5f6a7b8c9d0e/1.09.3
 ```
 
 The parts are the SDK version, the platform and architecture, and the game's `gameId` and version
@@ -352,7 +352,8 @@ expired.
   (nothing changed). All three mean the unlock is recorded, so a retried request is safe.
 - `medal` is the set's completion medal (`silver`, `gold`, or `platinum`) when this unlock earned
   or upgraded it, so the game can celebrate it; otherwise `null`. A retried request never repeats
-  it. Older SDK versions ignore the field.
+  it. SDK 1.1.0 and later report it to the game as `RCA_EVENT_MEDAL_EARNED`; SDK 1.0.x ignores the
+  field.
 - `mode` is how the platform judged the unlock, from the session's state when the unlock arrives.
   The SDK sends a session's `PATCH` updates and unlocks in the order they happened, so that is the
   state the session had when the unlock was earned.

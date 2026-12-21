@@ -4,7 +4,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/RecompAchievements-org/recompachievements-web/ci.yml.svg?branch=develop&label=CI)](https://github.com/RecompAchievements-org/recompachievements-web/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-d73a49.svg)](LICENSE)
 [![Stack: .NET 10 | Next.js 16](https://img.shields.io/badge/stack-.NET%2010%20%7C%20Next.js%2016-512bd4.svg)](#architecture)
-[![SDK: v1.0.0](https://img.shields.io/github/v/release/RecompAchievements-org/librecompachievements.svg?label=SDK&color=8a2be2)](https://github.com/RecompAchievements-org/librecompachievements)
+[![SDK: latest release](https://img.shields.io/github/v/release/RecompAchievements-org/librecompachievements.svg?label=SDK&color=8a2be2)](https://github.com/RecompAchievements-org/librecompachievements)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/8pYJtzvN5j)
 
 **Community-driven achievement tracking for native static recompilations.**
@@ -361,7 +361,8 @@ Account, DNS, and email configuration are kept outside this repository.
   page section, with credits for each game's developers and contributors; developers request
   publication of a preview set once it's complete and the SDK is integrated
 - [x] Completion medals: Silver, Gold, and Platinum for core sets, earned from real unlocks,
-  recalculated by moderator actions, and featured by each player from Settings
+  recalculated by moderator actions, featured by each player from Settings, and announced in game
+  by SDK 1.1.0
 - [x] Achievement icons: developers upload a square icon per achievement (one by one or in bulk),
   reviewed with the set, shown dimmed with a lock until unlocked, and taken down by staff when needed
 - [ ] Leaderboards and the public API docs
